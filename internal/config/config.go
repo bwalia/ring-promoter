@@ -82,6 +82,11 @@ type Config struct {
 	// SecurityPolicy is the default AppSec policy for every app without its
 	// own promotion_policy.security (see SecurityPolicy). Nil = none.
 	SecurityPolicy *SecurityPolicy `yaml:"security_policy"`
+	// Observability configures the built-in ring prober (uptime, latency
+	// baseline, error budgets).
+	Observability ObservabilityConfig `yaml:"observability"`
+	// AI declares the LLM providers and agents that staff the checkpoints.
+	AI AIConfig `yaml:"ai"`
 }
 
 // OllamaConfig configures the optional AI failure-diagnosis feature: when a
@@ -190,6 +195,18 @@ type AppConfig struct {
 	Links []LinkConfig `yaml:"links"`
 	// Rings maps a ring name (see package ring) to its deploy target.
 	Rings map[string]RingConfig `yaml:"rings"`
+	// SourceRepo is the http(s) URL of the app's source repository — DevOps
+	// level 1 (save every change). Optional: github-deployed apps infer it.
+	SourceRepo string `yaml:"source_repo"`
+	// IaC records the infrastructure-as-code behind the rings — DevOps level 4.
+	IaC *IaCConfig `yaml:"iac"`
+	// SLO is the reliability target the error budget is measured against —
+	// DevOps level 7. With enforce: true an exhausted budget is a promotion
+	// checkpoint.
+	SLO *SLOConfig `yaml:"slo"`
+	// FlightMode is pilot, copilot or autopilot (see config.FlightModes):
+	// how much of a promotion the AI crew decides. Empty = ai.default_flight_mode.
+	FlightMode string `yaml:"flight_mode"`
 }
 
 // LinkConfig is one test link shown on a ring after a deploy. URL may use the
@@ -754,6 +771,9 @@ func (c *Config) Validate() error {
 	if err := c.validateQAAgent(); err != nil {
 		return err
 	}
+	if err := c.validateAI(); err != nil {
+		return err
+	}
 
 	seen := map[string]bool{}
 	for _, a := range c.Apps {
@@ -796,6 +816,9 @@ func (c *Config) Validate() error {
 			return err
 		}
 		if err := c.validateAppDeployer(a); err != nil {
+			return err
+		}
+		if err := validateDevOps(a); err != nil {
 			return err
 		}
 		if err := validatePromotionPolicy(a); err != nil {

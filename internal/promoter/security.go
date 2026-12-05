@@ -603,7 +603,7 @@ func (g securityGate) Evaluate(ctx context.Context, p *Promoter, req GateRequest
 	}
 	switch ev.Verdict {
 	case SecurityGo:
-		detail := fmt.Sprintf("security GO for %s on %s (%s)", req.Version, req.TargetRing, ev.Detail)
+		detail := fmt.Sprintf("security checkpoint GO for %s on %s (%s)", req.Version, req.TargetRing, ev.Detail)
 		if ev.Waived > 0 {
 			detail += fmt.Sprintf(", %d finding(s) waived", ev.Waived)
 		}

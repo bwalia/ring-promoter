@@ -599,3 +599,203 @@ export interface ControlsView {
   ai_enabled: boolean;
   hops: HopScore[];
 }
+
+// ---- the seven levels of DevOps & built-in observability ----
+
+export type LevelStatus = "done" | "partial" | "missing";
+
+export interface LevelEvidence {
+  label: string;
+  ok: boolean;
+  detail?: string;
+  url?: string;
+}
+
+/** A security/reliability checkpoint a version passes through at a level. */
+export interface Checkpoint {
+  id: string;
+  label: string;
+  /** A scan kind (sast, sca, …) or "error_budget". */
+  kind: ScanKind | "error_budget" | string;
+  status: "pass" | "fail" | "missing" | "stale" | "off" | string;
+  detail?: string;
+  /** The app's policy enforces this checkpoint on promotion. */
+  enforced: boolean;
+}
+
+export interface DevOpsLevel {
+  n: number;
+  id: string;
+  name: string;
+  /** One-word station name on the conveyor: Save, Test, Pack, Build, Run, Watch, Budget. */
+  verb: string;
+  problem: string;
+  status: LevelStatus;
+  evidence: LevelEvidence[];
+  checkpoints: Checkpoint[];
+  next?: string;
+}
+
+/** GET /api/apps/{app}/devops */
+export interface DevOpsView {
+  app: string;
+  title: string;
+  score: number;
+  /** Highest level with every level below it done. */
+  reached: number;
+  levels: DevOpsLevel[];
+}
+
+export interface ProbeSample {
+  at: string;
+  up: boolean;
+  latency_ms: number;
+  error?: string;
+}
+
+export interface ProbeStats {
+  samples: number;
+  since?: string;
+  /** 0..100, -1 when no samples. */
+  uptime: number;
+  up: boolean;
+  last_error?: string;
+  p50_ms: number;
+  p95_ms: number;
+  last_ms: number;
+  baseline_ms: number;
+  stddev_ms: number;
+  recent_ms: number;
+  spike: boolean;
+  incidents: number;
+}
+
+export interface ErrorBudget {
+  target: number;
+  window_seconds: number;
+  allowed_seconds: number;
+  consumed_seconds: number;
+  remaining_ratio: number;
+  availability: number;
+  burn_rate: number;
+  coverage_seconds: number;
+  exhausted: boolean;
+  status: "healthy" | "warning" | "exhausted";
+}
+
+export interface RingObservability {
+  ring: Ring;
+  configured: boolean;
+  watched: boolean;
+  stats: ProbeStats;
+  series: ProbeSample[];
+  budget?: ErrorBudget;
+}
+
+/** GET /api/apps/{app}/observability */
+export interface ObservabilityView {
+  app: string;
+  enabled: boolean;
+  interval_seconds: number;
+  slo?: {
+    target: number;
+    window_seconds: number;
+    rings: string[];
+    latency_ms?: number;
+    enforce: boolean;
+  };
+  rings: RingObservability[];
+}
+
+// ---- AI crew: pilot / copilot / autopilot ----
+
+export type FlightMode = "pilot" | "copilot" | "autopilot";
+
+export interface AIAgent {
+  name: string;
+  role: string;
+  provider: string;
+  model?: string;
+  levels: string[] | null;
+  fixer: boolean;
+  advisory: boolean;
+}
+
+export type CrewVerdict = "go" | "check" | "no_go" | "unknown";
+
+export interface AgentVerdict {
+  agent: string;
+  role: string;
+  provider: string;
+  model?: string;
+  levels: string[];
+  verdict: CrewVerdict;
+  confidence: number;
+  reasoning: string;
+  blockers?: string[];
+  fixes?: string[];
+  advisory: boolean;
+  error?: string;
+  duration_ms: number;
+  at: string;
+}
+
+export interface CrewReview {
+  app: string;
+  ring: string;
+  version: string;
+  mode: FlightMode;
+  verdict: CrewVerdict;
+  summary: string;
+  verdicts: AgentVerdict[] | null;
+  at: string;
+}
+
+export interface BlockerFix {
+  status: "running" | "done" | "failed";
+  agent?: string;
+  provider?: string;
+  root_cause?: string;
+  fix?: string;
+  patch?: string;
+  prevention?: string;
+  checkpoint?: string;
+  error?: string;
+  requested_at: string;
+  finished_at?: string;
+}
+
+export interface Blocker {
+  id: string;
+  category: string;
+  signature: string;
+  example: string;
+  count: number;
+  rings: string[];
+  first_seen: string;
+  last_seen: string;
+  resolved: boolean;
+  fix?: BlockerFix;
+}
+
+export interface Delivery {
+  ring: string;
+  deploys_per_week: number;
+  lead_time_hours: number;
+  change_failure_rate: number;
+  mttr_minutes: number;
+  tier: "elite" | "high" | "medium" | "low";
+}
+
+/** GET /api/apps/{app}/copilot */
+export interface CopilotView {
+  app: string;
+  mode: FlightMode;
+  mode_source: "config" | "runtime";
+  modes: FlightMode[];
+  crew: AIAgent[];
+  learning: boolean;
+  blockers: Blocker[];
+  delivery: Delivery;
+  reviews: CrewReview[];
+}

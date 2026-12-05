@@ -125,7 +125,7 @@ export function gateVerdict(n: { verdict?: GateState; status: FlowStatus }): Gat
 export const GATE_KIND_LABEL: Record<GateKind, string> = {
   policy: "Policy",
   qa: "QA",
-  security: "AppSec",
+  security: "Security checkpoint",
 };
 
 /** The glyph inside a gate diamond: what it checks, tinted by its verdict. */
@@ -374,7 +374,7 @@ export function FlowGraph({
           .map((k) => (
             <span key={k} className="flex items-center gap-1">
               <GateGlyph gate={k} verdict="unknown" className="size-3" />
-              {k === "policy" ? "Policy gate" : k === "qa" ? "QA gate" : "AppSec gate"}
+              {k === "policy" ? "Policy gate" : k === "qa" ? "QA gate" : "Security checkpoint"}
             </span>
           ))}
       </div>

@@ -509,6 +509,8 @@ export function useSeedMutation(app: string | null) {
       crCode?: string;
       srCode?: string;
       overrideReason?: string;
+      overrideGrafana?: boolean;
+      overrideAI?: boolean;
     }) => {
       if (!app) throw new Error("no application selected");
       return api.seed(app, ring, version, opts);
@@ -537,6 +539,8 @@ export function usePromoteMutation(app: string | null) {
       crCode?: string;
       srCode?: string;
       overrideReason?: string;
+      overrideGrafana?: boolean;
+      overrideAI?: boolean;
     }) => {
       if (!app) throw new Error("no application selected");
       return api.promote(app, fromRing, opts);
@@ -917,5 +921,108 @@ export function useDeleteWaiver(app: string | null) {
       toast.success("Waiver revoked");
     },
     onError: (err: Error) => toast.error("Could not revoke waiver", { description: err.message }),
+  });
+}
+
+// ---- seven levels of DevOps & observability ----
+
+const OBS_INTERVAL = 15_000;
+
+const notOn404 = (n: number, err: Error) =>
+  !(err instanceof ApiError && err.status === 404) && n < 2;
+
+/** The app's seven DevOps levels (null data on servers without the endpoint). */
+export function useDevOps(app: string | null) {
+  const token = useAuthStore((s) => s.token);
+  const autoRefresh = usePrefsStore((s) => s.autoRefresh);
+  return useQuery({
+    queryKey: ["devops", app],
+    queryFn: () => api.devops(app!),
+    enabled: !!token && !!app,
+    refetchInterval: autoRefresh ? OBS_INTERVAL * 2 : false,
+    retry: notOn404,
+  });
+}
+
+/** Seven-level maturity for every app. */
+export function useDevOpsFleet() {
+  const token = useAuthStore((s) => s.token);
+  return useQuery({
+    queryKey: ["devops-fleet"],
+    queryFn: api.devopsFleet,
+    enabled: !!token,
+    refetchInterval: 60_000,
+    select: (d) => d.apps ?? [],
+    retry: notOn404,
+  });
+}
+
+/** Built-in prober: per-ring uptime, latency baseline and error budgets. */
+export function useObservability(app: string | null) {
+  const token = useAuthStore((s) => s.token);
+  const autoRefresh = usePrefsStore((s) => s.autoRefresh);
+  return useQuery({
+    queryKey: ["observability", app],
+    queryFn: () => api.observability(app!),
+    enabled: !!token && !!app,
+    refetchInterval: autoRefresh ? OBS_INTERVAL : false,
+    retry: notOn404,
+  });
+}
+
+// ---- AI crew ----
+
+/** The app's AI crew; polls faster while a fix is being written. */
+export function useCopilot(app: string | null) {
+  const token = useAuthStore((s) => s.token);
+  return useQuery({
+    queryKey: ["copilot", app],
+    queryFn: () => api.copilot(app!),
+    enabled: !!token && !!app,
+    refetchInterval: (q) =>
+      q.state.data?.blockers.some((b) => b.fix?.status === "running") ? 3_000 : 30_000,
+    retry: notOn404,
+  });
+}
+
+export function useSetFlightMode(app: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { mode: import("@/lib/types").FlightMode; password?: string }) => {
+      if (!app) throw new Error("no application selected");
+      return api.setFlightMode(app, v.mode, v.password);
+    },
+    onSuccess: (r) => {
+      queryClient.invalidateQueries({ queryKey: ["copilot", app] });
+      toast.success(`Flight mode: ${r.mode}`);
+    },
+    onError: (err: Error) =>
+      toast.error("Could not switch flight mode", { description: err.message }),
+  });
+}
+
+export function useCrewReview(app: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { ring: string; version: string }) => {
+      if (!app) throw new Error("no application selected");
+      return api.crewReview(app, v.ring, v.version);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["copilot", app] }),
+    onError: (err: Error) =>
+      toast.error("The AI crew could not review", { description: err.message }),
+  });
+}
+
+export function useRequestFix(app: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (blocker: string) => {
+      if (!app) throw new Error("no application selected");
+      return api.requestFix(app, blocker);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["copilot", app] }),
+    onError: (err: Error) =>
+      toast.error("The AI fixer could not start", { description: err.message }),
   });
 }

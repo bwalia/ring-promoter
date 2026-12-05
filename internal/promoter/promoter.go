@@ -28,6 +28,7 @@ import (
 	"github.com/example/ring-promoter/internal/grafana"
 	"github.com/example/ring-promoter/internal/health"
 	"github.com/example/ring-promoter/internal/metrics"
+	"github.com/example/ring-promoter/internal/observe"
 	"github.com/example/ring-promoter/internal/ring"
 	"github.com/example/ring-promoter/internal/store"
 )
@@ -205,6 +206,13 @@ type Promoter struct {
 	customInspectors map[string]changerequest.Inspector
 	rolloutMu        sync.Mutex
 	pendingRollout   map[string]*config.GradualRollout
+	// obs is the built-in prober's sample store (nil = observability off);
+	// obsInterval is its probe interval, the time one sample stands for.
+	obs         *observe.Store
+	obsInterval time.Duration
+	// crewState is the AI crew, runtime flight modes, review cache and
+	// fixer results (see copilot.go).
+	crewState
 }
 
 // New constructs a Promoter. deployers maps an application name to its deployer;
@@ -627,7 +635,8 @@ func (p *Promoter) autoChain(ctx context.Context, app string, res Result) (Resul
 	rep := reporterFrom(ctx)
 	for res.Success {
 		st, err := p.store.GetRingState(ctx, app, res.Ring)
-		if err != nil || !st.AutoPromote {
+		autopilot := p.autopilotContinues(app, res.Ring)
+		if err != nil || (!st.AutoPromote && !autopilot) {
 			return res, nil
 		}
 		next, ok := ring.Next(res.Ring)
@@ -638,7 +647,11 @@ func (p *Promoter) autoChain(ctx context.Context, app string, res Result) (Resul
 			return res, nil // pipeline ends here for this app
 		}
 		rep.StartStep("auto-promote", fmt.Sprintf("Auto-promote: %s → %s", res.Ring, next.Name))
-		rep.FinishStep(StepSuccess, "auto-promote is on for "+res.Ring)
+		if st.AutoPromote {
+			rep.FinishStep(StepSuccess, "auto-promote is on for "+res.Ring)
+		} else {
+			rep.FinishStep(StepSuccess, "autopilot: the AI crew carries the version onward while it says go")
+		}
 		p.log.Info("auto-promote", "app", app, "from", res.Ring, "to", next.Name)
 
 		hop, err := p.promoteHop(ctx, app, res.Ring)

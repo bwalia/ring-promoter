@@ -66,8 +66,11 @@ type GateInputs struct {
 	// bypassed. An override requires OverrideReason and is written into the job
 	// log and history so the decision is attributable after the fact.
 	OverrideGrafana bool
-	// OverrideReason explains why the dashboard was overruled.
+	// OverrideReason explains why the dashboard (or the AI crew) was overruled.
 	OverrideReason string
+	// OverrideAI lets a human promote past the AI crew's no-go in copilot
+	// mode (never in autopilot). Requires OverrideReason; audited.
+	OverrideAI bool
 }
 
 type gateInputsKey struct{}
@@ -127,9 +130,14 @@ func (p *Promoter) policy(app string) *config.PromotionPolicy {
 func (p *Promoter) evaluateGates(ctx context.Context, app, targetRing, version string, in GateInputs) error {
 	pol := p.policy(app)
 	if pol == nil {
-		// The top-level security_policy applies to apps without a policy of
-		// their own; every other gate is then nil and skips.
-		if _, _, ok := p.cfg.SecurityPolicyFor(app); !ok {
+		// The top-level security_policy and an enforced SLO apply to apps
+		// without a policy of their own; every other gate is then nil and
+		// skips.
+		_, _, secOK := p.cfg.SecurityPolicyFor(app)
+		ac, _ := p.cfg.App(app)
+		mode, _ := p.FlightMode(app)
+		aiOn := mode != config.FlightPilot && len(p.crewMembers()) > 0
+		if !secOK && (ac.SLO == nil || !ac.SLO.Enforce) && !aiOn {
 			return nil
 		}
 		pol = &config.PromotionPolicy{}
@@ -156,6 +164,9 @@ func (p *Promoter) evaluateGates(ctx context.Context, app, targetRing, version s
 			})
 		}
 		if res.Err != nil {
+			// Learn from refusals too: a checkpoint that stops a hop is the
+			// most common everyday blocker, and it never reaches history.
+			p.noteRefusal(app, targetRing, version, res.Err.Error())
 			return res.Err
 		}
 	}
