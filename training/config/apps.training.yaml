@@ -535,6 +535,10 @@ apps:
     display_name: "API Gateway"
     location: { lat: 51.5074, lng: -0.1278, city: London, region: GB }
     deployer: log
+    # Release-day demo: CoPilot; scans gate test/acc/prod.
+    flight_mode: copilot
+    promotion_policy:
+      security: { rings: [test, acc, prod], require: [sast, sca, secrets], max: { critical: 0, high: 0, minor: 20 }, max_age: 720h }
     rings:
       int:  { health_url: "http://ring-promoter.fictionally-ring-promoter.svc.cluster.local/healthz" }
       test: { health_url: "http://ring-promoter.fictionally-ring-promoter.svc.cluster.local/healthz" }
@@ -545,6 +549,11 @@ apps:
     display_name: "Identity Service"
     location: { lat: 51.5074, lng: -0.1278, city: London, region: GB }
     deployer: log
+    # Release-day demo: AutoPilot; the crew decides, QA signs off prod.
+    flight_mode: autopilot
+    promotion_policy:
+      security: { rings: [test, acc, prod], require: [sast, sca, secrets], max: { critical: 0, high: 0, minor: 20 }, max_age: 720h }
+      qa_signoff: { rings: [prod] }
     rings:
       int:  { health_url: "http://ring-promoter.fictionally-ring-promoter.svc.cluster.local/healthz" }
       test: { health_url: "http://ring-promoter.fictionally-ring-promoter.svc.cluster.local/healthz" }
@@ -555,6 +564,10 @@ apps:
     display_name: "Billing Engine"
     location: { lat: 51.5074, lng: -0.1278, city: London, region: GB }
     deployer: log
+    # Release-day demo: CoPilot; scans gate test/acc/prod.
+    flight_mode: copilot
+    promotion_policy:
+      security: { rings: [test, acc, prod], require: [sast, sca, secrets], max: { critical: 0, high: 0, minor: 20 }, max_age: 720h }
     rings:
       int:  { health_url: "http://ring-promoter.fictionally-ring-promoter.svc.cluster.local/healthz" }
       test: { health_url: "http://ring-promoter.fictionally-ring-promoter.svc.cluster.local/healthz" }
@@ -575,6 +588,10 @@ apps:
     display_name: "Notification Service"
     location: { lat: 51.5074, lng: -0.1278, city: London, region: GB }
     deployer: log
+    # Release-day demo: Pilot (advice only); scans gate test/acc/prod.
+    flight_mode: pilot
+    promotion_policy:
+      security: { rings: [test, acc, prod], require: [sast, sca, secrets], max: { critical: 0, high: 0, minor: 20 }, max_age: 720h }
     rings:
       int:  { health_url: "http://ring-promoter.fictionally-ring-promoter.svc.cluster.local/healthz" }
       test: { health_url: "http://ring-promoter.fictionally-ring-promoter.svc.cluster.local/healthz" }
