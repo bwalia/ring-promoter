@@ -737,7 +737,9 @@ func (p *Promoter) RequestFix(ctx context.Context, app, blockerID string) (Block
 			Messages:    []llm.Message{{Role: "user", Content: redactPrompt(brief, a.ShareFull)}},
 			Format:      json.RawMessage(`"json"`),
 			Temperature: 0.2,
-			MaxTokens:   2500,
+			// A patch plus root cause and prevention: Claude Opus was cut off
+			// at 2500 on a real refused checkpoint.
+			MaxTokens: 8000,
 		})
 		var raw struct {
 			RootCause  flexText `json:"root_cause"`
