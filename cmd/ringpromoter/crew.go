@@ -59,6 +59,17 @@ func buildCrew(cfg *config.Config, logger *slog.Logger) []promoter.AIAgent {
 			providers[pc.Name] = providerInfo{openai.New(pc.Name, pc.URL, pc.Model, key), pc.Model, pc.SharesFull()}
 		}
 	}
+	// No Claude key or Ollama secret: the first configured provider stands in
+	// as the default, so a crew can run on (say) a self-hosted OpenAI-compatible
+	// endpoint alone, and Claude takes over as soon as its key is set.
+	if _, ok := providers["default"]; !ok {
+		for _, pc := range cfg.AI.Providers {
+			if info, ok := providers[pc.Name]; ok {
+				providers["default"] = info
+				break
+			}
+		}
+	}
 	agents := cfg.AI.Agents
 	if len(agents) == 0 {
 		if _, ok := providers["default"]; !ok {

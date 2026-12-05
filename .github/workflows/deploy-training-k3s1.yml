@@ -205,12 +205,17 @@ jobs:
           # takes ownership of .data.config.yaml and every later deploy fails
           # with "conflict with kubectl-patch"). Git is the source of truth, so
           # take the field back and overwrite hot patches instead of failing.
+          # Helm 4 only: Helm 3 has no server-side apply, so no field-manager
+          # conflict to force — and no such flag. Pass it when supported.
+          FORCE_CONFLICTS=""
+          if helm upgrade --help 2>/dev/null | grep -q -- '--force-conflicts'; then FORCE_CONFLICTS="--force-conflicts"; fi
+          echo "helm $(helm version --short 2>/dev/null) ${FORCE_CONFLICTS:-(no --force-conflicts)}"
           helm upgrade --install ring-promoter deploy/helm/ring-promoter \
             -f deploy/helm/ring-promoter/values-fictionally.yaml \
             --set-file config=training/config/apps.training.yaml \
             --set image.tag="${TAG}" \
             --namespace "${NAMESPACE}" --create-namespace \
-            --force-conflicts \
+            ${FORCE_CONFLICTS} \
             --wait --timeout 5m
           kubectl -n "${NAMESPACE}" rollout status deploy/ring-promoter --timeout=180s
 

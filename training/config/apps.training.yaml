@@ -38,6 +38,21 @@ ollama:
   url: "https://ollama.workstation.co.uk"
   model: "qwen3-coder:30b"
 
+# The AI crew behind the AI checkpoint (seven levels of DevOps). The workstation
+# crew is the built-in four (release-captain, appsec-sentinel, sre-watch,
+# code-fixer). With RP_CLAUDE_API_KEY in the Secret they run on Claude;
+# without it they fall back to the workstation Ollama's OpenAI-compatible /v1
+# below. Both see the full brief (Claude is first-party, Ollama self-hosted).
+# Apps stay in Pilot (advice only) unless they opt in with flight_mode.
+ai:
+  default_flight_mode: pilot
+  providers:
+    - { name: ollama-workstation, kind: openai, url: "https://ollama.workstation.co.uk/v1", model: "qwen3-coder:30b", share: full }
+
+# The ring prober behind observability and error budgets.
+observability:
+  probe_interval: 30s
+
 apps:
   # 1) hello-world — kubectl deployer, version-aware health via a JSON field.
   #    Feature focus: seed/promote/rollback, auto_promote, health_version_field,
@@ -219,6 +234,13 @@ apps:
   #     is status-only (like kuard); hello-php's /health carries the version.
   - name: hello-java
     display_name: "Hello Java"
+    # Seven levels of DevOps: source (L1), IaC (L4), SLO + error budget (L7),
+    # and CoPilot — the AI crew reviews every hop and a no-go needs an
+    # audited human override.
+    source_repo: https://github.com/bwalia/workflow-examples
+    iac: { tool: helm, repo: "https://github.com/bwalia/workflow-examples", path: hello-java/helm }
+    slo: { target: 99.5, window: 30d, rings: [acc, prod], latency_ms: 800, enforce: true }
+    flight_mode: copilot
     location: { lat: 51.5074, lng: -0.1278, city: London, region: GB }
     links:
       - { label: "Source (workflow-examples)", url: "https://github.com/bwalia/workflow-examples/tree/main/hello-java", kind: docs }
