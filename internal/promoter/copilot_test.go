@@ -242,3 +242,24 @@ func TestFixerRejectsTemplateEcho(t *testing.T) {
 	}
 	_ = f
 }
+
+// A missing or stale secrets scan is a process gap: on an early ring it is a
+// check. Only evidence of an actual leak keeps the no-go.
+func TestEarlyRingLeakNeedsEvidence(t *testing.T) {
+	for blocker, keep := range map[string]bool{
+		"missing secrets scan (gitleaks)":                 false,
+		"secrets scan not run for this version":           false,
+		"secrets scan older than max_age":                 false,
+		"gitleaks found 1 critical secret in config.yaml": true,
+		"AWS access key hardcoded in upstreams.yaml":      true,
+		"1 critical secret, 0 waived":                     true,
+		"leaked credential in git history":                true,
+		"26 critical CVEs in the base image":              false,
+	} {
+		v := AgentVerdict{Verdict: "no_go", Blockers: []string{blocker}}
+		calibrateEarly(&v)
+		if got := v.Verdict == "no_go"; got != keep {
+			t.Errorf("%q: kept no-go = %v, want %v", blocker, got, keep)
+		}
+	}
+}

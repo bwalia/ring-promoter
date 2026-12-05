@@ -940,7 +940,20 @@ func earlyRing(ringName string) bool {
 	return false
 }
 
-var reLeak = regexp.MustCompile(`(?i)secret|credential|leak|password|private key|api key|token`)
+var reLeak = regexp.MustCompile(`(?i)secret|credential|leak|password|private key|api key|access[ _-]?key|token`)
+
+// reLeakEvidence says a secret was actually found, not merely that the
+// secrets scan is missing or stale.
+var reLeakEvidence = regexp.MustCompile(`(?i)leak|expos|hard-?coded|committed|plain-?text|found|detected|\b[1-9]\d*\s+(?:critical\s+|high\s+)?(?:secret|finding|credential)`)
+
+// reNoScan is a missing, stale or unrun scan: a process gap, not a leak.
+var reNoScan = regexp.MustCompile(`(?i)missing|absent|not (?:yet )?(?:run|scanned|present|reported)|no (?:secrets? )?scan|stale|out of date|older than`)
+
+// isLeak reports a blocker that names a leaked secret. "Missing secrets scan"
+// is not one: on an early ring that is a check, not a no-go.
+func isLeak(blocker string) bool {
+	return reLeak.MatchString(blocker) && reLeakEvidence.MatchString(blocker) && !reNoScan.MatchString(blocker)
+}
 
 // calibrateEarly is the deterministic guardrail behind the prompt: on early
 // test rings a model may block only for leaked secrets. Any other no-go is
@@ -950,8 +963,10 @@ func calibrateEarly(v *AgentVerdict) {
 	if v.Verdict != "no_go" {
 		return
 	}
-	if reLeak.MatchString(strings.Join(v.Blockers, " ")) {
-		return
+	for _, b := range v.Blockers {
+		if isLeak(b) {
+			return
+		}
 	}
 	v.Verdict = "check"
 	v.Reasoning = "[early ring: no-go downgraded to check — only leaked secrets block here] " + v.Reasoning
