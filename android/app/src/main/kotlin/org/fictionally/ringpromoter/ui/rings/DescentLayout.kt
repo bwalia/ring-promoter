@@ -8,7 +8,7 @@ import kotlin.math.floor
 import kotlin.math.sin
 
 /**
- * Descent — the Rings of Applications stage.
+ * Descent — the Radar view stage.
  *
  * The promotion rings **are** the orbits: the first ring in promotion order
  * (int) is the outermost circle and the last (prod) sits just above Earth,

@@ -15,7 +15,7 @@ import org.fictionally.ringpromoter.ui.overview.AppSummary
 import org.fictionally.ringpromoter.ui.theme.RpPalette
 
 /**
- * The health of one application on the Rings of Applications screen.
+ * The health of one application on the Radar view.
  *
  * Mirrors the web console's fleet view exactly, so an operator moving between
  * the two sees the same verdicts: [DEPLOYING] overrides everything because a

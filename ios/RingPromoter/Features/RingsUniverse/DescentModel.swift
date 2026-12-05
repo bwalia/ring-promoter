@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The health of one application on the Rings of Applications screen.
+/// The health of one application on the Radar view.
 ///
 /// This mirrors the web console's fleet view exactly, so an operator moving
 /// between the two sees the same verdicts: `deploying` overrides everything

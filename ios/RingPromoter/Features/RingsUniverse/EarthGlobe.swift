@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Earth — live users — at the centre of the Rings of Apps stage, plus the
+/// Earth — live users — at the centre of the Radar view stage, plus the
 /// quiet star field behind it. Moved here from the retired orbital layout; the
 /// drawing is unchanged, only its inputs (centre, radius) are now explicit.
 

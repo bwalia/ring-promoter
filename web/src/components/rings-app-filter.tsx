@@ -14,7 +14,7 @@ const EXAMPLES: [string, string][] = [
 ];
 
 /**
- * Keyword / wildcard filter for the Rings of Apps stage. Purely presentational:
+ * Keyword / wildcard filter for the Radar view stage. Purely presentational:
  * the query lives in the UI store and the matching in `lib/app-filter.ts`.
  */
 export function RingsAppFilter({

@@ -386,7 +386,7 @@ extension Router.Tab {
     /// in full. `label` stays the short form the iPhone needs, where four
     /// labels have to share one tab bar row.
     var sidebarLabel: String {
-        self == .rings ? "Rings of Applications" : label
+        self == .rings ? "The Radar view" : label
     }
 }
 

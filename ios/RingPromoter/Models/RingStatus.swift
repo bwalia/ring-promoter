@@ -101,7 +101,7 @@ struct RingStatus: Codable, Hashable, Sendable, Identifiable {
     let liveHealthError: String?
     /// Round-trip time of the live health check, in milliseconds. Absent when
     /// the ring has no health endpoint or the check never completed. Drives the
-    /// orbit radius on the Rings of Applications screen.
+    /// orbit radius on the Radar view.
     var latencyMs: Int? = nil
     /// Time to first byte of the live health check, when reported.
     var ttfbMs: Int? = nil

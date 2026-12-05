@@ -255,9 +255,9 @@ final class CriticalPathUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.staticTexts["Applications"].waitForExistence(timeout: 10))
 
-        tapTab("Rings")
+        tapTab("Radar")
         XCTAssertTrue(
-            app.navigationBars["Rings of Applications"].waitForExistence(timeout: 5)
+            app.navigationBars["The Radar view"].waitForExistence(timeout: 5)
         )
 
         // Every demo application owns a tappable spoke (orbit) or lane (portrait).

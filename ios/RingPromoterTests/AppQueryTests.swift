@@ -3,7 +3,7 @@ import Testing
 
 @testable import RingPromoter
 
-/// The filter on the Rings of Applications stage.
+/// The filter on the Radar view stage.
 ///
 /// These assertions are the documented behaviour of the web console's
 /// `app-filter.ts`, which this is a port of — the point of the port is that

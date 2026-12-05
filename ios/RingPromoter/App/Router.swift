@@ -25,7 +25,7 @@ final class Router {
         var label: String {
             switch self {
             case .overview: "Overview"
-            case .rings: "Rings"
+            case .rings: "Radar"
             case .activity: "Activity"
             case .settings: "Settings"
             }

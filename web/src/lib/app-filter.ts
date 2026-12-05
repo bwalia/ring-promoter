@@ -1,5 +1,5 @@
 /**
- * Keyword / wildcard filter for application lists (the Rings of Apps stage).
+ * Keyword / wildcard filter for application lists (the Radar view stage).
  *
  * Query syntax, case-insensitive:
  *   - Terms are separated by spaces or commas. An app is shown when it matches

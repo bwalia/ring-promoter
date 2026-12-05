@@ -21,17 +21,17 @@ import SwiftUI
         .environment(\.dynamicTypeSize, .accessibility5)
 }
 
-#Preview("Rings universe — light") {
+#Preview("Radar view — light") {
     PreviewHost { RingsUniverseView() }
         .preferredColorScheme(.light)
 }
 
-#Preview("Rings universe — dark") {
+#Preview("Radar view — dark") {
     PreviewHost { RingsUniverseView() }
         .preferredColorScheme(.dark)
 }
 
-#Preview("Rings universe — largest text") {
+#Preview("Radar view — largest text") {
     // The radial stage cannot be read at accessibility sizes, so the screen
     // reflows to plain rows; this preview is where that must be checked.
     PreviewHost { RingsUniverseView() }

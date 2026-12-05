@@ -35,7 +35,7 @@ interface UiState {
   setShortcutsOpen: (open: boolean) => void;
   setMobileNavOpen: (open: boolean) => void;
   setPendingAction: (action: PendingAction | null) => void;
-  /** Keyword / wildcard filter on the Rings of Apps stage (see lib/app-filter).
+  /** Keyword / wildcard filter on the Radar view stage (see lib/app-filter).
       Kept here, not in component state, so it survives opening an app and
       coming back; deliberately not persisted, so a reload never hides apps. */
   fleetQuery: string;

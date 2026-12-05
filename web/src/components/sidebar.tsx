@@ -105,7 +105,7 @@ export function Sidebar({
           onNavigate?.();
         }}
         className="flex w-full items-center gap-2.5 px-4 pb-3 pt-5 text-left hover:opacity-90"
-        aria-label="Rings of Applications overview"
+        aria-label="The Radar view"
       >
         <div className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
           <CircleDot aria-hidden className="size-4" />
@@ -166,7 +166,7 @@ export function Sidebar({
               data-testid="nav-rings-of-applications"
             >
               <Orbit aria-hidden className="size-4 shrink-0 opacity-80" />
-              <span className="truncate">Rings of Applications</span>
+              <span className="truncate">The Radar view</span>
             </button>
           </div>
 

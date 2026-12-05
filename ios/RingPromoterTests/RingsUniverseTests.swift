@@ -3,12 +3,12 @@ import Testing
 
 @testable import RingPromoter
 
-/// The Rings of Applications screen ("Descent"): layout maths, spoke state and
+/// The Radar view ("Descent"): layout maths, spoke state and
 /// status roll-ups.
 ///
 /// The geometry is a port of the web console's `descent-layout.ts`; these tests
 /// pin the numbers so the two clients keep drawing the same stage.
-@Suite("Rings of Applications")
+@Suite("Radar view")
 struct RingsUniverseTests {
 
     private let order = ["int", "test", "acc", "prod"]
@@ -415,12 +415,12 @@ struct RingsUniverseTests {
         }
     }
 
-    @Test("the Rings tab exists and sits between Overview and Activity")
+    @Test("the Radar tab exists and sits between Overview and Activity")
     @MainActor
     func ringsTabRegistered() {
         #expect(
             Router.Tab.allCases == [.overview, .rings, .activity, .settings]
         )
-        #expect(Router.Tab.rings.label == "Rings")
+        #expect(Router.Tab.rings.label == "Radar")
     }
 }

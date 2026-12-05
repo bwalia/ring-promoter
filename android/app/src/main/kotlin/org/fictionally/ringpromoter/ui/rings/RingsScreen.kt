@@ -47,7 +47,7 @@ import org.fictionally.ringpromoter.ui.theme.rpPalette
 enum class DescentMode { ORBIT, LANES }
 
 /**
- * Rings of Applications: the whole fleet on one stage.
+ * Radar view: the whole fleet on one stage.
  *
  * The promotion rings are the orbits and Earth is live users, so "how far has
  * this version got?" is a distance rather than a table to read. The lanes
