@@ -90,4 +90,62 @@ protocol RingPromoterAPI: Sendable {
     /// Ask the AI what to test. Runs server-side: a `.running` status means
     /// poll `testKit` until it resolves. `refresh` regenerates a stored plan.
     func planTestKit(app: String, ring: String, refresh: Bool) async throws(APIError) -> TestKit
+
+    // MARK: Seven levels, observability and the AI crew
+
+    /// `GET /api/apps/{app}/devops` — the seven levels and their checkpoints.
+    func devops(app: String) async throws(APIError) -> DevOpsView
+    /// `GET /api/apps/{app}/observability` — prober stats and error budgets.
+    func observability(app: String) async throws(APIError) -> ObservabilityView
+    /// `GET /api/apps/{app}/copilot` — flight mode, crew, reviews, blockers.
+    func copilot(app: String) async throws(APIError) -> CopilotView
+    /// `PUT /api/apps/{app}/flight-mode`. AutoPilot needs the production
+    /// password when production is protected.
+    func setFlightMode(app: String, mode: FlightMode, password: String?) async throws(APIError)
+    /// `POST /api/apps/{app}/copilot/review` — ask the crew about one hop now.
+    func crewReview(app: String, ring: String, version: String) async throws(APIError) -> CrewReview
+    /// `POST /api/apps/{app}/blockers/{id}/fix` — returns at once; the fix
+    /// arrives on the polled `copilot` view.
+    func requestFix(app: String, blockerID: String) async throws(APIError)
+
+    /// Seed / promote past the AI crew's no-go (CoPilot only). The reason is
+    /// required and lands in the audit log.
+    func seed(
+        app: String, ring: String, version: String, crCode: String?, password: String?,
+        aiOverrideReason: String?
+    ) async throws(APIError) -> String
+    func promote(
+        app: String, fromRing: String, crCode: String?, password: String?,
+        aiOverrideReason: String?
+    ) async throws(APIError) -> String
+}
+
+/// Defaults behave like a server from before these endpoints existed: a 404,
+/// which the screens treat as "this control plane does not do that". Real and
+/// demo clients override them; test doubles need not.
+extension RingPromoterAPI {
+    func devops(app: String) async throws(APIError) -> DevOpsView { throw .notFound("not supported") }
+    func observability(app: String) async throws(APIError) -> ObservabilityView { throw .notFound("not supported") }
+    func copilot(app: String) async throws(APIError) -> CopilotView { throw .notFound("not supported") }
+    func setFlightMode(app: String, mode: FlightMode, password: String?) async throws(APIError) {
+        throw .notFound("not supported")
+    }
+    func crewReview(app: String, ring: String, version: String) async throws(APIError) -> CrewReview {
+        throw .notFound("not supported")
+    }
+    func requestFix(app: String, blockerID: String) async throws(APIError) { throw .notFound("not supported") }
+
+    func seed(
+        app: String, ring: String, version: String, crCode: String?, password: String?,
+        aiOverrideReason: String?
+    ) async throws(APIError) -> String {
+        try await seed(app: app, ring: ring, version: version, crCode: crCode, password: password)
+    }
+
+    func promote(
+        app: String, fromRing: String, crCode: String?, password: String?,
+        aiOverrideReason: String?
+    ) async throws(APIError) -> String {
+        try await promote(app: app, fromRing: fromRing, crCode: crCode, password: password)
+    }
 }

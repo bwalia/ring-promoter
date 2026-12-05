@@ -232,6 +232,82 @@ actor RingPromoterClient: RingPromoterAPI {
         return try decode(TestKit.self, from: data)
     }
 
+    // MARK: - Seven levels, observability and the AI crew
+
+    func devops(app: String) async throws(APIError) -> DevOpsView {
+        try await get(DevOpsView.self, path: "/api/apps/\(esc(app))/devops")
+    }
+
+    func observability(app: String) async throws(APIError) -> ObservabilityView {
+        try await get(ObservabilityView.self, path: "/api/apps/\(esc(app))/observability")
+    }
+
+    func copilot(app: String) async throws(APIError) -> CopilotView {
+        try await get(CopilotView.self, path: "/api/apps/\(esc(app))/copilot")
+    }
+
+    func setFlightMode(app: String, mode: FlightMode, password: String?) async throws(APIError) {
+        var body: [String: String] = ["mode": mode.rawValue]
+        body["password"] = nonEmpty(password)
+        _ = try await send(
+            Request(path: "/api/apps/\(esc(app))/flight-mode", method: "PUT", body: try encodeBody(body))
+        )
+    }
+
+    func crewReview(app: String, ring: String, version: String) async throws(APIError) -> CrewReview {
+        try await post(
+            CrewReview.self, path: "/api/apps/\(esc(app))/copilot/review",
+            body: try encodeBody(["ring": ring, "version": version])
+        )
+    }
+
+    func requestFix(app: String, blockerID: String) async throws(APIError) {
+        _ = try await send(
+            Request(path: "/api/apps/\(esc(app))/blockers/\(esc(blockerID))/fix", method: "POST")
+        )
+    }
+
+    func seed(
+        app: String, ring: String, version: String, crCode: String?, password: String?,
+        aiOverrideReason: String?
+    ) async throws(APIError) -> String {
+        var body: [String: AnyEncodableValue] = ["ring": .string(ring), "version": .string(version)]
+        if let crCode = nonEmpty(crCode) { body["cr_code"] = .string(crCode) }
+        if let password = nonEmpty(password) { body["password"] = .string(password) }
+        addAIOverride(aiOverrideReason, to: &body)
+        return try await startTypedJob(path: "/api/apps/\(esc(app))/seed", body: body)
+    }
+
+    func promote(
+        app: String, fromRing: String, crCode: String?, password: String?,
+        aiOverrideReason: String?
+    ) async throws(APIError) -> String {
+        var body: [String: AnyEncodableValue] = ["from_ring": .string(fromRing)]
+        if let crCode = nonEmpty(crCode) { body["cr_code"] = .string(crCode) }
+        if let password = nonEmpty(password) { body["password"] = .string(password) }
+        addAIOverride(aiOverrideReason, to: &body)
+        return try await startTypedJob(path: "/api/apps/\(esc(app))/promote", body: body)
+    }
+
+    /// `override_ai` is a JSON bool, which is why these bodies are not
+    /// `[String: String]` like the others.
+    private func addAIOverride(_ reason: String?, to body: inout [String: AnyEncodableValue]) {
+        guard let reason = nonEmpty(reason) else { return }
+        body["override_ai"] = .bool(true)
+        body["override_reason"] = .string(reason)
+    }
+
+    private func startTypedJob(path: String, body: [String: AnyEncodableValue]) async throws(APIError) -> String {
+        let data = try await send(
+            Request(
+                path: path, method: "POST",
+                body: try encodeBody(body),
+                query: [URLQueryItem(name: "async", value: "1")]
+            )
+        )
+        return try decode(JobHandle.self, from: data).jobID
+    }
+
     // MARK: - Plumbing
 
     private struct Request {

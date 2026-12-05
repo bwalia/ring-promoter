@@ -287,6 +287,28 @@ final class CriticalPathUITests: XCTestCase {
         attachScreenshot(named: "10-history")
     }
 
+    func testDevOpsScreenShowsTheBeltBoardsAndCrew() {
+        app.launch()
+        openApp(named: "Payments API")
+        XCTAssertTrue(
+            app.staticTexts["L3 reached · 71% mature"].waitForExistence(timeout: 10),
+            "the app screen should lead with the seven-levels belt"
+        )
+        attachScreenshot(named: "13-app-belt")
+
+        app.buttons["More"].tap()
+        app.buttons["DevOps & SRE"].tap()
+        XCTAssertTrue(app.navigationBars["DevOps & SRE"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["board-departures"].firstMatch.waitForExistence(timeout: 5))
+        attachScreenshot(named: "14-devops")
+
+        app.swipeUp()
+        XCTAssertTrue(app.segmentedControls["flight-mode"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "15-crew")
+        app.swipeUp()
+        attachScreenshot(named: "16-observability")
+    }
+
     func testMaintenanceScreenShowsWindowState() {
         app.launch()
         openApp(named: "Payments API")

@@ -63,6 +63,7 @@ struct MacOverviewView: View {
         case .job(let app, let id): MacJobView(app: app, jobID: id)
         case .history(let app): HistoryView(app: app)
         case .maintenance(let app): MaintenanceView(app: app)
+        case .devops(let app): DevOpsScreen(app: app)
         }
     }
 }

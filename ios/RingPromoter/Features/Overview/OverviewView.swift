@@ -70,6 +70,8 @@ struct OverviewView: View {
             HistoryView(app: app)
         case .maintenance(let app):
             MaintenanceView(app: app)
+        case .devops(let app):
+            DevOpsScreen(app: app)
         }
     }
 }

@@ -60,6 +60,9 @@ enum FixtureLoader {
     /// still decodes after a model change.
     enum Name {
         static let apps = "apps"
+        static let devops = "devops"
+        static let observability = "observability"
+        static let copilot = "copilot"
         static let rings = "rings"
         static let ringsGated = "rings-gated"
         static let ringsManaged = "rings-managed"
