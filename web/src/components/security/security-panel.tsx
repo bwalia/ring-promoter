@@ -354,7 +354,7 @@ function WaiveButton({ app, finding }: { app: string; finding: string }) {
           <p className="text-sm font-medium">Accept risk · {finding}</p>
           <p className="text-xs text-muted-foreground">
             A waiver is time-boxed and recorded in the audit log. The finding stops counting against
-            the security gate until it expires.
+            the security checkpoint until it expires.
           </p>
         </div>
         <div className="space-y-1.5">
@@ -474,7 +474,7 @@ function NoScans({ app }: { app: string }) {
     <div className="space-y-2 border-b p-4 text-sm">
       <p className="text-muted-foreground">
         No scans reported yet. Post SARIF from your CI scanners (Trivy, Semgrep, Gitleaks, CodeQL,
-        Checkov…) and the security gate checks every version against the policy before it moves on:
+        Checkov…) and the security checkpoint checks every version against the policy before it moves on:
       </p>
       <pre className="overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs leading-relaxed">
         {`jq -n --slurpfile s trivy.sarif \\

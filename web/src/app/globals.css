@@ -378,3 +378,47 @@
     animation: rp-march 0.9s linear infinite;
   }
 }
+
+/* ---- DevOps conveyor & departure board (motion only — no theme tokens) ---- */
+@keyframes rp-belt-run {
+  to {
+    stroke-dashoffset: -32;
+  }
+}
+.rp-belt-run {
+  animation: rp-belt-run 0.9s linear infinite;
+}
+@keyframes rp-beacon {
+  50% {
+    opacity: 0.25;
+  }
+}
+.rp-beacon {
+  animation: rp-beacon 1s steps(2, jump-none) infinite;
+}
+/* split-flap: each character cell flips in when its value changes */
+@keyframes rp-flap {
+  0% {
+    transform: rotateX(-90deg);
+    opacity: 0.2;
+  }
+  60% {
+    transform: rotateX(12deg);
+  }
+  100% {
+    transform: rotateX(0);
+    opacity: 1;
+  }
+}
+.rp-flap {
+  display: inline-block;
+  transform-origin: 50% 50%;
+  animation: rp-flap 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-belt-run,
+  .rp-beacon,
+  .rp-flap {
+    animation: none;
+  }
+}

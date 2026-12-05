@@ -1,0 +1,60 @@
+package metrics
+
+import "github.com/prometheus/client_golang/prometheus"
+
+// Ring observability metrics from the built-in prober (internal/observe).
+// Labels are bounded: application and ring come from config.
+var (
+	ringUp = factory.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Namespace: namespace,
+			Subsystem: "ring",
+			Name:      "up",
+			Help:      "1 when the ring's health URL answered healthy on the latest probe, else 0.",
+		},
+		[]string{"application", "ring"},
+	)
+	ringProbeLatency = factory.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Namespace: namespace,
+			Subsystem: "ring",
+			Name:      "probe_latency_seconds",
+			Help:      "Latency of the latest health probe of the ring.",
+		},
+		[]string{"application", "ring"},
+	)
+	ringProbes = factory.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace: namespace,
+			Subsystem: "ring",
+			Name:      "probes_total",
+			Help:      "Health probes of the ring by result (up|down).",
+		},
+		[]string{"application", "ring", "result"},
+	)
+	errorBudgetRemaining = factory.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Namespace: namespace,
+			Subsystem: "slo",
+			Name:      "error_budget_remaining_ratio",
+			Help:      "Share of the SLO error budget left in the window (≤ 0 = exhausted).",
+		},
+		[]string{"application", "ring"},
+	)
+)
+
+// ObserveProbe records one prober sample.
+func ObserveProbe(app, ring string, up bool, latencySeconds float64) {
+	v, res := 0.0, "down"
+	if up {
+		v, res = 1, "up"
+	}
+	ringUp.WithLabelValues(app, ring).Set(v)
+	ringProbeLatency.WithLabelValues(app, ring).Set(latencySeconds)
+	ringProbes.WithLabelValues(app, ring, res).Inc()
+}
+
+// SetErrorBudget publishes a ring's remaining error budget ratio.
+func SetErrorBudget(app, ring string, remaining float64) {
+	errorBudgetRemaining.WithLabelValues(app, ring).Set(remaining)
+}

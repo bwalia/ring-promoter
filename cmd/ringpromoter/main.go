@@ -28,6 +28,7 @@ import (
 	"github.com/example/ring-promoter/internal/llm/claude"
 	"github.com/example/ring-promoter/internal/llm/ollama"
 	"github.com/example/ring-promoter/internal/metrics"
+	"github.com/example/ring-promoter/internal/observe"
 	"github.com/example/ring-promoter/internal/promoter"
 	"github.com/example/ring-promoter/internal/ring"
 	"github.com/example/ring-promoter/internal/store"
@@ -122,6 +123,33 @@ func run(configPath string, logger *slog.Logger) error {
 		Platform:  runtime.GOOS,
 		Arch:      runtime.GOARCH,
 	})
+
+	// Built-in observability: probe every ring's health URL continuously so
+	// the console can show uptime, latency vs baseline and error budgets, and
+	// so an enforced SLO can act as a promotion checkpoint.
+	if !cfg.Observability.Disabled {
+		obsStore := observe.NewStore(cfg.Observability.RetentionOr())
+		prom.SetObserver(obsStore, cfg.Observability.IntervalOr())
+		w := &observe.Watcher{
+			Store:    obsStore,
+			Interval: cfg.Observability.IntervalOr(),
+			Targets:  prom.ObserveTargets,
+			OnSample: func(app, ringName string, smp observe.Sample) {
+				metrics.ObserveProbe(app, ringName, smp.Up, float64(smp.LatencyMs)/1000)
+				if rem, ok := prom.BudgetRemaining(app, ringName); ok {
+					metrics.SetErrorBudget(app, ringName, rem)
+				}
+			},
+		}
+		go w.Run(ctx)
+		logger.Info("ring prober started", "interval", cfg.Observability.IntervalOr(), "retention", cfg.Observability.RetentionOr())
+	}
+
+	// The AI crew that staffs the checkpoints (pilot / copilot / autopilot).
+	if crew := buildCrew(cfg, logger); len(crew) > 0 {
+		prom.SetCrew(crew)
+		logger.Info("ai crew ready", "agents", len(crew), "default_flight_mode", cfg.AI.DefaultFlightMode)
+	}
 
 	srv := api.NewServer(prom, cfg.APIToken, cfg.ProdPassword, web.Handler(), cfg.OperationTimeout.Std(), logger,
 		api.BuildInfo{Version: version, Commit: commit, BuildTime: buildTime}, diag)

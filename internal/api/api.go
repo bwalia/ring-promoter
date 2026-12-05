@@ -185,6 +185,16 @@ func (s *Server) Handler() http.Handler {
 	api.HandleFunc("POST /api/apps/{app}/security/waivers", s.handleCreateSecurityWaiver)
 	api.HandleFunc("DELETE /api/apps/{app}/security/waivers/{id}", s.handleDeleteSecurityWaiver)
 
+	// The seven levels of DevOps + built-in observability (SRE).
+	api.HandleFunc("GET /api/devops", s.handleDevOpsFleet)
+	api.HandleFunc("GET /api/apps/{app}/devops", s.handleDevOps)
+	api.HandleFunc("GET /api/apps/{app}/observability", s.handleObservability)
+	// The AI crew: flight modes, reviews, learned blockers, fixer.
+	api.HandleFunc("GET /api/apps/{app}/copilot", s.handleCopilot)
+	api.HandleFunc("PUT /api/apps/{app}/flight-mode", s.handleFlightMode)
+	api.HandleFunc("POST /api/apps/{app}/copilot/review", s.handleCrewReview)
+	api.HandleFunc("POST /api/apps/{app}/blockers/{id}/fix", s.handleRequestFix)
+
 	api.HandleFunc("GET /api/pipelines", s.handleListPipelines)
 	api.HandleFunc("POST /api/pipelines/{name}/runs", s.handleStartPipeline)
 	api.HandleFunc("GET /api/pipelines/{name}/runs", s.handleListPipelineRuns)
@@ -345,6 +355,7 @@ func (s *Server) handleSeed(w http.ResponseWriter, r *http.Request) {
 		// OverrideGrafana promotes past a Grafana no-go; OverrideReason says why
 		// and is required with it.
 		OverrideGrafana bool   `json:"override_grafana,omitempty"`
+		OverrideAI      bool   `json:"override_ai,omitempty"`
 		OverrideReason  string `json:"override_reason,omitempty"`
 	}
 	if !decode(w, r, &body) {
@@ -361,6 +372,7 @@ func (s *Server) handleSeed(w http.ResponseWriter, r *http.Request) {
 		ChangeRequestCode:  body.CRCode,
 		ServiceRequestCode: body.SRCode,
 		OverrideGrafana:    body.OverrideGrafana,
+		OverrideAI:         body.OverrideAI,
 		OverrideReason:     body.OverrideReason,
 	}
 	gateCtx := promoter.WithGateInputs(r.Context(), gates)
@@ -396,6 +408,7 @@ func (s *Server) handlePromote(w http.ResponseWriter, r *http.Request) {
 		// OverrideGrafana promotes past a Grafana no-go on the TARGET ring;
 		// OverrideReason says why and is required with it.
 		OverrideGrafana bool   `json:"override_grafana,omitempty"`
+		OverrideAI      bool   `json:"override_ai,omitempty"`
 		OverrideReason  string `json:"override_reason,omitempty"`
 	}
 	if !decode(w, r, &body) {
@@ -411,6 +424,7 @@ func (s *Server) handlePromote(w http.ResponseWriter, r *http.Request) {
 		ChangeRequestCode:  body.CRCode,
 		ServiceRequestCode: body.SRCode,
 		OverrideGrafana:    body.OverrideGrafana,
+		OverrideAI:         body.OverrideAI,
 		OverrideReason:     body.OverrideReason,
 	}
 	gateCtx := promoter.WithGateInputs(r.Context(), gates)
@@ -765,7 +779,8 @@ func statusForErr(err error) int {
 	case errors.Is(err, promoter.ErrAppNotFound), errors.Is(err, promoter.ErrRingNotConfigured):
 		return http.StatusNotFound
 	case errors.Is(err, promoter.ErrGroupNotFound), errors.Is(err, store.ErrNotFound),
-		errors.Is(err, promoter.ErrWindowNotFound), errors.Is(err, promoter.ErrEdgeNotFound):
+		errors.Is(err, promoter.ErrWindowNotFound), errors.Is(err, promoter.ErrEdgeNotFound),
+		errors.Is(err, promoter.ErrBlockerNotFound):
 		return http.StatusNotFound
 	case errors.Is(err, promoter.ErrNoNextRing), errors.Is(err, promoter.ErrEmptyVersion),
 		errors.Is(err, promoter.ErrVersionNotFound), errors.Is(err, promoter.ErrEmptyGroupName),
@@ -773,14 +788,17 @@ func statusForErr(err error) int {
 		errors.Is(err, promoter.ErrSelfDependency), errors.Is(err, promoter.ErrEmptyEdge),
 		errors.Is(err, promoter.ErrChangeRequestRequired), errors.Is(err, promoter.ErrChangeRequestInvalid),
 		errors.Is(err, promoter.ErrGrafanaOverrideReason), errors.Is(err, promoter.ErrInvalidDeployments),
-		errors.Is(err, promoter.ErrInvalidWindow), errors.Is(err, promoter.ErrInvalidSignoff):
+		errors.Is(err, promoter.ErrInvalidWindow), errors.Is(err, promoter.ErrInvalidSignoff),
+		errors.Is(err, promoter.ErrAIOverrideReason), errors.Is(err, promoter.ErrInvalidFlightMode),
+		errors.Is(err, promoter.ErrNoFixer):
 		return http.StatusBadRequest
 	case errors.Is(err, promoter.ErrNothingToPromote), errors.Is(err, promoter.ErrNothingToRollback),
 		errors.Is(err, promoter.ErrNothingToRestart), errors.Is(err, promoter.ErrRestartUnsupported),
 		errors.Is(err, promoter.ErrMaintenanceWindowClosed), errors.Is(err, promoter.ErrSignoffRequired),
 		errors.Is(err, promoter.ErrSignoffNoGo), errors.Is(err, promoter.ErrGrafanaNoGo),
 		errors.Is(err, promoter.ErrSecurityNoGo), errors.Is(err, promoter.ErrSecurityScanMissing),
-		errors.Is(err, promoter.ErrCustomGate),
+		errors.Is(err, promoter.ErrCustomGate), errors.Is(err, promoter.ErrErrorBudgetExhausted),
+		errors.Is(err, promoter.ErrAICheckpoint),
 		errors.Is(err, promoter.ErrAutoPromoteConfigOwned), errors.Is(err, promoter.ErrNoVersion):
 		return http.StatusConflict
 	default:

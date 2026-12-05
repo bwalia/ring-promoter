@@ -26,6 +26,7 @@ full history **per (application, ring)**.
 - [How an app's CI calls the API](#how-an-apps-ci-calls-the-api)
 - [Connect a QA agent](#connect-a-qa-agent)
 - [Pipelines (multi-app releases)](#pipelines-multi-app-releases)
+- [Seven levels of DevOps, observability and the AI crew](#seven-levels-of-devops-observability-and-the-ai-crew)
 - [Postgres schema](#postgres-schema)
 - [Configuration reference](#configuration-reference)
 - [Testing](#testing)
@@ -861,7 +862,7 @@ gates, the GitHub Actions jobs of its workflow run with their steps, health,
 and the QA gate. The same flow view is the default tab of every app's live
 job card.
 
-## Security & compliance gates
+## Security & compliance checkpoints
 
 Ring Promoter can hold every release behind AppSec evidence: your CI runs the
 scanners (SAST, SCA, secrets, container, IaC, DAST, licence) and posts their
@@ -955,6 +956,104 @@ finding is critical. A GitHub Actions job:
 | `DELETE` | `/api/apps/{app}/security/waivers/{id}` | revoke a waiver → 204 |
 
 ---
+
+## Seven levels of DevOps, observability and the AI crew
+
+Every app page opens with a **conveyor**: the newest version (the parcel) rides
+the belt through the seven levels — **Save → Test → Pack → Build → Run →
+Watch → Budget** — passing a **checkpoint** arch at each level (security scans,
+the error budget). It waits in front of the first enforced checkpoint that
+fails (**HOLD**) or the first level not yet built. Click a numbered station for
+its evidence, checkpoints and next step. Below it, an airport-style split-flap
+monitor shows **Departures** (running jobs are BOARDING; history is DEPARTED,
+CANCELLED, RETURNED) and **On stand** (what each ring runs, live health,
+checkpoint verdict).
+
+| # | Level | Inferred from | Checkpoint |
+|---|-------|---------------|------------|
+| 1 | Git | `source_repo` or the github deployer, recorded history | secrets scan |
+| 2 | CI/CD | health-gated rings, pipelines, QA agent, auto-promote | SAST |
+| 3 | Docker | ring `image` / k8sjob image, container scan | image, SCA, license scans |
+| 4 | Terraform | `iac:` block | IaC scan |
+| 5 | Kubernetes | kubectl/k8sjob deployer, replica gate, restart | DAST |
+| 6 | Metrics | built-in prober, Grafana / metric gates | — |
+| 7 | Error budgets | `slo:` block | the budget itself |
+
+```yaml
+observability:            # built-in prober (on by default)
+  probe_interval: 30s     # every configured ring's health_url
+  retention: 2880         # samples kept per ring, in memory
+
+ai:
+  default_flight_mode: pilot        # pilot | copilot | autopilot
+  learn_from_history: true
+  providers:                        # optional; else claude/ollama above = "default"
+    - { name: claude, kind: claude, model: claude-opus-5-5, api_key_env: RP_CLAUDE_API_KEY }
+    - { name: groq, kind: openai, url: https://api.groq.com/openai/v1, model: llama-3.3-70b-versatile, api_key_env: RP_GROQ_API_KEY }  # share: redacted (default for openai)
+    - { name: local, kind: openai, url: http://ollama.internal:11434/v1, model: "qwen3-coder:30b", share: full }  # self-hosted: full briefs
+  agents:                           # optional; else a built-in crew of four
+    - { name: appsec-sentinel, role: AppSec reviewer, provider: claude, levels: [git, docker, terraform] }
+    - { name: sre-watch, role: SRE, provider: groq, levels: [kubernetes, metrics, error-budget] }
+    - { name: code-fixer, role: AI code fixer, provider: claude, fixer: true }
+
+apps:
+  - name: checkout
+    source_repo: https://github.com/example/checkout
+    iac: { tool: terraform, repo: https://github.com/example/infra, path: envs/checkout, state_backend: s3 }
+    slo: { target: 99.9, window: 720h, enforce: true }   # ~43m budget a month
+    flight_mode: copilot
+```
+
+**Error budget checkpoint.** With `slo.enforce: true`, a version may not enter a
+ring the SLO covers (default: the last ring) while its budget is exhausted
+(`409`). Rollbacks are never blocked. Samples are kept in memory, so after a
+restart the budget reports how much of its window it has observed.
+
+**Flight modes.** *Pilot*: humans decide, the crew advises on request.
+*CoPilot*: the crew reviews every hop (seeds included); a no-go blocks unless
+the request carries `override_ai: true` with an `override_reason` (audited).
+*AutoPilot*: a crew no-go blocks with no override, and a healthy landing
+continues to the next ring while the crew says go — never into the last ring,
+which stays behind the password-gated auto-promote switch. Engaging autopilot
+via `PUT /api/apps/{app}/flight-mode` needs the production password; a runtime
+switch lasts until restart. An unreachable model gives `unknown`, which never
+blocks.
+
+**How the AI checkpoint behaves.** Reviews run inside the background job (the
+UI's async path), never inside the HTTP request — models can take longer than a
+client waits. The request-time pre-check only reuses a fresh cached review, so
+"Ask the crew" in the Seed / Promote dialog shows the verdict (and, in CoPilot,
+the override with its reason) before anyone commits. On early rings (int, test)
+a model may hard-block only for leaked secrets: any other no-go is downgraded to
+"check" in code, so a cautious model cannot stall the rings that exist to try
+changes. Guarded rings (acc, prod) keep every no-go.
+
+**What the providers see.** Each review sends a brief: the levels' evidence,
+scan summaries, probe stats, recent history messages and learned blockers.
+Anything that looks like a credential (tokens, keys, JWTs, `password=…`,
+`user:pass@` in URLs) is scrubbed for every provider. With `share: redacted` —
+the default for `openai`-kind (third-party) providers — URLs, hostnames, IP
+addresses and emails are masked too. Claude and Ollama default to `full`.
+
+**Learning and fixing.** Failed runs (from persisted history) and checkpoint
+refusals (in memory) are grouped into recurring blockers, which are fed into
+every agent prompt — in-context learning; no model is retrained. "Fix
+permanently" asks the fixer agent for root cause, a patch, prevention and a new
+checkpoint; it proposes and never pushes. Delivery speed is tracked as DORA
+metrics (deploys/week, lead time, change failure rate, time to restore).
+
+| Method | Path | |
+|---|---|---|
+| GET | `/api/devops` | seven levels for every app |
+| GET | `/api/apps/{app}/devops` | one app's levels, evidence, checkpoints |
+| GET | `/api/apps/{app}/observability` | uptime, latency vs baseline, budgets |
+| GET | `/api/apps/{app}/copilot` | flight mode, crew, blockers, DORA, reviews |
+| PUT | `/api/apps/{app}/flight-mode` | `{mode, password?}` |
+| POST | `/api/apps/{app}/copilot/review` | `{ring, version}` — ask the crew now |
+| POST | `/api/apps/{app}/blockers/{id}/fix` | start the AI fixer (`202`) |
+
+New metrics: `ringpromoter_ring_up`, `ringpromoter_ring_probe_latency_seconds`,
+`ringpromoter_ring_probes_total`, `ringpromoter_slo_error_budget_remaining_ratio`.
 
 ## Postgres schema
 

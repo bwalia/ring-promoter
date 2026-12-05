@@ -115,7 +115,7 @@ export function buildJobFlow(
         id: "appsec",
         kind: "gate",
         gate: "security",
-        label: "AppSec gate",
+        label: "Security checkpoint",
         sublabel: sec.detail,
         status: sec.verdict === "fail" ? "failed" : "success",
         verdict: gateToVerdict(sec.verdict),
@@ -364,7 +364,7 @@ function AppSecDetail({ job, node }: { job: Job; node: FlowNode }) {
   const ring = jobRing(job);
   const evaluation = useSecurityEvaluation(job.app, g?.version, ring);
   return (
-    <Panel title="AppSec gate — Go / No-Go" status={node.status} verdict={gateVerdict(node)}>
+    <Panel title="Security checkpoint — Go / No-Go" status={node.status} verdict={gateVerdict(node)}>
       <p className="text-sm">
         {g?.detail}
       </p>

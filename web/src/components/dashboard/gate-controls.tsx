@@ -141,7 +141,7 @@ export function SecurityGateCheck({
   return (
     <div className="space-y-2 rounded-lg border p-3">
       <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-        AppSec gate · {ring}
+        Security checkpoint · {ring}
         <VerdictPill verdict={evaluationToVerdict(data.verdict)} />
       </p>
       {data.detail && <p className="text-sm">{data.detail}</p>}

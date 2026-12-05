@@ -9,6 +9,9 @@ import { ErrorState } from "@/components/error-state";
 import { QaStatusBar } from "@/components/qa-status-bar";
 import { ControlsPanel } from "@/components/dashboard/controls-panel";
 import { SecurityPanel } from "@/components/security/security-panel";
+import { CopilotPanel } from "@/components/devops/copilot-panel";
+import { DevOpsSection } from "@/components/devops/devops-section";
+import { ObservabilityPanel } from "@/components/devops/observability-panel";
 import { useHistory, useRings } from "@/lib/queries";
 import { ApiError } from "@/lib/api";
 
@@ -47,7 +50,13 @@ export function Dashboard({ app }: { app: string }) {
 
       <JobProgress app={app} />
 
+      <DevOpsSection app={app} />
+
       <Pipeline app={app} rings={rings.data} isPending={rings.isPending} />
+
+      <CopilotPanel app={app} />
+
+      <ObservabilityPanel app={app} />
 
       <ControlsPanel app={app} />
 

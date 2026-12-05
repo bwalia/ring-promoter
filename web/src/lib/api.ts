@@ -16,6 +16,12 @@ import type {
   RingView,
   SecurityEvaluation,
   ControlsView,
+  CopilotView,
+  CrewReview,
+  BlockerFix,
+  FlightMode,
+  DevOpsView,
+  ObservabilityView,
   SecurityView,
   SecurityWaiver,
   Signoff,
@@ -34,6 +40,13 @@ export interface GateOpts {
   crCode?: string;
   srCode?: string;
   overrideReason?: string;
+  /**
+   * Overrule a Grafana no-go. Defaults to true when overrideReason is given
+   * without overrideAI (the historical meaning of a reason alone).
+   */
+  overrideGrafana?: boolean;
+  /** CoPilot only: promote past the AI crew's no-go (needs overrideReason). */
+  overrideAI?: boolean;
 }
 
 function gateBody(o: GateOpts): Record<string, unknown> {
@@ -41,9 +54,11 @@ function gateBody(o: GateOpts): Record<string, unknown> {
     ...(o.password ? { password: o.password } : {}),
     ...(o.crCode ? { cr_code: o.crCode } : {}),
     ...(o.srCode ? { sr_code: o.srCode } : {}),
-    ...(o.overrideReason
-      ? { override_grafana: true, override_reason: o.overrideReason }
+    ...(o.overrideReason ? { override_reason: o.overrideReason } : {}),
+    ...(o.overrideReason && (o.overrideGrafana ?? !o.overrideAI)
+      ? { override_grafana: true }
       : {}),
+    ...(o.overrideReason && o.overrideAI ? { override_ai: true } : {}),
   };
 }
 
@@ -448,4 +463,35 @@ export const api = {
     request<void>(`${app(name)}/security/waivers/${encodeURIComponent(id)}`, {
       method: "DELETE",
     }),
+
+  // ---- seven levels of DevOps & observability ----
+
+  devops: (name: string) => request<DevOpsView>(`${app(name)}/devops`),
+
+  devopsFleet: () => request<{ apps: DevOpsView[] }>(`/api/devops`),
+
+  observability: (name: string) =>
+    request<ObservabilityView>(`${app(name)}/observability`),
+
+  // ---- AI crew ----
+
+  copilot: (name: string) => request<CopilotView>(`${app(name)}/copilot`),
+
+  setFlightMode: (name: string, mode: FlightMode, password?: string) =>
+    request<{ mode: FlightMode; mode_source: string }>(`${app(name)}/flight-mode`, {
+      method: "PUT",
+      body: JSON.stringify(password ? { mode, password } : { mode }),
+    }),
+
+  crewReview: (name: string, ring: string, version: string) =>
+    request<CrewReview>(`${app(name)}/copilot/review`, {
+      method: "POST",
+      body: JSON.stringify({ ring, version }),
+    }),
+
+  requestFix: (name: string, blocker: string) =>
+    request<BlockerFix>(
+      `${app(name)}/blockers/${encodeURIComponent(blocker)}/fix`,
+      { method: "POST" },
+    ),
 };

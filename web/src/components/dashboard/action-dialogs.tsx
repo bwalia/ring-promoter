@@ -66,6 +66,7 @@ import { ApiError } from "@/lib/api";
 import type { AppVersion, RingView } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { GateChecklist, SecurityGateCheck, gatesActive } from "@/components/dashboard/gate-controls";
+import { AiCheckpointField } from "@/components/devops/ai-checkpoint-field";
 import {
   GrafanaOverrideField,
   gateBlocks,
@@ -151,6 +152,8 @@ function SeedDialog({
   const [crCode, setCrCode] = useState("");
   const [srCode, setSrCode] = useState("");
   const [overrideReason, setOverrideReason] = useState("");
+  const [aiOverride, setAiOverride] = useState(false);
+  const [aiReason, setAiReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const seed = useSeedMutation(app);
   const versionsQuery = useVersions(app);
@@ -176,6 +179,8 @@ function SeedDialog({
           ? "Enter the change-request code required for this ring."
           : needsOverride && !overrideReason.trim()
             ? "Give a reason for overriding the Grafana no-go."
+            : aiOverride && !aiReason.trim()
+              ? "Give a reason for overriding the AI crew."
             : needsPassword && !pw
               ? "Enter the production password to deploy to Production."
               : null;
@@ -192,7 +197,12 @@ function SeedDialog({
         password: needsPassword ? pw : undefined,
         crCode: crCode.trim() || undefined,
         srCode: srCode.trim() || undefined,
-        overrideReason: needsOverride ? overrideReason.trim() : undefined,
+        overrideReason:
+          [needsOverride ? overrideReason.trim() : "", aiOverride ? aiReason.trim() : ""]
+            .filter(Boolean)
+            .join(" | ") || undefined,
+        overrideGrafana: needsOverride,
+        overrideAI: aiOverride,
       },
       {
         onSuccess: onClose,
@@ -290,7 +300,18 @@ function SeedDialog({
           )}
 
           {target && (
+            <>
             <SecurityGateCheck app={app} ring={target.ring.name} version={version.trim()} />
+            <AiCheckpointField
+              app={app}
+              ring={target.ring.name}
+              version={version.trim()}
+              override={aiOverride}
+              onOverrideChange={setAiOverride}
+              reason={aiReason}
+              onReasonChange={setAiReason}
+            />
+            </>
           )}
 
           {target && (
@@ -325,7 +346,7 @@ function SeedDialog({
               {seed.isPending && (
                 <Loader2 aria-hidden className="size-4 animate-spin" />
               )}
-              {needsOverride ? "Override and seed" : `Seed ${ring || "…"}`}
+              {needsOverride || aiOverride ? "Override and seed" : `Seed ${ring || "…"}`}
             </Button>
           </DialogFooter>
         </form>
@@ -461,6 +482,8 @@ function PromoteDialog({
   const [crCode, setCrCode] = useState("");
   const [srCode, setSrCode] = useState("");
   const [overrideReason, setOverrideReason] = useState("");
+  const [aiOverride, setAiOverride] = useState(false);
+  const [aiReason, setAiReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const i = rings.findIndex((r) => r.ring.name === fromRing);
   const source = i >= 0 ? rings[i] : undefined;
@@ -497,6 +520,10 @@ function PromoteDialog({
       setError("Give a reason for overriding the Grafana no-go.");
       return;
     }
+    if (aiOverride && !aiReason.trim()) {
+      setError("Give a reason for overriding the AI crew.");
+      return;
+    }
     setError(null);
     promote.mutate(
       {
@@ -504,7 +531,12 @@ function PromoteDialog({
         password: needsPassword ? pw : undefined,
         crCode: crCode.trim() || undefined,
         srCode: srCode.trim() || undefined,
-        overrideReason: needsOverride ? overrideReason.trim() : undefined,
+        overrideReason:
+          [needsOverride ? overrideReason.trim() : "", aiOverride ? aiReason.trim() : ""]
+            .filter(Boolean)
+            .join(" | ") || undefined,
+        overrideGrafana: needsOverride,
+        overrideAI: aiOverride,
       },
       {
         onSuccess: onClose,
@@ -573,6 +605,18 @@ function PromoteDialog({
         {target && <SecurityGateCheck app={app} ring={target.ring.name} version={version} />}
 
         {target && (
+          <AiCheckpointField
+            app={app}
+            ring={target.ring.name}
+            version={version}
+            override={aiOverride}
+            onOverrideChange={setAiOverride}
+            reason={aiReason}
+            onReasonChange={setAiReason}
+          />
+        )}
+
+        {target && (
           <GrafanaOverrideField
             target={target}
             reason={overrideReason}
@@ -604,7 +648,7 @@ function PromoteDialog({
             )}
             {promote.isPending
               ? "Starting…"
-              : needsOverride
+              : needsOverride || aiOverride
                 ? "Override and promote"
                 : `Promote to ${target?.ring.label ?? "next ring"}`}
           </Button>

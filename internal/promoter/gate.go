@@ -61,6 +61,8 @@ var promotionGates = []Gate{
 	changeRequestGate{},
 	grafanaGate{},
 	securityGate{},
+	errorBudgetGate{},
+	aiCheckpointGate{},
 	customGatesGate{},
 }
 
