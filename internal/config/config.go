@@ -579,11 +579,18 @@ func (r RingConfig) AutoPromoteOwnedByConfig() bool { return r.AutoPromote != ni
 // Duration is a time.Duration that unmarshals from a YAML string like "5s".
 type Duration time.Duration
 
-// UnmarshalYAML parses a Go duration string.
+// UnmarshalYAML parses a Go duration string, plus a whole number of days
+// ("30d") — the unit SLO windows are naturally written in.
 func (d *Duration) UnmarshalYAML(value *yaml.Node) error {
 	var s string
 	if err := value.Decode(&s); err != nil {
 		return err
+	}
+	if days, ok := strings.CutSuffix(s, "d"); ok {
+		if n, err := strconv.Atoi(days); err == nil && n >= 0 {
+			*d = Duration(time.Duration(n) * 24 * time.Hour)
+			return nil
+		}
 	}
 	parsed, err := time.ParseDuration(s)
 	if err != nil {
