@@ -82,7 +82,8 @@ func (p *Promoter) ScanSecrets(ctx context.Context, app, version string) (store.
 	}
 	client := secretScanClient(os.Getenv(tokenEnv))
 	opts := secretscan.Options{Salt: p.secretScanSalt(), AllowPaths: sc.AllowPaths, Paths: sc.Paths}
-	ref := secretscan.RefFor(version)
+	refs := secretscan.RefCandidates(version)
+	ref := refs[0]
 
 	start := time.Now()
 	var found []secretscan.Finding
@@ -92,11 +93,19 @@ func (p *Promoter) ScanSecrets(ctx context.Context, app, version string) (store.
 		found, err = client.GitHubAlerts(ctx, repo, opts)
 		summary = fmt.Sprintf("GitHub secret scanning: %d open alert(s) on %s", len(found), repo.Path)
 	case config.SecretScannerGitLab:
-		found, err = client.GitLabReport(ctx, repo, ref, sc.GitLabJob, opts)
+		for _, ref = range refs {
+			if found, err = client.GitLabReport(ctx, repo, ref, sc.GitLabJob, opts); !secretscan.IsNotFound(err) {
+				break
+			}
+		}
 		summary = fmt.Sprintf("GitLab Secret Detection report for %s@%s: %d finding(s)", repo.Path, ref, len(found))
 	default:
 		var st secretscan.Stats
-		found, st, err = client.ScanArchive(ctx, repo, ref, opts)
+		for _, ref = range refs {
+			if found, st, err = client.ScanArchive(ctx, repo, ref, opts); !secretscan.IsNotFound(err) {
+				break
+			}
+		}
 		summary = fmt.Sprintf("Built-in scan of %s@%s: %d file(s) scanned, %d skipped (out of scope or allowlisted), %d finding(s)", repo.Path, ref, st.Files, st.Skipped, len(found))
 		if st.Truncated {
 			summary += " (file cap reached: partial)"

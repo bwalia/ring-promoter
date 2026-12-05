@@ -36,6 +36,10 @@ func TestScanSecretsFeedsTheSecurityCheckpoint(t *testing.T) {
 	var gotPath string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotPath = r.URL.Path
+		if strings.HasSuffix(r.URL.Path, "/1.6.0-0de4760") {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
 		if strings.HasSuffix(r.URL.Path, "/v2") {
 			_, _ = w.Write(fakeRepoArchive(map[string]string{"main.go": "package main\n"}))
 			return
@@ -78,6 +82,10 @@ func TestScanSecretsFeedsTheSecurityCheckpoint(t *testing.T) {
 	}
 	if ev, _ := p.EvaluateSecurity(ctx, testApp, "test", "v1"); ev.Verdict == SecurityNoGo {
 		t.Fatalf("waived secret still blocks: %+v", ev)
+	}
+	// A semver+commit version that is not a tag falls back to the commit.
+	if sc, err := p.ScanSecrets(ctx, testApp, "1.6.0-0de4760"); err != nil || gotPath != "/repos/o/r/tarball/0de4760" || sc.Critical != 1 {
+		t.Fatalf("semver+sha fallback: path %s, %+v %v", gotPath, sc, err)
 	}
 	// A clean version passes.
 	if sc, err := p.ScanSecrets(ctx, testApp, "v2"); err != nil || len(sc.Findings) != 0 {
