@@ -886,6 +886,25 @@ export function useCreateWaiver(app: string | null) {
   });
 }
 
+export function useScanSecrets(app: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (version: string) => {
+      if (!app) throw new Error("no application selected");
+      return api.scanSecrets(app, version);
+    },
+    onSuccess: (s) => {
+      queryClient.invalidateQueries({ queryKey: ["security", app] });
+      queryClient.invalidateQueries({ queryKey: ["security-eval", app] });
+      queryClient.invalidateQueries({ queryKey: ["devops", app] });
+      const n = s.critical + s.high + s.medium + s.low;
+      if (n === 0) toast.success(`No secrets in ${s.version}`, { description: s.summary });
+      else toast.error(`${n} secret${n === 1 ? "" : "s"} found in ${s.version}`, { description: s.summary });
+    },
+    onError: (err: Error) => toast.error("Secret scan failed", { description: err.message }),
+  });
+}
+
 export function useAppControls(app: string | null) {
   const token = useAuthStore((s) => s.token);
   const autoRefresh = usePrefsStore((s) => s.autoRefresh);

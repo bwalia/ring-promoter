@@ -22,6 +22,7 @@ import type {
   FlightMode,
   DevOpsView,
   ObservabilityView,
+  SecurityScan,
   SecurityView,
   SecurityWaiver,
   Signoff,
@@ -457,6 +458,12 @@ export const api = {
     request<SecurityWaiver>(`${app(name)}/security/waivers`, {
       method: "POST",
       body: JSON.stringify(w),
+    }),
+
+  scanSecrets: (name: string, version: string) =>
+    request<SecurityScan>(`${app(name)}/security/secret-scan`, {
+      method: "POST",
+      body: JSON.stringify({ version }),
     }),
 
   deleteWaiver: (name: string, id: string) =>

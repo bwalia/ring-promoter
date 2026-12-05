@@ -566,6 +566,17 @@ export interface SecurityView {
   posture: SecurityEvaluation[];
   scans: SecurityScan[];
   waivers: SecurityWaiver[];
+  /** The operator-chosen secrets scanner, when configured. */
+  secret_scanning?: SecretScanning;
+}
+
+/** builtin: Ring Promoter scans the repo at the version's tag; github / gitlab:
+ *  import that platform's own secret-scanning results. */
+export interface SecretScanning {
+  scanner: "builtin" | "github" | "gitlab";
+  repo: string;
+  paths?: string[];
+  on_seed: boolean;
 }
 
 /** GET /api/apps/{app}/controls — weighted hop scorecard. */

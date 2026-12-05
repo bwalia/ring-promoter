@@ -314,7 +314,9 @@ func (p *Promoter) askAgent(ctx context.Context, a AIAgent, levels []string, bri
 		Messages:    []llm.Message{{Role: "user", Content: redactPrompt(brief, a.ShareFull)}},
 		Format:      json.RawMessage(`"json"`),
 		Temperature: 0.1,
-		MaxTokens:   900,
+		// Room for a frontier model's fuller reasoning: 900 truncated Claude
+		// Opus mid-JSON. The answer itself stays short (2-4 sentences).
+		MaxTokens: 4000,
 	})
 	v.DurationMs = time.Since(start).Milliseconds()
 	if err != nil {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronRight, Lock, LockOpen, Search, ShieldCheck, Trash2 } from "lucide-react";
+import { ChevronRight, KeyRound, Loader2, Lock, LockOpen, Search, ShieldCheck, Trash2 } from "lucide-react";
 import { GateGlyph, VerdictPill } from "@/components/flow/flow-graph";
 import { RelativeTime } from "@/components/relative-time";
 import {
@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ApiError } from "@/lib/api";
-import { useCreateWaiver, useDeleteWaiver, useSecurity } from "@/lib/queries";
+import { useCreateWaiver, useDeleteWaiver, useScanSecrets, useSecurity } from "@/lib/queries";
 import { useNow } from "@/lib/use-now";
 import type {
   SecurityEvaluation,
@@ -26,6 +26,7 @@ import type {
   SecurityPolicy,
   SecurityScan,
   SecurityWaiver,
+  SecretScanning,
 } from "@/lib/types";
 import { SEVERITIES } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -57,6 +58,9 @@ export function SecurityPanel({ app }: { app: string }) {
           Security &amp; compliance
         </h2>
         {data.policy && <PolicySummary policy={data.policy} />}
+        {data.secret_scanning && version && (
+          <SecretScanButton app={app} version={version} config={data.secret_scanning} />
+        )}
       </div>
 
       <Posture posture={data.posture} selected={version} onSelect={setPicked} />
@@ -466,6 +470,32 @@ function Waivers({ app, waivers }: { app: string; waivers: SecurityWaiver[] }) {
         })}
       </ul>
     </div>
+  );
+}
+
+const SCANNER_LABEL: Record<SecretScanning["scanner"], string> = {
+  builtin: "built-in scanner",
+  github: "GitHub secret scanning",
+  gitlab: "GitLab Secret Detection",
+};
+
+/** Runs the app's chosen secrets scanner on the selected version; the result
+ *  lands in the checkpoint's "secrets" slot like any CI-posted scan. */
+function SecretScanButton({ app, version, config }: { app: string; version: string; config: SecretScanning }) {
+  const scan = useScanSecrets(app);
+  const where = config.repo.replace(/^https?:\/\//, "") + (config.paths?.length ? ` · ${config.paths.join(", ")}` : "");
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      className="ml-auto h-7 gap-1.5 text-xs"
+      disabled={scan.isPending}
+      onClick={() => scan.mutate(version)}
+      title={`Scan ${version} with the ${SCANNER_LABEL[config.scanner]} (${where})${config.on_seed ? "; new versions are scanned on seed" : ""}. Secrets are masked and fingerprinted, never stored.`}
+    >
+      {scan.isPending ? <Loader2 aria-hidden className="size-3.5 animate-spin" /> : <KeyRound aria-hidden className="size-3.5" />}
+      Scan secrets · {config.scanner === "builtin" ? "built-in" : config.scanner === "github" ? "GitHub" : "GitLab"}
+    </Button>
   );
 }
 

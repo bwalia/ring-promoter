@@ -182,6 +182,8 @@ func (s *Server) Handler() http.Handler {
 	api.HandleFunc("POST /api/security/scans", s.handleCreateSecurityScan)
 	api.HandleFunc("GET /api/apps/{app}/security", s.handleAppSecurity)
 	api.HandleFunc("GET /api/apps/{app}/security/evaluate", s.handleEvaluateSecurity)
+	// The built-in secrets scanner (or GitHub/GitLab's, per secret_scanning).
+	api.HandleFunc("POST /api/apps/{app}/security/secret-scan", s.handleSecretScan)
 	api.HandleFunc("POST /api/apps/{app}/security/waivers", s.handleCreateSecurityWaiver)
 	api.HandleFunc("DELETE /api/apps/{app}/security/waivers/{id}", s.handleDeleteSecurityWaiver)
 

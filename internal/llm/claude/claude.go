@@ -104,6 +104,10 @@ func (c *Client) Complete(ctx context.Context, req llm.Request) (llm.Response, e
 		}
 	}
 	answer := strings.TrimSpace(b.String())
+	if msg.StopReason == anthropic.StopReasonMaxTokens {
+		c.log.Warn("llm completion truncated", "provider", "claude", "model", msg.Model, "max_tokens", maxTokens)
+		return llm.Response{}, fmt.Errorf("claude answer was cut off at max_tokens (%d); raise the request's MaxTokens", maxTokens)
+	}
 	if answer == "" {
 		return llm.Response{}, fmt.Errorf("claude returned an empty answer (stop reason %q)", msg.StopReason)
 	}

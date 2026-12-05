@@ -115,10 +115,34 @@ func (s *Server) handleDeleteSecurityWaiver(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// handleSecretScan runs the app's configured secrets scanner on one version
+// and records the result as its "secrets" scan.
+func (s *Server) handleSecretScan(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Version string `json:"version"`
+	}
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&body); err != nil {
+		writeError(w, http.StatusBadRequest, errors.New("invalid JSON body: "+err.Error()))
+		return
+	}
+	scan, err := s.prom.ScanSecrets(r.Context(), r.PathValue("app"), body.Version)
+	if err != nil {
+		writeError(w, statusForSecurityErr(err), err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, scan)
+}
+
 func statusForSecurityErr(err error) int {
 	switch {
 	case errors.Is(err, promoter.ErrInvalidSecurityScan), errors.Is(err, promoter.ErrInvalidWaiver):
 		return http.StatusBadRequest
+	case errors.Is(err, promoter.ErrSecretScanNotConfigured):
+		return http.StatusConflict
+	case errors.Is(err, promoter.ErrSecretScanFailed):
+		return http.StatusBadGateway
 	}
 	return statusForErr(err)
 }
