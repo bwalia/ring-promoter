@@ -21,6 +21,8 @@ optionalSecretKeys:
   - RP_PROD_PASSWORD
   - RP_OLLAMA_JWT_SECRET
   - RP_CLAUDE_API_KEY      # AI crew + diagnosis on Claude (optional)
+  - RP_GITLAB_TOKEN        # secret_scanning on GitLab projects (optional)
+  - RP_SECRETSCAN_SALT     # secrets-scanner fingerprint salt (optional)
   - RP_GRAFANA_TOKEN       # Grafana gate (Viewer service-account token)
 
 service:

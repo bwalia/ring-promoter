@@ -177,3 +177,13 @@ func TestAPI_PipelineSecurityGate(t *testing.T) {
 		t.Fatalf("gate item = %+v (%v)", it, err)
 	}
 }
+
+func TestSecretScanEndpointNeedsConfig(t *testing.T) {
+	h := newSecurityServer(t, nil)
+	if rec := doJSON(t, h, "POST", "/api/apps/web/security/secret-scan", `{"version":"v1"}`); rec.Code != http.StatusConflict {
+		t.Fatalf("unconfigured app: want 409, got %d %s", rec.Code, rec.Body)
+	}
+	if rec := doJSON(t, h, "POST", "/api/apps/web/security/secret-scan", `{"version":"v1","x":1}`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("unknown field: want 400, got %d", rec.Code)
+	}
+}

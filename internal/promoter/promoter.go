@@ -447,6 +447,9 @@ func (p *Promoter) Seed(ctx context.Context, app, ringName, version string) (out
 	start := time.Now()
 	defer func() {
 		metrics.ObservePromotion(app, ringName, metrics.ActionSeed, outcome.Success, time.Since(start).Seconds())
+		if outcome.Success && outErr == nil {
+			p.scanSecretsOnSeed(app, outcome.Version)
+		}
 	}()
 	if version == "" {
 		return Result{}, ErrEmptyVersion

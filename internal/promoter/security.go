@@ -159,6 +159,16 @@ type AppSecurity struct {
 	Posture []SecurityEvaluation   `json:"posture"`
 	Scans   []store.SecurityScan   `json:"scans"`
 	Waivers []store.SecurityWaiver `json:"waivers"`
+	// SecretScanning is the app's secrets scanner, when configured.
+	SecretScanning *SecretScanView `json:"secret_scanning,omitempty"`
+}
+
+// SecretScanView is the operator-chosen secrets scanner for an app.
+type SecretScanView struct {
+	Scanner string   `json:"scanner"`
+	Repo    string   `json:"repo"`
+	Paths   []string `json:"paths,omitempty"`
+	OnSeed  bool     `json:"on_seed"`
 }
 
 // SecurityScanInput is a scan report to record.
@@ -462,6 +472,9 @@ func (p *Promoter) AppSecurity(ctx context.Context, app string) (AppSecurity, er
 	}
 	pol, source, configured := p.effectiveSecurityPolicy(app)
 	out := AppSecurity{Policy: policyView(pol, source), Posture: []SecurityEvaluation{}}
+	if sc, repo, ok := p.cfg.SecretScanFor(ac); ok {
+		out.SecretScanning = &SecretScanView{Scanner: sc.ScannerOr(), Repo: repo, Paths: sc.Paths, OnSeed: sc.ScansOnSeed()}
+	}
 	for _, r := range ring.All() {
 		if _, ok := ac.Rings[r.Name]; !ok {
 			continue

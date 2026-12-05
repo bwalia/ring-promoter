@@ -957,6 +957,36 @@ finding is critical. A GitHub Actions job:
 
 ---
 
+### Built-in secrets scanner (or GitHub's, or GitLab's)
+
+Ring Promoter can fill the `secrets` slot itself. The operator picks the scanner per app (or once, top level):
+
+```yaml
+secret_scanning:              # top level: every app with a source_repo
+  scanner: builtin            # builtin | github | gitlab
+apps:
+  - name: hello-java
+    source_repo: https://github.com/bwalia/workflow-examples
+    secret_scanning:
+      scanner: builtin
+      paths: ["hello-java/**"]     # an app in a monorepo
+      allow_paths: ["docs/**"]     # skipped (defaults: node_modules, vendor, testdata, fixtures…)
+      # token_env: RP_GITHUB_TOKEN # default; RP_GITLAB_TOKEN for GitLab
+      # on_seed: true              # scan each new version when it is seeded (default)
+```
+
+| scanner | what it does | token needs |
+|---|---|---|
+| `builtin` | downloads the repo archive at the version's tag (`sha-abc1234` → that commit) from GitHub or GitLab and scans every file | read contents (none for public repos) |
+| `github` | imports the repo's **open GitHub secret-scanning alerts** (history-wide; `validity: inactive` drops to medium) | *Secret scanning alerts: read* |
+| `gitlab` | imports **GitLab Secret Detection**'s `gl-secret-detection-report.json` from the newest pipeline for the ref (job `secret_detection`, or `gitlab_job`) | `read_api` |
+
+Detection runs provider rules first (GitHub, GitLab, AWS, Anthropic, OpenAI, Stripe, Slack, Google, private keys, JWTs, credentials in URLs), then a Shannon-entropy check on generic `key/secret/token/password = "…"` assignments. Templating (`${VAR}`, `{{ … }}`, `$(cmd)`), placeholders (`changeme`, `<your-key>`, `example.com` URLs) and binary files are ignored; a line carrying `ringpromoter:allow` (or `gitleaks:allow`) is marked test data.
+
+**The secret is never stored.** A finding keeps the rule, `file:line`, a masked preview (at most the first and last four characters) and a salted fingerprint (`RP_SECRETSCAN_SALT`, else derived from the API token). Its id is `secret/<rule>/<fingerprint>`, so the same key deduplicates across files and versions and **a waiver follows that one secret**. Live provider keys and private keys are **critical**, webhooks/JWTs/URL credentials **high**, generic high-entropy matches **medium**, so `max: {critical: 0}` blocks a leaked cloud key while a team decides about the rest. Nothing is ever sent to a provider to test whether a key is live.
+
+Run it from the panel (**Scan secrets** on the security card), from the API (`POST /api/apps/{app}/security/secret-scan {"version":"v1.2.3"}`), or locally and in pre-commit hooks: `ringpromoter -scan-secrets .` (exit 1 on findings). A refused secrets checkpoint feeds the learned blockers like any other, so the AI fixer proposes the permanent fix: rotate the key, move it to Vault or a Secret, add the hook.
+
 ## Seven levels of DevOps, observability and the AI crew
 
 Every app page opens with a **conveyor**: the newest version (the parcel) rides

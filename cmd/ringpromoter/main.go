@@ -46,7 +46,11 @@ var (
 func main() {
 	configPath := flag.String("config", envOr("RP_CONFIG_FILE", "config.yaml"), "path to the config file")
 	showVersion := flag.Bool("version", false, "print version and exit")
+	scanDir := flag.String("scan-secrets", "", "scan a directory for leaked secrets with the built-in scanner, print findings (masked) and exit 1 if any; for CI and pre-commit hooks")
 	flag.Parse()
+	if *scanDir != "" {
+		os.Exit(runSecretScan(*scanDir))
+	}
 	if *showVersion {
 		fmt.Printf("ring-promoter %s (commit %s, built %s)\n", version, commit, buildTime)
 		return

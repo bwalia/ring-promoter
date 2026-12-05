@@ -241,6 +241,9 @@ apps:
     iac: { tool: helm, repo: "https://github.com/bwalia/workflow-examples", path: hello-java/helm }
     slo: { target: 99.5, window: 30d, rings: [acc, prod], latency_ms: 800, enforce: true }
     flight_mode: copilot
+    # The built-in secrets scanner fills the "secrets" slot from the repo at
+    # each version's tag, scoped to this app's folder of the monorepo.
+    secret_scanning: { scanner: builtin, paths: ["hello-java/**"] }
     location: { lat: 51.5074, lng: -0.1278, city: London, region: GB }
     links:
       - { label: "Source (workflow-examples)", url: "https://github.com/bwalia/workflow-examples/tree/main/hello-java", kind: docs }

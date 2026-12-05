@@ -87,6 +87,9 @@ type Config struct {
 	Observability ObservabilityConfig `yaml:"observability"`
 	// AI declares the LLM providers and agents that staff the checkpoints.
 	AI AIConfig `yaml:"ai"`
+	// SecretScanning, when set, scans every app with a source_repo for
+	// leaked credentials (apps may override or disable it).
+	SecretScanning *SecretScanConfig `yaml:"secret_scanning"`
 }
 
 // OllamaConfig configures the optional AI failure-diagnosis feature: when a
@@ -207,6 +210,9 @@ type AppConfig struct {
 	// FlightMode is pilot, copilot or autopilot (see config.FlightModes):
 	// how much of a promotion the AI crew decides. Empty = ai.default_flight_mode.
 	FlightMode string `yaml:"flight_mode"`
+	// SecretScanning picks the secrets scanner for this app (builtin, github
+	// or gitlab); it overrides the top-level setting.
+	SecretScanning *SecretScanConfig `yaml:"secret_scanning"`
 }
 
 // LinkConfig is one test link shown on a ring after a deploy. URL may use the
@@ -825,6 +831,9 @@ func (c *Config) Validate() error {
 		if err := c.validateAppDeployer(a); err != nil {
 			return err
 		}
+		if err := a.SecretScanning.validate(fmt.Sprintf("application %q secret_scanning", a.Name)); err != nil {
+			return err
+		}
 		if err := validateDevOps(a); err != nil {
 			return err
 		}
@@ -846,6 +855,9 @@ func (c *Config) Validate() error {
 		}
 	}
 	if err := c.SecurityPolicy.validate("security_policy"); err != nil {
+		return err
+	}
+	if err := c.SecretScanning.validate("secret_scanning"); err != nil {
 		return err
 	}
 	return c.validatePipelines()
