@@ -139,6 +139,16 @@ func TestParseRepoAndRef(t *testing.T) {
 	if RefFor("sha-1a2b3c4") != "1a2b3c4" || RefFor("v1.2.3") != "v1.2.3" {
 		t.Error("RefFor")
 	}
+	for v, want := range map[string]string{
+		"1.6.0-0de4760":   "1.6.0-0de4760,0de4760",
+		"v2.0.1+g9f8e7d6": "v2.0.1+g9f8e7d6,9f8e7d6",
+		"v1.2.3-1234567":  "v1.2.3-1234567", // all digits: a build number, not a commit
+		"release-2026":    "release-2026",
+	} {
+		if got := strings.Join(RefCandidates(v), ","); got != want {
+			t.Errorf("RefCandidates(%q) = %s, want %s", v, got, want)
+		}
+	}
 }
 
 func tarball(t *testing.T, files map[string]string) []byte {

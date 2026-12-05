@@ -50,15 +50,34 @@ func ParseRepo(raw string, gitlab bool) (Repo, error) {
 	return Repo{Host: u.Host, Path: p, GitLab: isGitLab}, nil
 }
 
-var reShaVersion = regexp.MustCompile(`^sha-([0-9a-f]{7,40})$`)
+var (
+	reShaVersion   = regexp.MustCompile(`^sha-([0-9a-f]{7,40})$`)
+	reTrailingSha  = regexp.MustCompile(`[-+.]g?([0-9a-f]{7,40})$`)
+	reHasHexLetter = regexp.MustCompile(`[a-f]`)
+)
 
 // RefFor maps a release version to a git ref: image-style "sha-abc1234"
 // becomes the commit, anything else is used as the tag.
-func RefFor(version string) string {
+func RefFor(version string) string { return RefCandidates(version)[0] }
+
+// RefCandidates lists the git refs a release version may name, most likely
+// first: "sha-abc1234" is that commit; "1.6.0-0de4760" (semver plus a short
+// commit, as many builds tag images) is tried as a tag, then as the commit.
+func RefCandidates(version string) []string {
 	if m := reShaVersion.FindStringSubmatch(version); m != nil {
-		return m[1]
+		return []string{m[1]}
 	}
-	return version
+	out := []string{version}
+	if m := reTrailingSha.FindStringSubmatch(version); m != nil && reHasHexLetter.MatchString(m[1]) {
+		out = append(out, m[1])
+	}
+	return out
+}
+
+// IsNotFound reports a 404 from GitHub or GitLab.
+func IsNotFound(err error) bool {
+	var h *HTTPError
+	return errors.As(err, &h) && h.Status == 404
 }
 
 // Client fetches repository content and platform scan results.
