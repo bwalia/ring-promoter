@@ -7,6 +7,8 @@ enum Route: Hashable, Sendable {
     case job(app: String, id: String)
     case history(app: String)
     case maintenance(app: String)
+    /// The seven levels, airport boards, AI crew and observability.
+    case devops(app: String)
 }
 
 /// Navigation state, kept outside the views so a deep link, a widget tap, an

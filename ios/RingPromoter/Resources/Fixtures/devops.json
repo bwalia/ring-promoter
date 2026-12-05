@@ -1,0 +1,262 @@
+{
+    "app": "checkout",
+    "title": "Checkout service",
+    "score": 57,
+    "reached": 1,
+    "levels": [
+        {
+            "n": 1,
+            "id": "git",
+            "name": "Git",
+            "verb": "Save",
+            "problem": "Something breaks and nobody can tell what changed.",
+            "status": "done",
+            "evidence": [
+                {
+                    "label": "Source repository",
+                    "ok": true,
+                    "detail": "https://github.com/example/checkout",
+                    "url": "https://github.com/example/checkout"
+                },
+                {
+                    "label": "Every deploy recorded",
+                    "ok": true,
+                    "detail": "1 history entries \u2014 rewind with rollback"
+                }
+            ],
+            "checkpoints": [
+                {
+                    "id": "secrets",
+                    "label": "Secrets scan",
+                    "kind": "secrets",
+                    "status": "missing",
+                    "detail": "no secrets scan reported",
+                    "enforced": true
+                }
+            ]
+        },
+        {
+            "n": 2,
+            "id": "cicd",
+            "name": "CI/CD",
+            "verb": "Test",
+            "problem": "Code is saved but never checked, so bad changes reach users.",
+            "status": "partial",
+            "evidence": [
+                {
+                    "label": "Ring pipeline",
+                    "ok": true,
+                    "detail": "int \u2192 test \u2192 acc \u2192 prod"
+                },
+                {
+                    "label": "Health-gated rings",
+                    "ok": true,
+                    "detail": "4 of 4 rings verify health with auto-rollback"
+                },
+                {
+                    "label": "Release pipelines",
+                    "ok": false,
+                    "detail": "see the QA strip"
+                },
+                {
+                    "label": "QA agent",
+                    "ok": false,
+                    "detail": "not registered"
+                },
+                {
+                    "label": "Auto-promote",
+                    "ok": false,
+                    "detail": "0 promotions, 0 failures recorded"
+                }
+            ],
+            "checkpoints": [
+                {
+                    "id": "sast",
+                    "label": "Static analysis",
+                    "kind": "sast",
+                    "status": "missing",
+                    "detail": "no sast scan reported",
+                    "enforced": true
+                }
+            ],
+            "next": "Health-gate every ring and add the app to a pipeline or enable auto-promote on a lower ring."
+        },
+        {
+            "n": 3,
+            "id": "docker",
+            "name": "Docker",
+            "verb": "Pack",
+            "problem": "It works on a laptop and crashes on the server.",
+            "status": "partial",
+            "evidence": [
+                {
+                    "label": "Container images",
+                    "ok": true,
+                    "detail": "ghcr.io/example/checkout"
+                },
+                {
+                    "label": "Image scanned",
+                    "ok": false,
+                    "detail": "no container scan reported"
+                }
+            ],
+            "checkpoints": [
+                {
+                    "id": "container",
+                    "label": "Image scan",
+                    "kind": "container",
+                    "status": "missing",
+                    "detail": "no container scan reported",
+                    "enforced": false
+                },
+                {
+                    "id": "sca",
+                    "label": "Dependency scan",
+                    "kind": "sca",
+                    "status": "missing",
+                    "detail": "no sca scan reported",
+                    "enforced": true
+                },
+                {
+                    "id": "license",
+                    "label": "License scan",
+                    "kind": "license",
+                    "status": "missing",
+                    "detail": "no license scan reported",
+                    "enforced": false
+                }
+            ],
+            "next": "Ship an image per version and POST a container scan for it to /api/security/scans."
+        },
+        {
+            "n": 4,
+            "id": "terraform",
+            "name": "Terraform",
+            "verb": "Build",
+            "problem": "Servers were set up by hand and nobody remembers the clicks.",
+            "status": "partial",
+            "evidence": [
+                {
+                    "label": "Infrastructure as code",
+                    "ok": true,
+                    "detail": "terraform \u00b7 envs/checkout \u00b7 state in s3",
+                    "url": "https://github.com/example/infra"
+                },
+                {
+                    "label": "Workspace per ring",
+                    "ok": false,
+                    "detail": "2 of 4 rings mapped"
+                }
+            ],
+            "checkpoints": [
+                {
+                    "id": "iac",
+                    "label": "IaC misconfiguration scan",
+                    "kind": "iac",
+                    "status": "missing",
+                    "detail": "no iac scan reported",
+                    "enforced": false
+                }
+            ],
+            "next": "Report an iac scan (tfsec, checkov, trivy config) for each version."
+        },
+        {
+            "n": 5,
+            "id": "kubernetes",
+            "name": "Kubernetes",
+            "verb": "Run",
+            "problem": "Apps crash at 3 AM and someone has to wake up.",
+            "status": "missing",
+            "evidence": [
+                {
+                    "label": "Orchestrated deploys",
+                    "ok": false,
+                    "detail": "log"
+                },
+                {
+                    "label": "Replica floor checkpoint",
+                    "ok": false,
+                    "detail": "not configured"
+                },
+                {
+                    "label": "Restart in place",
+                    "ok": false,
+                    "detail": "unsupported for this deployer"
+                }
+            ],
+            "checkpoints": [
+                {
+                    "id": "dast",
+                    "label": "Dynamic scan",
+                    "kind": "dast",
+                    "status": "missing",
+                    "detail": "no dast scan reported",
+                    "enforced": false
+                }
+            ],
+            "next": "Deploy with kubectl or k8sjob and add a replicas custom gate so a hop needs ready pods."
+        },
+        {
+            "n": 6,
+            "id": "metrics",
+            "name": "Metrics",
+            "verb": "Watch",
+            "problem": "Crashes are handled, but trouble is only noticed once users notice.",
+            "status": "partial",
+            "evidence": [
+                {
+                    "label": "Continuously probed rings",
+                    "ok": true,
+                    "detail": "4 of 4 rings \u00b7 44 samples"
+                },
+                {
+                    "label": "Latency vs baseline",
+                    "ok": true,
+                    "detail": "within normal range"
+                },
+                {
+                    "label": "Dashboard checkpoint",
+                    "ok": false,
+                    "detail": "none"
+                }
+            ],
+            "checkpoints": [],
+            "next": "Give every ring a health_url and gate promotions on a Grafana or metric query."
+        },
+        {
+            "n": 7,
+            "id": "error-budget",
+            "name": "Error budgets",
+            "verb": "Budget",
+            "problem": "Nothing is up 100% \u2014 so when do you stop shipping and fix?",
+            "status": "done",
+            "evidence": [
+                {
+                    "label": "SLO",
+                    "ok": true,
+                    "detail": "99.9% over 30d \u2192 43m of budget"
+                },
+                {
+                    "label": "Budget remaining",
+                    "ok": true,
+                    "detail": "prod: 100% budget left (burn 0.0\u00d7)"
+                },
+                {
+                    "label": "Enforced on promotion",
+                    "ok": true,
+                    "detail": "exhausted budget blocks deploys"
+                }
+            ],
+            "checkpoints": [
+                {
+                    "id": "error_budget",
+                    "label": "Error budget",
+                    "kind": "error_budget",
+                    "status": "pass",
+                    "detail": "prod: 100% budget left (burn 0.0\u00d7)",
+                    "enforced": true
+                }
+            ]
+        }
+    ]
+}

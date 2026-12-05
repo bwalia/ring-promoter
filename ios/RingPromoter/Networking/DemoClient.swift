@@ -23,6 +23,12 @@ actor DemoClient: RingPromoterAPI {
     private var jobSequence = 0
     /// AI test plans written in this demo session, keyed by app/ring/version.
     private var testPlans: [String: TestPlan] = [:]
+    /// Flight modes switched in this demo session; CoPilot until changed.
+    private var flightModes: [String: FlightMode] = [:]
+    /// Crew reviews asked for in this demo session, newest first.
+    private var crewReviews: [String: [CrewReview]] = [:]
+    /// Fixes the demo code-fixer has written, keyed by blocker id.
+    private var blockerFixes: [String: BlockerFix] = [:]
 
     init(world: DemoWorld = .load()) {
         self.world = world
@@ -462,6 +468,67 @@ actor DemoClient: RingPromoterAPI {
     }
 
     // MARK: - Rule checks (mirroring the server's)
+
+    // MARK: - Seven levels, observability and the AI crew
+
+    func devops(app: String) async throws(APIError) -> DevOpsView {
+        try requireApp(app)
+        return DemoDevOps.devops(app: app, title: world.apps.title(for: app), rings: world.rings(for: app))
+    }
+
+    func observability(app: String) async throws(APIError) -> ObservabilityView {
+        try requireApp(app)
+        return DemoDevOps.observability(app: app, rings: world.rings(for: app), now: .now)
+    }
+
+    func copilot(app: String) async throws(APIError) -> CopilotView {
+        try requireApp(app)
+        return CopilotView(
+            app: app, mode: flightModes[app] ?? .copilot,
+            modeSource: flightModes[app] == nil ? "default" : "runtime",
+            crew: DemoDevOps.crew, learning: true,
+            blockers: DemoDevOps.blockers(app: app, history: world.history, fixes: blockerFixes),
+            delivery: DemoDevOps.delivery, reviews: crewReviews[app] ?? []
+        )
+    }
+
+    func setFlightMode(app: String, mode: FlightMode, password: String?) async throws(APIError) {
+        try requireApp(app)
+        if mode == .autopilot, world.apps.prodProtected, password != Self.productionPassword {
+            throw .productionPasswordRequired("AutoPilot needs the production password")
+        }
+        flightModes[app] = mode
+    }
+
+    func crewReview(app: String, ring: String, version: String) async throws(APIError) -> CrewReview {
+        try requireApp(app)
+        guard world.pipeline.index(of: ring) != nil else { throw .notFound("ring not found") }
+        try? await Task.sleep(for: .milliseconds(900)) // the crew takes a moment
+        let guarded = (world.pipeline.index(of: ring) ?? 0) >= world.pipeline.rings.count - 2
+        let review = DemoDevOps.review(
+            ring: ring, version: version, mode: flightModes[app] ?? .copilot, guarded: guarded, now: .now
+        )
+        var list = (crewReviews[app] ?? []).filter { $0.id != review.id }
+        list.insert(review, at: 0)
+        crewReviews[app] = Array(list.prefix(10))
+        return review
+    }
+
+    func requestFix(app: String, blockerID: String) async throws(APIError) {
+        try requireApp(app)
+        guard DemoDevOps.blockers(app: app, history: world.history, fixes: blockerFixes)
+            .contains(where: { $0.id == blockerID })
+        else { throw .notFound("blocker not found") }
+        blockerFixes[blockerID] = BlockerFix(status: "running", agent: "code-fixer")
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            await self?.finishFix(blockerID)
+        }
+    }
+
+    private func finishFix(_ id: String) {
+        blockerFixes[id] = DemoDevOps.fixedBlocker
+    }
 
     private func requireApp(_ app: String) throws(APIError) {
         guard world.apps.apps.contains(app) else { throw .notFound("application not found") }

@@ -59,7 +59,7 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
             switch route {
             case .app(let name): Self.router?.show(app: name)
             case .job(let app, let id): Self.router?.showJob(app: app, id: id)
-            case .history(let app), .maintenance(let app): Self.router?.show(app: app)
+            case .history(let app), .maintenance(let app), .devops(let app): Self.router?.show(app: app)
             }
         }
     }

@@ -45,6 +45,11 @@ struct ActionSheetView: View {
     @State private var error: APIError?
     @State private var showingSignoffSheet = false
     @State private var showingWindowSheet = false
+    /// The AI crew, when this server has one and the app is not in Pilot.
+    @State private var copilot: CopilotView?
+    @State private var askingCrew = false
+    @State private var aiOverride = false
+    @State private var aiReason = ""
 
     // MARK: - Derived
 
@@ -118,6 +123,7 @@ struct ActionSheetView: View {
         if requiresTypedConfirmation, typedAppName.trimmingCharacters(in: .whitespaces) != store.app {
             return false
         }
+        if aiOverride, aiReason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return false }
         return signoffSatisfied && windowSatisfied
     }
 
@@ -131,6 +137,7 @@ struct ActionSheetView: View {
                 if requirements.maintenanceWindow { maintenanceSection }
                 if requirements.qaSignoff { signoffSection }
                 if requirements.changeRequestCode { changeRequestSection }
+                if showsAICheckpoint { aiCheckpointSection }
                 if requirements.productionPassword { passwordSection }
                 if requiresTypedConfirmation { typedConfirmationSection }
                 if let error { errorSection(error) }
@@ -167,6 +174,7 @@ struct ActionSheetView: View {
                 }
             }
             .onAppear(perform: prefill)
+            .task { await loadCrew() }
         }
         .presentationDetents([.large])
     }
@@ -428,6 +436,89 @@ struct ActionSheetView: View {
         }
     }
 
+    // MARK: - AI checkpoint
+
+    private var isDeploy: Bool {
+        switch request.kind {
+        case .promote, .seed: true
+        default: false
+        }
+    }
+
+    private var showsAICheckpoint: Bool {
+        guard isDeploy, legality.targetRing != nil, let copilot else { return false }
+        return copilot.mode != .pilot && !copilot.crew.isEmpty
+    }
+
+    private var crewReview: CrewReview? {
+        guard let target = legality.targetRing, !versionInFlight.isEmpty else { return nil }
+        return copilot?.review(ring: target, version: versionInFlight).flatMap { $0.isFresh() ? $0 : nil }
+    }
+
+    private var aiOverrideReasonToSend: String? {
+        guard aiOverride, copilot?.mode == .copilot else { return nil }
+        let reason = aiReason.trimmingCharacters(in: .whitespacesAndNewlines)
+        return reason.isEmpty ? nil : reason
+    }
+
+    private func loadCrew() async {
+        guard isDeploy else { return }
+        copilot = try? await session.api.copilot(app: store.app)
+    }
+
+    private func askCrew() async {
+        guard let target = legality.targetRing, !versionInFlight.isEmpty else { return }
+        askingCrew = true
+        defer { askingCrew = false }
+        do throws(APIError) {
+            _ = try await session.api.crewReview(app: store.app, ring: target, version: versionInFlight)
+            copilot = try? await session.api.copilot(app: store.app)
+        } catch {
+            self.error = error
+        }
+    }
+
+    private var aiCheckpointSection: some View {
+        Section {
+            HStack {
+                if let review = crewReview {
+                    VerdictTag(verdict: review.verdict)
+                    Text(review.summary).font(.caption).foregroundStyle(.secondary).lineLimit(3)
+                } else {
+                    Text(versionInFlight.isEmpty
+                         ? "Choose a version to let the crew review it."
+                         : "The crew reviews this hop when it runs. Ask now to see the verdict first.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 4)
+                if askingCrew {
+                    ProgressView()
+                } else {
+                    Button(crewReview == nil ? "Ask" : "Ask again") { Task { await askCrew() } }
+                        .font(.caption.weight(.semibold))
+                        .disabled(versionInFlight.isEmpty)
+                        .buttonStyle(.borderless)
+                }
+            }
+            if crewReview?.verdict == .noGo {
+                if copilot?.mode == .copilot {
+                    Toggle("Override the AI crew's no-go", isOn: $aiOverride)
+                    if aiOverride {
+                        TextField("Reason (recorded in the audit log)", text: $aiReason, axis: .vertical)
+                            .lineLimit(2...4)
+                    }
+                } else {
+                    Text("AutoPilot has no override: fix what the crew found, or switch the app to CoPilot.")
+                        .font(.caption)
+                        .foregroundStyle(Color.rpUnhealthy)
+                }
+            }
+        } header: {
+            Text("AI checkpoint · \(copilot?.mode.title ?? "")")
+        }
+    }
+
     private func submit() async {
         guard canSubmit else { return }
         error = nil
@@ -457,12 +548,14 @@ struct ActionSheetView: View {
             switch request.kind {
             case .promote(let ring):
                 jobID = try await store.promote(
-                    from: ring.ring.name, crCode: code.isEmpty ? nil : code, password: secret
+                    from: ring.ring.name, crCode: code.isEmpty ? nil : code, password: secret,
+                    aiOverrideReason: aiOverrideReasonToSend
                 )
             case .seed(let ring):
                 jobID = try await store.seed(
                     ring: ring.ring.name, version: versionInFlight,
-                    crCode: code.isEmpty ? nil : code, password: secret
+                    crCode: code.isEmpty ? nil : code, password: secret,
+                    aiOverrideReason: aiOverrideReasonToSend
                 )
             case .rollback(let ring):
                 jobID = try await store.rollback(ring: ring.ring.name)

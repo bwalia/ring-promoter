@@ -1,0 +1,187 @@
+{
+    "app": "checkout",
+    "enabled": true,
+    "interval_seconds": 3,
+    "slo": {
+        "target": 99.9,
+        "window_seconds": 2592000,
+        "rings": [
+            "prod"
+        ],
+        "enforce": true
+    },
+    "rings": [
+        {
+            "ring": {
+                "name": "int",
+                "label": "Integration"
+            },
+            "configured": true,
+            "watched": true,
+            "stats": {
+                "samples": 11,
+                "since": "2026-12-05T11:27:00.778526Z",
+                "uptime": 100,
+                "up": true,
+                "p50_ms": 1,
+                "p95_ms": 1,
+                "last_ms": 0,
+                "baseline_ms": 0.8333333333333334,
+                "stddev_ms": 0.37267799624996495,
+                "recent_ms": 0.4,
+                "spike": false,
+                "incidents": 0
+            },
+            "series": [
+                {
+                    "at": "2026-12-05T11:27:24.781671Z",
+                    "up": true,
+                    "latency_ms": 1
+                },
+                {
+                    "at": "2026-12-05T11:27:27.781685Z",
+                    "up": true,
+                    "latency_ms": 0
+                },
+                {
+                    "at": "2026-12-05T11:27:30.780773Z",
+                    "up": true,
+                    "latency_ms": 0
+                }
+            ]
+        },
+        {
+            "ring": {
+                "name": "test",
+                "label": "Test"
+            },
+            "configured": true,
+            "watched": true,
+            "stats": {
+                "samples": 11,
+                "since": "2026-12-05T11:27:00.778533Z",
+                "uptime": 100,
+                "up": true,
+                "p50_ms": 1,
+                "p95_ms": 1,
+                "last_ms": 0,
+                "baseline_ms": 0.6666666666666666,
+                "stddev_ms": 0.4714045207910317,
+                "recent_ms": 0.4,
+                "spike": false,
+                "incidents": 0
+            },
+            "series": [
+                {
+                    "at": "2026-12-05T11:27:24.781724Z",
+                    "up": true,
+                    "latency_ms": 1
+                },
+                {
+                    "at": "2026-12-05T11:27:27.781658Z",
+                    "up": true,
+                    "latency_ms": 0
+                },
+                {
+                    "at": "2026-12-05T11:27:30.780759Z",
+                    "up": true,
+                    "latency_ms": 0
+                }
+            ]
+        },
+        {
+            "ring": {
+                "name": "acc",
+                "label": "Acceptance"
+            },
+            "configured": true,
+            "watched": true,
+            "stats": {
+                "samples": 11,
+                "since": "2026-12-05T11:27:00.778523Z",
+                "uptime": 0,
+                "up": false,
+                "last_error": "health request: Get \"http://127.0.0.1:8089/down\": dial tcp 127.0.0.1:8089: connect: connection refused",
+                "p50_ms": 0,
+                "p95_ms": 0,
+                "last_ms": 0,
+                "baseline_ms": 0,
+                "stddev_ms": 0,
+                "recent_ms": 0,
+                "spike": false,
+                "incidents": 1
+            },
+            "series": [
+                {
+                    "at": "2026-12-05T11:27:24.781705Z",
+                    "up": false,
+                    "latency_ms": 1,
+                    "error": "health request: Get \"http://127.0.0.1:8089/down\": dial tcp 127.0.0.1:8089: connect: connection refused"
+                },
+                {
+                    "at": "2026-12-05T11:27:27.781648Z",
+                    "up": false,
+                    "latency_ms": 0,
+                    "error": "health request: Get \"http://127.0.0.1:8089/down\": dial tcp 127.0.0.1:8089: connect: connection refused"
+                },
+                {
+                    "at": "2026-12-05T11:27:30.780784Z",
+                    "up": false,
+                    "latency_ms": 0,
+                    "error": "health request: Get \"http://127.0.0.1:8089/down\": dial tcp 127.0.0.1:8089: connect: connection refused"
+                }
+            ]
+        },
+        {
+            "ring": {
+                "name": "prod",
+                "label": "Production"
+            },
+            "configured": true,
+            "watched": true,
+            "stats": {
+                "samples": 11,
+                "since": "2026-12-05T11:27:00.778516Z",
+                "uptime": 100,
+                "up": true,
+                "p50_ms": 0,
+                "p95_ms": 1,
+                "last_ms": 0,
+                "baseline_ms": 0.6666666666666666,
+                "stddev_ms": 0.4714045207910317,
+                "recent_ms": 0.2,
+                "spike": false,
+                "incidents": 0
+            },
+            "series": [
+                {
+                    "at": "2026-12-05T11:27:24.781664Z",
+                    "up": true,
+                    "latency_ms": 1
+                },
+                {
+                    "at": "2026-12-05T11:27:27.781644Z",
+                    "up": true,
+                    "latency_ms": 0
+                },
+                {
+                    "at": "2026-12-05T11:27:30.780747Z",
+                    "up": true,
+                    "latency_ms": 0
+                }
+            ],
+            "budget": {
+                "target": 99.9,
+                "window_seconds": 2592000,
+                "allowed_seconds": 2591.9999999997144,
+                "consumed_seconds": 0,
+                "remaining_ratio": 1,
+                "availability": 100,
+                "burn_rate": 0,
+                "coverage_seconds": 33,
+                "exhausted": false,
+                "status": "healthy"
+            }
+        }
+    ]
+}

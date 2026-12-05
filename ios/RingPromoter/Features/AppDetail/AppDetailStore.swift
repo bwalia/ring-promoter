@@ -104,19 +104,24 @@ final class AppDetailStore {
 
     /// Every action returns the id of the job the server started, which the
     /// caller pushes as a live view.
-    func promote(from ring: String, crCode: String?, password: String?) async throws(APIError) -> String {
+    func promote(
+        from ring: String, crCode: String?, password: String?, aiOverrideReason: String? = nil
+    ) async throws(APIError) -> String {
         let id = try await session.api.promote(
-            app: app, fromRing: ring, crCode: crCode, password: password
+            app: app, fromRing: ring, crCode: crCode, password: password,
+            aiOverrideReason: aiOverrideReason
         )
         runningJobID = id
         return id
     }
 
     func seed(
-        ring: String, version: String, crCode: String?, password: String?
+        ring: String, version: String, crCode: String?, password: String?,
+        aiOverrideReason: String? = nil
     ) async throws(APIError) -> String {
         let id = try await session.api.seed(
-            app: app, ring: ring, version: version, crCode: crCode, password: password
+            app: app, ring: ring, version: version, crCode: crCode, password: password,
+            aiOverrideReason: aiOverrideReason
         )
         runningJobID = id
         return id

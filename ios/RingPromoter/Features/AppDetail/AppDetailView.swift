@@ -10,6 +10,8 @@ struct AppDetailView: View {
     @State private var sheet: ActionSheetRequest?
     @State private var controls: ControlsLoader?
     @State private var security: SecurityLoader?
+    @State private var devops: DevOpsLoader?
+    @State private var beltSelection: Int?
     @State private var expandedHops: Set<String> = []
 
     var body: some View {
@@ -25,6 +27,9 @@ struct AppDetailView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
+                    NavigationLink(value: Route.devops(app: app)) {
+                        Label("DevOps & SRE", systemImage: "airplane.departure")
+                    }
                     NavigationLink(value: Route.history(app: app)) {
                         Label("History", systemImage: "clock.arrow.circlepath")
                     }
@@ -51,6 +56,12 @@ struct AppDetailView: View {
         .task(id: app) {
             let created = ControlsLoader(app: app, session: session)
             controls = created
+            await created.refresh()
+        }
+        .task(id: app) {
+            let created = DevOpsLoader(app: app, session: session)
+            devops = created
+            beltSelection = nil
             await created.refresh()
         }
         .task(id: app) {
@@ -83,6 +94,42 @@ struct AppDetailView: View {
                     ForEach(store.unhealthyRings) { ring in
                         UnhealthyRingCallout(ring: ring)
                     }
+                }
+            }
+
+            if let view = devops?.devops {
+                Section {
+                    NavigationLink(value: Route.devops(app: app)) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                Text("L\(view.reached) reached · \(view.score)% mature")
+                                    .font(.subheadline.weight(.semibold))
+                                Spacer()
+                                if let mode = devops?.copilot?.mode, devops?.copilot?.crew.isEmpty == false {
+                                    Label(mode.title, systemImage: mode.systemImage)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            ConveyorBeltView(
+                                view: view,
+                                version: store.configuredRings.filter { !$0.isEmpty }
+                                    .max { $0.updatedAt < $1.updatedAt }?.currentVersion,
+                                selected: $beltSelection
+                            )
+                            .allowsHitTesting(false)
+                            if !view.holds.isEmpty {
+                                Label(
+                                    "Held at " + view.holds.map(\.label).joined(separator: ", "),
+                                    systemImage: "hand.raised.fill"
+                                )
+                                .font(.caption)
+                                .foregroundStyle(Color.rpUnhealthy)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Seven levels of DevOps")
                 }
             }
 

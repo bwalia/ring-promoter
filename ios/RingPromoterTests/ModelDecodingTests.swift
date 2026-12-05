@@ -376,6 +376,7 @@ struct ModelDecodingTests {
 /// Every fixture the app ships, so a model change cannot silently orphan one.
 enum FixtureCorpus {
     static let all = [
+        "devops", "observability", "copilot",
         "apps", "rings", "rings-gated", "rings-managed", "rings-unhealthy",
         "history", "history-with-failures", "versions-unsupported",
         "job-running", "job-success", "job-failed-rolledback", "jobs",

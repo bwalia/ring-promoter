@@ -1,0 +1,275 @@
+{
+    "app": "checkout",
+    "mode": "copilot",
+    "mode_source": "config",
+    "modes": [
+        "pilot",
+        "copilot",
+        "autopilot"
+    ],
+    "crew": [
+        {
+            "name": "release-captain",
+            "role": "Release captain",
+            "provider": "local-llm (local-llm)",
+            "model": "qwen3-coder:30b",
+            "levels": null,
+            "fixer": false,
+            "advisory": false,
+            "share_full": true
+        },
+        {
+            "name": "appsec-sentinel",
+            "role": "AppSec reviewer",
+            "provider": "local-llm (local-llm)",
+            "model": "qwen3-coder:30b",
+            "levels": [
+                "git",
+                "docker",
+                "terraform"
+            ],
+            "fixer": false,
+            "advisory": false,
+            "share_full": true
+        },
+        {
+            "name": "sre-watch",
+            "role": "SRE",
+            "provider": "local-llm (local-llm)",
+            "model": "qwen3-coder:30b",
+            "levels": [
+                "kubernetes",
+                "metrics",
+                "error-budget"
+            ],
+            "fixer": false,
+            "advisory": true,
+            "share_full": true
+        },
+        {
+            "name": "code-fixer",
+            "role": "AI code fixer",
+            "provider": "local-llm (local-llm)",
+            "model": "qwen3-coder:30b",
+            "levels": null,
+            "fixer": true,
+            "advisory": false,
+            "share_full": true
+        }
+    ],
+    "learning": true,
+    "blockers": [
+        {
+            "id": "9b60cf3eab35",
+            "category": "security",
+            "signature": "checkpoint refused: security scan missing: <ver> needs these scans before it can enter acc: sast missing \u00b7 sca missing \u00b7 secrets missing",
+            "example": "checkpoint refused: security scan missing: v1.3.9 needs these scans before it can enter acc: sast missing \u00b7 sca missing \u00b7 secrets missing",
+            "count": 1,
+            "rings": [
+                "acc"
+            ],
+            "first_seen": "2026-12-05T11:27:17.716304Z",
+            "last_seen": "2026-12-05T11:27:17.716304Z",
+            "resolved": false,
+            "fix": {
+                "status": "done",
+                "agent": "code-fixer",
+                "provider": "local-llm (local-llm)",
+                "root_cause": "The recurring security checkpoint blocker in the acc ring is caused by missing mandatory security scans (SAST, SCA, and Secrets) for version v1.3.9. The CI/CD pipeline is not configured to run these security scans before allowing deployments to the acc ring, which is enforced as a security policy. This is a configuration gap in the release pipeline that prevents proper security gating.",
+                "fix": "1. Configure the CI/CD pipeline for the checkout application to run SAST, SCA, and Secrets scans as prerequisites for deployments to the acc ring\n2. Update the Ring Promoter configuration to require these security scans before allowing promotion to the acc ring\n3. Ensure the security scan tools are properly integrated into the build process and that scan results are reported back to Ring Promoter\n4. Verify that the security policy enforcement is correctly configured in the acc ring settings\n5. Test the fix by attempting a deployment to acc ring with proper scan results",
+                "patch": "The patch requires changes to the CI/CD pipeline configuration and Ring Promoter settings. Since we don't have access to the actual files, here's what needs to be added/modified:\n\n1. In the CI/CD pipeline (likely a .gitlab-ci.yml or similar):\n```\nsecurity_scans:\n  stage: security\n  script:\n    - run_sast_scan\n    - run_sca_scan\n    - run_secrets_scan\n  artifacts:\n    reports:\n      trivy: trivy-report.json\n      codeclimate: codeclimate-report.json\n      secret: secret-report.json\n```\n\n2. In Ring Promoter configuration for the acc ring:\n```\nsecurity_policy:\n  enforced: true\n  required_scans:\n    - sast\n    - sca\n    - secrets\n```\n\n3. The pipeline should also include a check that verifies these scans pass before allowing promotion to acc ring",
+                "prevention": "Implement automated security policy enforcement in the CI/CD pipeline configuration, ensure all security scan tools are integrated and configured properly, create a pre-deployment gate that validates security scan completion, and establish a monitoring system to alert on missing security scans.",
+                "checkpoint": "Add a mandatory security scan validation step in the Ring Promoter configuration for the acc ring that requires SAST, SCA, and Secrets scan reports before allowing any deployment to proceed. This should be enforced as a pre-promotion gate with automated failure if any scan is missing.",
+                "requested_at": "2026-12-05T11:27:25.070715Z",
+                "finished_at": "2026-12-05T11:27:30.145393Z"
+            }
+        }
+    ],
+    "delivery": {
+        "ring": "prod",
+        "deploys_per_week": 0,
+        "lead_time_hours": -1,
+        "change_failure_rate": 0,
+        "mttr_minutes": -1,
+        "tier": "low"
+    },
+    "reviews": [
+        {
+            "app": "checkout",
+            "ring": "test",
+            "version": "v1.4.0",
+            "mode": "copilot",
+            "verdict": "check",
+            "summary": "a human should look: release-captain, appsec-sentinel, sre-watch",
+            "verdicts": [
+                {
+                    "agent": "release-captain",
+                    "role": "Release captain",
+                    "provider": "local-llm (local-llm)",
+                    "model": "qwen3-coder:30b",
+                    "levels": [
+                        "git",
+                        "cicd",
+                        "docker",
+                        "terraform",
+                        "kubernetes"
+                    ],
+                    "verdict": "check",
+                    "confidence": 0.8,
+                    "reasoning": "The version v1.4.0 is targeting the test ring, which is an early stage ring with low risk. The security policy and SLO enforcement are both off for this ring. However, several mandatory scans are missing including secrets, SAST, SCA, container scan, license scan, and IaC misconfiguration scan. These are flagged as enforced in the current context. Although no_go is not warranted due to the low-risk nature of the test ring, these gaps should be addressed before promoting to guarded rings like acc or prod.",
+                    "blockers": [
+                        "Missing secrets scan",
+                        "Missing static analysis (SAST) scan",
+                        "Missing container image scan",
+                        "Missing dependency scan (SCA)",
+                        "Missing license scan",
+                        "Missing IaC misconfiguration scan"
+                    ],
+                    "fixes": [
+                        "Run a secrets scan on the source code",
+                        "Execute static analysis (SAST) scan",
+                        "Perform container image scanning",
+                        "Run dependency scan (SCA)",
+                        "Conduct license scan",
+                        "Execute IaC misconfiguration scan"
+                    ],
+                    "advisory": false,
+                    "duration_ms": 5097,
+                    "at": "2026-12-05T11:27:17.726072Z"
+                },
+                {
+                    "agent": "appsec-sentinel",
+                    "role": "AppSec reviewer",
+                    "provider": "local-llm (local-llm)",
+                    "model": "qwen3-coder:30b",
+                    "levels": [
+                        "git",
+                        "docker",
+                        "terraform"
+                    ],
+                    "verdict": "check",
+                    "confidence": 0.8,
+                    "reasoning": "The target ring is test, an early stage ring with low risk tolerance. Although several security scans are missing, the policy is not enforced for this ring. The version has been successfully seeded and is healthy. However, due to recurring blockers related to missing security scans, a human review is recommended.",
+                    "blockers": [
+                        "Missing secrets scan",
+                        "Missing SAST scan",
+                        "Missing container scan",
+                        "Missing SCA scan",
+                        "Missing license scan",
+                        "Missing IaC misconfiguration scan",
+                        "Missing DAST scan"
+                    ],
+                    "fixes": [
+                        "Run a secrets scan and report results",
+                        "Run a static analysis (SAST) scan and report results",
+                        "Run a container image scan and report results",
+                        "Run a dependency scan (SCA) and report results",
+                        "Run a license scan and report results",
+                        "Run an IaC misconfiguration scan and report results",
+                        "Run a dynamic scan (DAST) and report results"
+                    ],
+                    "advisory": false,
+                    "duration_ms": 2461,
+                    "at": "2026-12-05T11:27:17.726072Z"
+                },
+                {
+                    "agent": "sre-watch",
+                    "role": "SRE",
+                    "provider": "local-llm (local-llm)",
+                    "model": "qwen3-coder:30b",
+                    "levels": [
+                        "kubernetes"
+                    ],
+                    "verdict": "check",
+                    "confidence": 0.8,
+                    "reasoning": "The version v1.4.0 is targeting the test ring, which is an early stage ring with low risk. The main blockers are missing security scans (SAST, SCA, secrets), but these are not enforced for this ring. However, since this version has previously been blocked from entering acc due to the same missing scans, it's a recurring issue that should be flagged for human review. The application is healthy in test and there are no leaked secrets or critical issues.",
+                    "blockers": [
+                        "Missing SAST scan",
+                        "Missing SCA scan",
+                        "Missing secrets scan"
+                    ],
+                    "fixes": [
+                        "Run security scans (SAST, SCA, secrets) for v1.4.0 before promoting to acc",
+                        "Ensure all required security checkpoints are completed prior to entering guarded rings"
+                    ],
+                    "advisory": true,
+                    "duration_ms": 7271,
+                    "at": "2026-12-05T11:27:17.726067Z"
+                }
+            ],
+            "at": "2026-12-05T11:27:17.725935Z"
+        },
+        {
+            "app": "checkout",
+            "ring": "int",
+            "version": "v1.4.0",
+            "mode": "copilot",
+            "verdict": "check",
+            "summary": "a human should look: release-captain, appsec-sentinel",
+            "verdicts": [
+                {
+                    "agent": "release-captain",
+                    "role": "Release captain",
+                    "provider": "local-llm (local-llm)",
+                    "model": "qwen3-coder:30b",
+                    "levels": [
+                        "git",
+                        "cicd",
+                        "docker"
+                    ],
+                    "verdict": "check",
+                    "confidence": 0.8,
+                    "reasoning": "The version v1.4.0 fails multiple enforced security checkpoints in git, cicd, and docker layers, specifically missing secrets scan, SAST, container scan, and SCA scans. However, the target ring int is low-risk and exists to try changes, so these failures don't automatically block deployment. The application shows healthy metrics in int and test rings, but the lack of security scanning is a concern that requires human review.",
+                    "blockers": [
+                        "Missing secrets scan (enforced)",
+                        "Missing static analysis (SAST) scan (enforced)",
+                        "Missing container image scan (enforced)",
+                        "Missing dependency scan (SCA) scan (enforced)",
+                        "Missing license scan (enforced)"
+                    ],
+                    "fixes": [
+                        "Run secrets scan on the source code",
+                        "Execute static analysis (SAST) scan",
+                        "Perform container image scanning",
+                        "Conduct dependency (SCA) and license scans"
+                    ],
+                    "advisory": false,
+                    "duration_ms": 12964,
+                    "at": "2026-12-05T11:27:02.345882Z"
+                },
+                {
+                    "agent": "appsec-sentinel",
+                    "role": "AppSec reviewer",
+                    "provider": "local-llm (local-llm)",
+                    "model": "qwen3-coder:30b",
+                    "levels": [
+                        "git",
+                        "docker"
+                    ],
+                    "verdict": "check",
+                    "confidence": 0.8,
+                    "reasoning": "The version v1.4.0 is targeting the int ring, which is an early test ring with low risk tolerance. While there are multiple missing security scans (SAST, SCA, secrets), these are not enforced for this ring per the brief. However, the lack of deployment history and QA agent registration indicates operational gaps that should be reviewed. The application shows healthy metrics in other rings, but the missing tooling could impact future deployments.",
+                    "blockers": [
+                        "Missing secrets scan (ENFORCED)",
+                        "Missing static analysis (SAST) scan (ENFORCED)",
+                        "Missing dependency scan (SCA) scan (ENFORCED)",
+                        "Missing image scan",
+                        "Missing license scan"
+                    ],
+                    "fixes": [
+                        "Run secrets scan and report results",
+                        "Run SAST scan and report results",
+                        "Run dependency scan (SCA) and report results",
+                        "Run container image scan and report results",
+                        "Run license scan and report results",
+                        "Register QA agent for the ring"
+                    ],
+                    "advisory": false,
+                    "duration_ms": 15353,
+                    "at": "2026-12-05T11:27:02.345877Z"
+                }
+            ],
+            "at": "2026-12-05T11:27:02.345734Z"
+        }
+    ]
+}
