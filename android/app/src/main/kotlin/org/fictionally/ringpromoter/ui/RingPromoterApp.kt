@@ -98,7 +98,7 @@ internal object Routes {
 /** The top-level screens, in order. */
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
     OVERVIEW(Routes.OVERVIEW, "Overview", Icons.Filled.Layers),
-    RINGS(Routes.RINGS, "Rings", Icons.Filled.BlurCircular),
+    RINGS(Routes.RINGS, "Radar", Icons.Filled.BlurCircular),
     ACTIVITY(Routes.ACTIVITY, "Activity", Icons.Filled.History),
     SETTINGS(Routes.SETTINGS, "Settings", Icons.Filled.Settings),
 }
@@ -348,7 +348,7 @@ private fun RingsRoute(session: Session, navController: NavHostController) {
         }
     }
 
-    Scaffolded("Rings", session, navController, showsBack = false) { inset ->
+    Scaffolded("The Radar view", session, navController, showsBack = false) { inset ->
         RingsScreen(
             state = state,
             ringNames = session.pipeline.names,

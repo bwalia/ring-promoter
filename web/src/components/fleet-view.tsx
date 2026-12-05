@@ -46,8 +46,7 @@ function aggregateStatuses(statuses: NodeStatus[]): NodeStatus {
 }
 
 /**
- * "Rings of Applications" in the nav; the stage itself is titled "Rings of
- * Apps". One Descent stage: every app is a spoke through the promotion
+ * "The Radar view" in the nav and on the stage itself. One Descent stage: every app is a spoke through the promotion
  * rings, and groups ("rings" in the nav) are arcs around the outside.
  */
 export function FleetView() {

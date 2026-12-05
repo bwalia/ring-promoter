@@ -53,7 +53,7 @@ tap "Maintenance"; sleep 3; shot 05-maintenance
 $ADB shell input keyevent 4; sleep 2
 $ADB shell input keyevent 4; sleep 2
 
-tap "Rings"; sleep 4; shot 06-rings
+tap "Radar"; sleep 4; shot 06-rings
 
 tap "Activity"; sleep 3; shot 07-activity
 

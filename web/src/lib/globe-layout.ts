@@ -1,7 +1,7 @@
 import type { AppLocation } from "@/lib/types";
 
 /**
- * Earth for the Rings of Apps stage: the orthographic projection, spin and
+ * Earth for the Radar view stage: the orthographic projection, spin and
  * coastlines behind `EarthGlobe`. Stage geometry (rings, spokes, labels)
  * lives in `descent-layout.ts`.
  *

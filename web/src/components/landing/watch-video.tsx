@@ -17,7 +17,7 @@ export function WatchVideo() {
           </h2>
           <p className="mt-3 text-pretty text-[length:var(--rp-font-lead)] leading-[1.7] text-neutral-400">
             A short walkthrough of the promotion protocol, live jobs, and the
-            Rings of Applications console.
+            Radar view console.
           </p>
         </Reveal>
         <Reveal delay={0.1} className="mt-8">

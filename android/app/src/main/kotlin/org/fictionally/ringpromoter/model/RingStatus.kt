@@ -108,7 +108,7 @@ data class RingStatus(
     /**
      * Round-trip time of the live health check, in milliseconds. Absent when
      * the ring has no health endpoint or the check never completed. Drives the
-     * orbit radius on the Rings of Applications screen.
+     * orbit radius on the Radar view.
      */
     @SerialName("latency_ms") val latencyMs: Int? = null,
     /** Time to first byte of the live health check, when reported. */

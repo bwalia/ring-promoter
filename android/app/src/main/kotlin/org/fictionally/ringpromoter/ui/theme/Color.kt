@@ -49,7 +49,7 @@ object RpColors {
     val productionLight = Color(0.45f, 0.16f, 0.55f)
     val productionDark = Color(0.78f, 0.55f, 0.95f)
 
-    /** The near-black of the Rings of Applications stage, in both appearances. */
+    /** The near-black of the Radar view stage, in both appearances. */
     val space = Color(0.027f, 0.027f, 0.039f)
 }
 

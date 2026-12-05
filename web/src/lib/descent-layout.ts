@@ -1,7 +1,7 @@
 import type { RingView } from "@/lib/types";
 
 /**
- * Descent — the Rings of Apps stage.
+ * Descent — the Radar view stage.
  *
  * The promotion rings ARE the orbits: the first ring in promotion order (int)
  * is the outermost circle and the last (prod) sits just above Earth, which

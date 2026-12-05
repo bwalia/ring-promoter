@@ -23,7 +23,7 @@ import kotlin.math.abs
 import kotlin.math.acos
 
 /**
- * The Rings of Applications screen ("Descent"): layout maths, spoke state and
+ * The Radar view ("Descent"): layout maths, spoke state and
  * the status roll-up.
  *
  * Ported from the iOS `RingsUniverseTests`, which in turn pin the web console's

@@ -113,7 +113,7 @@ extension PickerStyle where Self == MenuPickerStyle {
 /// `for: .navigationBar` on `toolbarBackground` / `toolbarColorScheme`. The Mac
 /// equivalent surface is the window toolbar.
 ///
-/// This one is not cosmetic: the Rings of Applications screen paints its
+/// This one is not cosmetic: the Radar view paints its
 /// toolbar with `DescentPalette.space` so the near-black console reads as one
 /// surface instead of a dark canvas under a light title bar. Dropping it would
 /// visibly break that screen's design on Mac.

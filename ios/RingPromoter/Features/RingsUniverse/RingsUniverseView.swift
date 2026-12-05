@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Rings of Applications screen — "Descent".
+/// The Radar view — "Descent".
 ///
 /// The promotion rings are the orbits around Earth (live users): the first
 /// ring (int) is outermost, the last (prod) sits just above Earth. Every app
@@ -28,7 +28,7 @@ struct RingsUniverseView: View {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            .navigationTitle("Rings of Applications")
+            .navigationTitle("The Radar view")
             .navigationBarTitleDisplayMode(.inline)
             // The console is near-black in both appearances; keep the title
             // and status bar legible on it.

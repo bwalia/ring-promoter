@@ -97,7 +97,7 @@ export type DescentStageProps = {
 };
 
 /**
- * Descent — Rings of Apps. The promotion rings are the orbits (int outermost,
+ * Descent — Radar view. The promotion rings are the orbits (int outermost,
  * prod just above Earth); each app owns a spoke whose lit trail shows how far
  * its newest version has travelled. Falls back to lanes when the orbit
  * wouldn't be readable. Geometry lives in `lib/descent-layout.ts`.
@@ -345,7 +345,7 @@ export function DescentStage({
       >
         <div className="min-w-0 max-w-full">
           <p className="font-display text-[12px] font-semibold tracking-tight text-neutral-100 sm:text-[13px]">
-            Rings of Apps
+            The Radar view
           </p>
           <p className="mt-0.5 font-mono text-[10px] tabular-nums text-neutral-500 sm:text-[11px]">
             {inProd}/{apps.length} newest in {ringOrder.at(-1) ?? "prod"}
