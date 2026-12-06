@@ -81,7 +81,7 @@ env:
   # newer patch) did not have. Pinned in both places, the scan describes the
   # binary that ships; when new stdlib CVEs land, the nightly scans turn the
   # AppSec gate NO-GO until both pins are bumped together.
-  GO_VERSION: "1.26.10"
+  GO_VERSION: "1.26.11"
   # Scanner versions are pinned so a verdict change always means the code or
   # the vulnerability data changed, never the tool.
   GOSEC_VERSION: v2.22.4

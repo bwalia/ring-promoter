@@ -7,7 +7,7 @@
 # on an arm64 runner never emulates the Go toolchain under QEMU (which crashes).
 # Pinned to the patch release hello-world-qa.yml scans with (GO_VERSION there):
 # the stdlib is compiled in, so the SCA verdict is only true for this exact Go.
-FROM --platform=$BUILDPLATFORM golang:1.26.10-alpine AS build
+FROM --platform=$BUILDPLATFORM golang:1.26.11-alpine AS build
 WORKDIR /src
 # Module files first for layer caching (no deps here, but keeps the pattern).
 COPY go.mod ./
