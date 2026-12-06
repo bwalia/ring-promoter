@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ring Promoter for release managers and QA — Technotes</title>
+<meta name="description" content="Sign-offs for the exact version, change-request codes checked against Jira, maintenance windows, a QA agent feed and approval stages.">
+<link rel="canonical" href="https://www.ringpromoter.com/technotes/for-release-managers-and-qa/">
+<meta property="og:title" content="Ring Promoter for release managers and QA — Technotes"><meta property="og:description" content="Sign-offs for the exact version, change-request codes checked against Jira, maintenance windows, a QA agent feed and approval stages."><meta property="og:type" content="article">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/technotes/technotes.css">
+</head>
+<body>
+  <!-- The site-wide menu. Keep in step with web/src/components/site-nav.ts. -->
+  <header class="top"><div class="wrap">
+    <a class="brand" href="/"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="2 3.2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="var(--fg)" stroke-width="1.5"/><circle cx="12" cy="12" r="1.6" fill="var(--fg)"/></svg>Ring Promoter</a>
+    <nav class="site-nav" aria-label="Main">
+      <details><summary>Product</summary><div class="dd"><a href="/#why">Why rings</a><a href="/#protocol">How a release travels</a><a href="/#gates">The gates that decide</a><a href="/#gate">Production stays human</a><a href="/#live-ops">Run it day to day</a><a href="/#deployers">Fits your stack</a><a href="/#ios">iPhone &amp; iPad app</a></div></details>
+      <a href="/technotes/" aria-current="page">Technotes</a>
+      <a href="/videos/">Videos</a>
+      <a href="/#releases">What's new</a>
+      <a href="/compare/">Compare</a>
+      <details><summary>Resources</summary><div class="dd"><a href="/#faq">FAQ</a><a href="/#roadmap">Roadmap</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="https://github.com/bwalia/ring-promoter" target="_blank" rel="noreferrer">GitHub ↗</a><a href="https://www.youtube.com/@balinderwalia" target="_blank" rel="noreferrer">YouTube ↗</a></div></details>
+    </nav>
+    <form class="vsearch" action="/videos/" method="get" role="search"><label class="sr" for="nav-q">Search videos</label><input id="nav-q" name="q" type="search" placeholder="Search videos"></form>
+    <a class="console" href="https://ring-promoter.fictionally.org/">Open the console</a>
+  </div></header>
+
+<main>
+<div class="hero"><div class="wrap">
+  <p class="eyebrow">Technote 07 · For release managers and QA</p>
+  <h1>Every release decision in one place, for the exact version.</h1>
+  <p class="lead">Release management is mostly coordination: is QA done, is there a change request, is the window open, has the right person approved. Ring Promoter turns each of those into a gate the promotion has to pass, checked before any deploy starts, so a failed gate leaves everything as it was.</p>
+  <p class="chips"><span class="chip">QA sign-off per version</span><span class="chip">change requests · Jira</span><span class="chip">maintenance windows</span><span class="chip">QA agent</span><span class="chip">approval stages</span><span class="chip">test kit</span></p>
+  <nav class="toc" aria-label="On this page"><a href="#gates">1 · The policy gates, each opt-in per app</a><a href="#qa">2 · QA without the chasing</a><a href="#approve">3 · Approvals in the release itself</a><a href="#gain">What you gain</a></nav>
+</div></div>
+
+<section class="band" id="gates"><div class="wrap">
+  <p class="eyebrow">1 · For release managers and QA</p>
+  <h2>The policy gates, each opt-in per app</h2>
+  <div style="margin-top:20px">
+<div class="tablewrap"><table class="facts"><thead><tr><th>Gate</th><th>Passes when</th></tr></thead><tbody>
+<tr><td><b>Maintenance window</b></td><td>A window is open: a recurring one from config (for example Saturday 02:00 to 04:00 London), or one an operator opens at runtime.</td></tr>
+<tr><td><b>QA / release Go-No-Go</b></td><td>Someone recorded GO for this exact version. A GO for v1 does not authorise v2; a NO-GO blocks.</td></tr>
+<tr><td><b>Change request</b></td><td>The promotion carries a valid CR code, checked against a Jira issue, optionally its status and project.</td></tr>
+<tr><td><b>Grafana go / no-go</b></td><td>The release dashboard agrees. The only gate a release engineer may overrule, with a stated reason.</td></tr>
+<tr><td><b>Security policy</b></td><td>The version's scans meet the policy. Cleared by a fix or a waiver, never an override.</td></tr>
+</tbody></table></div></div>
+</div></section>
+<section class="band alt" id="qa"><div class="wrap">
+  <p class="eyebrow">2 · For release managers and QA</p>
+  <h2>QA without the chasing</h2>
+  <div style="margin-top:20px">
+<div class="grid g3">
+<div class="card"><h3>Where to test</h3><p class="muted">Each ring's test kit lists the links for the version it runs, including what the deploy produced: workflow runs, artifacts, release assets and URLs from the logs.</p></div>
+<div class="card"><h3>What to test</h3><p class="muted">The AI drafts a checklist for a freshly deployed version, choosing only from the kit's real links.</p></div>
+<div class="card"><h3>A QA agent feed</h3><p class="muted">An external QA agent pushes go / no-go and environment health per app and ring; pipelines can wait on it as a QA gate.</p></div>
+</div></div>
+</div></section>
+<section class="band" id="approve"><div class="wrap">
+  <p class="eyebrow">3 · For release managers and QA</p>
+  <h2>Approvals in the release itself</h2>
+  <div style="margin-top:20px">
+<p>A multi-app pipeline can hold at an approval stage until someone approves or rejects it. Starts, approvals, rejections and cancels go in the audit ledger with who did them. <a href="/technotes/pipelines/">Technote 11</a>.</p></div>
+</div></section>
+<section class="band" id="gain"><div class="wrap narrow">
+  <p class="eyebrow">What you gain</p>
+  <h2>Why it belongs in your toolkit</h2>
+  <ul class="gains"><li>No more spreadsheet of who signed off which build</li><li>Change requests checked by the tool, not by memory</li><li>Windows enforced at the API, not in a calendar</li><li>Every decision attributed and kept</li></ul>
+</div></section>
+
+<section class="band alt"><div class="wrap next">
+  <div><p class="eyebrow">Keep reading</p><h2 style="font-size:1.4rem">Technote 08: governance and audit</h2></div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><a class="btn ghost" href="/technotes/">All technotes</a><a class="btn primary" href="/technotes/governance-and-audit/">Next →</a></div>
+</div></section>
+</main>
+<footer class="site"><div class="wrap">
+  <span>Ring Promoter — a control plane for release promotion · <span class="mono">int → test → acc → prod</span></span>
+  <span><a href="/technotes/">Technotes</a> · <a href="/videos/">Videos</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="https://github.com/bwalia/ring-promoter">GitHub ↗</a></span>
+</div></footer>
+</body></html>

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Governance and audit with Ring Promoter — Technotes</title>
+<meta name="description" content="An audit ledger of operations, gate verdicts, overrides, configuration changes, AI decisions, pipeline runs and security events; a production password; attributed overrides.">
+<link rel="canonical" href="https://www.ringpromoter.com/technotes/governance-and-audit/">
+<meta property="og:title" content="Governance and audit with Ring Promoter — Technotes"><meta property="og:description" content="An audit ledger of operations, gate verdicts, overrides, configuration changes, AI decisions, pipeline runs and security events; a production password; attributed overrides."><meta property="og:type" content="article">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/technotes/technotes.css">
+</head>
+<body>
+  <!-- The site-wide menu. Keep in step with web/src/components/site-nav.ts. -->
+  <header class="top"><div class="wrap">
+    <a class="brand" href="/"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="2 3.2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="var(--fg)" stroke-width="1.5"/><circle cx="12" cy="12" r="1.6" fill="var(--fg)"/></svg>Ring Promoter</a>
+    <nav class="site-nav" aria-label="Main">
+      <details><summary>Product</summary><div class="dd"><a href="/#why">Why rings</a><a href="/#protocol">How a release travels</a><a href="/#gates">The gates that decide</a><a href="/#gate">Production stays human</a><a href="/#live-ops">Run it day to day</a><a href="/#deployers">Fits your stack</a><a href="/#ios">iPhone &amp; iPad app</a></div></details>
+      <a href="/technotes/" aria-current="page">Technotes</a>
+      <a href="/videos/">Videos</a>
+      <a href="/#releases">What's new</a>
+      <a href="/compare/">Compare</a>
+      <details><summary>Resources</summary><div class="dd"><a href="/#faq">FAQ</a><a href="/#roadmap">Roadmap</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="https://github.com/bwalia/ring-promoter" target="_blank" rel="noreferrer">GitHub ↗</a><a href="https://www.youtube.com/@balinderwalia" target="_blank" rel="noreferrer">YouTube ↗</a></div></details>
+    </nav>
+    <form class="vsearch" action="/videos/" method="get" role="search"><label class="sr" for="nav-q">Search videos</label><input id="nav-q" name="q" type="search" placeholder="Search videos"></form>
+    <a class="console" href="https://ring-promoter.fictionally.org/">Open the console</a>
+  </div></header>
+
+<main>
+<div class="hero"><div class="wrap">
+  <p class="eyebrow">Technote 08 · Governance and audit</p>
+  <h1>Who changed what, where, when, and why it was allowed.</h1>
+  <p class="lead">Auditors ask the same questions every time. Ring Promoter answers them from records it writes as it works, not from a spreadsheet compiled afterwards.</p>
+  <p class="chips"><span class="chip">audit ledger</span><span class="chip">attributed overrides</span><span class="chip">production password</span><span class="chip">waivers with expiry</span><span class="chip">per-version evidence</span></p>
+  <nav class="toc" aria-label="On this page"><a href="#ledger">1 · What the audit ledger records</a><a href="#controls">2 · Controls that are hard to get around</a><a href="#gain">What you gain</a></nav>
+</div></div>
+
+<section class="band" id="ledger"><div class="wrap">
+  <p class="eyebrow">1 · Governance and audit</p>
+  <h2>What the audit ledger records</h2>
+  <div style="margin-top:20px">
+<div class="tablewrap"><table class="facts"><thead><tr><th>Category</th><th>What it holds</th></tr></thead><tbody>
+<tr><td><code>operation</code></td><td>Seed, promotion and rollback outcomes</td></tr>
+<tr><td><code>gate</code></td><td>Each promotion gate's verdict</td></tr>
+<tr><td><code>override</code></td><td>A person overruling a blocking gate, with the reason</td></tr>
+<tr><td><code>config</code></td><td>Settings changed at runtime</td></tr>
+<tr><td><code>agent_decision</code></td><td>An AI agent's decision record</td></tr>
+<tr><td><code>pipeline</code></td><td>A multi-app pipeline run's lifecycle: starts, approvals, rejections, cancels</td></tr>
+<tr><td><code>security</code></td><td>Scans recorded, and waivers granted or revoked</td></tr>
+</tbody></table></div>
+<p class="muted" style="margin-top:12px">Each event carries the actor and whether it was a person, CI or an agent, the app, ring, version and a correlation id that ties one operation's events together.</p></div>
+</div></section>
+<section class="band alt" id="controls"><div class="wrap">
+  <p class="eyebrow">2 · Governance and audit</p>
+  <h2>Controls that are hard to get around</h2>
+  <div style="margin-top:20px">
+<ol class="steps">
+<li><b>Production password.</b> Promoting into production, seeding it directly, or turning on auto-promote into it needs the password. Rollbacks are exempt.</li>
+<li><b>Overrides need a reason.</b> Overruling a Grafana red or a crew no-go requires a stated reason, which is logged with who gave it. Other gates can't be overridden at all.</li>
+<li><b>Waivers expire.</b> Accepting a security finding is one finding, one reason, one author and an end date.</li>
+<li><b>Sign-offs are per version.</b> Approval of one build never carries over to the next.</li>
+<li><b>AutoPilot needs the password too.</b> Switching an app to hands-free promotion is itself a production-level decision.</li>
+</ol></div>
+</div></section>
+<section class="band" id="gain"><div class="wrap narrow">
+  <p class="eyebrow">What you gain</p>
+  <h2>Why it belongs in your toolkit</h2>
+  <ul class="gains"><li>Audit evidence produced as a side effect of releasing</li><li>Separation of duties enforced by the tool</li><li>Exceptions that expire on their own</li><li>One place to answer &quot;why was this allowed?&quot;</li></ul>
+</div></section>
+
+<section class="band alt"><div class="wrap next">
+  <div><p class="eyebrow">Keep reading</p><h2 style="font-size:1.4rem">Technote 09: the business case</h2></div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><a class="btn ghost" href="/technotes/">All technotes</a><a class="btn primary" href="/technotes/business-case/">Next →</a></div>
+</div></section>
+</main>
+<footer class="site"><div class="wrap">
+  <span>Ring Promoter — a control plane for release promotion · <span class="mono">int → test → acc → prod</span></span>
+  <span><a href="/technotes/">Technotes</a> · <a href="/videos/">Videos</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="https://github.com/bwalia/ring-promoter">GitHub ↗</a></span>
+</div></footer>
+</body></html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ring Promoter for DevOps engineers — Technotes</title>
+<meta name="description" content="One control plane for Kubernetes and VM apps: onboard in YAML, promote one ring at a time, roll back on its own, and drive it all from CI.">
+<link rel="canonical" href="https://www.ringpromoter.com/technotes/for-devops-engineers/">
+<meta property="og:title" content="Ring Promoter for DevOps engineers — Technotes"><meta property="og:description" content="One control plane for Kubernetes and VM apps: onboard in YAML, promote one ring at a time, roll back on its own, and drive it all from CI."><meta property="og:type" content="article">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/technotes/technotes.css">
+</head>
+<body>
+  <!-- The site-wide menu. Keep in step with web/src/components/site-nav.ts. -->
+  <header class="top"><div class="wrap">
+    <a class="brand" href="/"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="2 3.2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="var(--fg)" stroke-width="1.5"/><circle cx="12" cy="12" r="1.6" fill="var(--fg)"/></svg>Ring Promoter</a>
+    <nav class="site-nav" aria-label="Main">
+      <details><summary>Product</summary><div class="dd"><a href="/#why">Why rings</a><a href="/#protocol">How a release travels</a><a href="/#gates">The gates that decide</a><a href="/#gate">Production stays human</a><a href="/#live-ops">Run it day to day</a><a href="/#deployers">Fits your stack</a><a href="/#ios">iPhone &amp; iPad app</a></div></details>
+      <a href="/technotes/" aria-current="page">Technotes</a>
+      <a href="/videos/">Videos</a>
+      <a href="/#releases">What's new</a>
+      <a href="/compare/">Compare</a>
+      <details><summary>Resources</summary><div class="dd"><a href="/#faq">FAQ</a><a href="/#roadmap">Roadmap</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="https://github.com/bwalia/ring-promoter" target="_blank" rel="noreferrer">GitHub ↗</a><a href="https://www.youtube.com/@balinderwalia" target="_blank" rel="noreferrer">YouTube ↗</a></div></details>
+    </nav>
+    <form class="vsearch" action="/videos/" method="get" role="search"><label class="sr" for="nav-q">Search videos</label><input id="nav-q" name="q" type="search" placeholder="Search videos"></form>
+    <a class="console" href="https://ring-promoter.fictionally.org/">Open the console</a>
+  </div></header>
+
+<main>
+<div class="hero"><div class="wrap">
+  <p class="eyebrow">Technote 03 · For DevOps engineers</p>
+  <h1>One control plane for every app, on Kubernetes or VMs.</h1>
+  <p class="lead">Your pipeline already builds and tests. What it usually lacks is a safe, repeatable way to move a version from int to prod, the same way for every service, with a record of every move. Ring Promoter is that layer, and onboarding an app is a block of YAML.</p>
+  <p class="chips"><span class="chip">onboard in YAML</span><span class="chip">kubectl · k8s Jobs · GitHub Actions</span><span class="chip">auto-promote</span><span class="chip">restart in place</span><span class="chip">REST API</span><span class="chip">multi-cluster</span></p>
+  <nav class="toc" aria-label="On this page"><a href="#onboard">1 · Onboard in configuration, not code</a><a href="#rules">2 · The same rules for every hop</a><a href="#ci">3 · Driven from CI, watched by people</a><a href="#gain">What you gain</a></nav>
+</div></div>
+
+<section class="band" id="onboard"><div class="wrap">
+  <p class="eyebrow">1 · For DevOps engineers</p>
+  <h2>Onboard in configuration, not code</h2>
+  <div style="margin-top:20px">
+<p class="lead">Each app declares, per ring, where it lives and how to check it: namespace, Deployment, container, image repository and a health URL. Apps only define the rings they actually live in. No plugin, no SDK, no rebuild of Ring Promoter.</p>
+<div class="tablewrap" style="margin-top:20px"><table class="facts"><thead><tr><th>You need</th><th>Ring Promoter gives you</th></tr></thead><tbody>
+<tr><td><b>Kubernetes services</b></td><td>The <code>kubectl</code> deployer: <code>set image</code> plus <code>rollout status</code>, authenticated in-cluster with the pod's ServiceAccount.</td></tr>
+<tr><td><b>Anything that needs a script</b></td><td>The <code>k8sjob</code> deployer runs each seed, promotion or rollback as a Kubernetes Job with your runner image. Its logs stream live; its exit code decides success.</td></tr>
+<tr><td><b>Apps on VMs</b></td><td>The <code>github</code> deployer dispatches the app's existing GitHub Actions workflow and waits for the run. The same health checks and automatic rollback apply.</td></tr>
+<tr><td><b>A mix of all three</b></td><td>The deployer is chosen per app, so one control plane promotes Kubernetes and VM apps side by side, under the same rules.</td></tr>
+</tbody></table></div></div>
+</div></section>
+<section class="band alt" id="rules"><div class="wrap">
+  <p class="eyebrow">2 · For DevOps engineers</p>
+  <h2>The same rules for every hop</h2>
+  <div style="margin-top:20px">
+<ol class="steps">
+<li><b>One ring at a time, never skip.</b> A promotion always targets the next ring.</li>
+<li><b>The source must be healthy now.</b> A live health check runs before anything is copied forward.</li>
+<li><b>Deploy, then verify with retries.</b> Optionally the health endpoint must report the exact version just deployed, so a deploy that "succeeded" while the old version still answers is caught.</li>
+<li><b>Roll back on its own.</b> If the target stays unhealthy, it goes back to its previous version.</li>
+<li><b>Record everything.</b> Every seed, promotion, rollback and restart is written to history, success or failure.</li>
+</ol></div>
+</div></section>
+<section class="band" id="ci"><div class="wrap">
+  <p class="eyebrow">3 · For DevOps engineers</p>
+  <h2>Driven from CI, watched by people</h2>
+  <div style="margin-top:20px">
+<div class="grid g3">
+<div class="card"><h3>Seed from CI</h3><p class="muted">CI calls <code>POST /api/apps/{app}/seed</code> with the version it built. Any non-2xx response means the step failed, so the pipeline goes red.</p></div>
+<div class="card"><h3>Auto-promote chains</h3><p class="muted">Flag a ring and a healthy landing carries on to the next ring in the same operation and lock. The chain stops at the first ring whose flag is off.</p></div>
+<div class="card"><h3>Restart in place</h3><p class="muted">Restart a ring on the version it already runs, for example to pick up a rotated Secret, with a health check after. It never changes versions.</p></div>
+<div class="card"><h3>Multi-app pipelines</h3><p class="muted">Ship several services into one ring as a DAG of deploy, QA-gate and approval stages. <a href="/technotes/pipelines/">Technote 11</a>.</p></div>
+<div class="card"><h3>Several clusters</h3><p class="muted">The console's cluster menu switches between Ring Promoter servers saved in your browser, with no sign-in each time.</p></div>
+<div class="card"><h3>A test kit per version</h3><p class="muted">Every ring shows where to try what it runs: configured links, the health host, and the URLs, runs and artifacts captured from the deploy.</p></div>
+</div></div>
+</div></section>
+<section class="band" id="gain"><div class="wrap narrow">
+  <p class="eyebrow">What you gain</p>
+  <h2>Why it belongs in your toolkit</h2>
+  <ul class="gains"><li>One way to release every service, instead of one script per team</li><li>VM and Kubernetes apps under the same rules and history</li><li>Rollbacks that happen without anyone being paged first</li><li>New apps onboarded with configuration and a pull request</li></ul>
+</div></section>
+
+<section class="band alt"><div class="wrap next">
+  <div><p class="eyebrow">Keep reading</p><h2 style="font-size:1.4rem">Technote 04: for SREs</h2></div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><a class="btn ghost" href="/technotes/">All technotes</a><a class="btn primary" href="/technotes/for-sres/">Next →</a></div>
+</div></section>
+</main>
+<footer class="site"><div class="wrap">
+  <span>Ring Promoter — a control plane for release promotion · <span class="mono">int → test → acc → prod</span></span>
+  <span><a href="/technotes/">Technotes</a> · <a href="/videos/">Videos</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="https://github.com/bwalia/ring-promoter">GitHub ↗</a></span>
+</div></footer>
+</body></html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ring Promoter architecture and reliability — Technotes</title>
+<meta name="description" content="A single Go binary with an embedded console, swappable interfaces for deploy, execution, health, storage and AI, Postgres advisory locks and failures that degrade safely.">
+<link rel="canonical" href="https://www.ringpromoter.com/technotes/architecture-and-reliability/">
+<meta property="og:title" content="Ring Promoter architecture and reliability — Technotes"><meta property="og:description" content="A single Go binary with an embedded console, swappable interfaces for deploy, execution, health, storage and AI, Postgres advisory locks and failures that degrade safely."><meta property="og:type" content="article">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/technotes/technotes.css">
+</head>
+<body>
+  <!-- The site-wide menu. Keep in step with web/src/components/site-nav.ts. -->
+  <header class="top"><div class="wrap">
+    <a class="brand" href="/"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="2 3.2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="var(--fg)" stroke-width="1.5"/><circle cx="12" cy="12" r="1.6" fill="var(--fg)"/></svg>Ring Promoter</a>
+    <nav class="site-nav" aria-label="Main">
+      <details><summary>Product</summary><div class="dd"><a href="/#why">Why rings</a><a href="/#protocol">How a release travels</a><a href="/#gates">The gates that decide</a><a href="/#gate">Production stays human</a><a href="/#live-ops">Run it day to day</a><a href="/#deployers">Fits your stack</a><a href="/#ios">iPhone &amp; iPad app</a></div></details>
+      <a href="/technotes/" aria-current="page">Technotes</a>
+      <a href="/videos/">Videos</a>
+      <a href="/#releases">What's new</a>
+      <a href="/compare/">Compare</a>
+      <details><summary>Resources</summary><div class="dd"><a href="/#faq">FAQ</a><a href="/#roadmap">Roadmap</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="https://github.com/bwalia/ring-promoter" target="_blank" rel="noreferrer">GitHub ↗</a><a href="https://www.youtube.com/@balinderwalia" target="_blank" rel="noreferrer">YouTube ↗</a></div></details>
+    </nav>
+    <form class="vsearch" action="/videos/" method="get" role="search"><label class="sr" for="nav-q">Search videos</label><input id="nav-q" name="q" type="search" placeholder="Search videos"></form>
+    <a class="console" href="https://ring-promoter.fictionally.org/">Open the console</a>
+  </div></header>
+
+<main>
+<div class="hero"><div class="wrap">
+  <p class="eyebrow">Technote 10 · Architecture</p>
+  <h1>Small to run, hard to break.</h1>
+  <p class="lead">Ring Promoter is a single Go binary: the API, the promoter and the embedded web console in one process, with Postgres for state. Every moving part sits behind a small interface, so a new backend is an implementation, not a fork.</p>
+  <p class="chips"><span class="chip">single Go binary</span><span class="chip">embedded console</span><span class="chip">Postgres</span><span class="chip">swappable interfaces</span><span class="chip">advisory locks</span></p>
+  <nav class="toc" aria-label="On this page"><a href="#iface">1 · Clean, swappable interfaces</a><a href="#rel">2 · Reliability by design</a><a href="#api">3 · API first</a><a href="#gain">What you gain</a></nav>
+</div></div>
+
+<section class="band" id="iface"><div class="wrap">
+  <p class="eyebrow">1 · Architecture</p>
+  <h2>Clean, swappable interfaces</h2>
+  <div style="margin-top:20px">
+<div class="tablewrap"><table class="facts"><thead><tr><th>Concern</th><th>Production</th><th>Local and tests</th></tr></thead><tbody>
+<tr><td>Deploy</td><td>kubectl, GitHub Actions, Kubernetes Jobs</td><td>A logging no-op</td></tr>
+<tr><td>Execution</td><td>GitHub Actions, Kubernetes Jobs</td><td>Scripted fakes</td></tr>
+<tr><td>Health</td><td>HTTP checks, optionally version-verified</td><td>Always healthy</td></tr>
+<tr><td>Persistence</td><td>Postgres</td><td>In memory</td></tr>
+<tr><td>AI</td><td>Claude, Ollama, any OpenAI-compatible API</td><td>A fake provider</td></tr>
+</tbody></table></div></div>
+</div></section>
+<section class="band alt" id="rel"><div class="wrap">
+  <p class="eyebrow">2 · Architecture</p>
+  <h2>Reliability by design</h2>
+  <div style="margin-top:20px">
+<ol class="steps">
+<li><b>Serialised per app, across replicas.</b> A Postgres advisory lock means an accidental scale-up can't run two promotions on one app.</li>
+<li><b>Detached from the request.</b> A deploy and its rollback run to completion even if the caller disconnects.</li>
+<li><b>State updated as soon as a deploy lands,</b> so it never lags the cluster, even if a later check and rollback both fail.</li>
+<li><b>AI failures degrade safely.</b> An unreachable or overloaded model returns "unknown", which never blocks; structured answers are decoded strictly, not trusted.</li>
+<li><b>Observability outages don't become release outages.</b> An unreadable Grafana is advisory and shown as such.</li>
+</ol></div>
+</div></section>
+<section class="band" id="api"><div class="wrap">
+  <p class="eyebrow">3 · Architecture</p>
+  <h2>API first</h2>
+  <div style="margin-top:20px">
+<p>Everything the console does is a REST call with a bearer token: apps, rings, seed, promote, rollback, restart, history, gates, sign-offs, maintenance windows, security scans and waivers, pipelines, the seven levels, observability and the AI crew. CI, the iPhone app and the console all use the same API.</p></div>
+</div></section>
+<section class="band" id="gain"><div class="wrap narrow">
+  <p class="eyebrow">What you gain</p>
+  <h2>Why it belongs in your toolkit</h2>
+  <ul class="gains"><li>One small service to run and upgrade</li><li>No lock-in to one deploy tool or model vendor</li><li>Safe to run with more than one replica</li><li>Every action scriptable</li></ul>
+</div></section>
+
+<section class="band alt"><div class="wrap next">
+  <div><p class="eyebrow">Keep reading</p><h2 style="font-size:1.4rem">Technote 11: pipelines</h2></div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><a class="btn ghost" href="/technotes/">All technotes</a><a class="btn primary" href="/technotes/pipelines/">Next →</a></div>
+</div></section>
+</main>
+<footer class="site"><div class="wrap">
+  <span>Ring Promoter — a control plane for release promotion · <span class="mono">int → test → acc → prod</span></span>
+  <span><a href="/technotes/">Technotes</a> · <a href="/videos/">Videos</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="https://github.com/bwalia/ring-promoter">GitHub ↗</a></span>
+</div></footer>
+</body></html>

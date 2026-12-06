@@ -122,3 +122,13 @@ a.console { padding: 6px 12px; border-radius: 6px; background: var(--fg); color:
 .task.auto { border-color: color-mix(in srgb, var(--go) 45%, var(--line)); }
 @media (max-width: 640px) { .lanes { grid-template-columns: 1fr; } .lanes .who { border-bottom: 0; } }
 .card h3 { margin-bottom: 8px; }
+
+/* Technote index cards and "what you gain" lists */
+a.card.tn { display: flex; flex-direction: column; text-decoration: none; color: inherit; transition: border-color .2s, transform .2s; }
+a.card.tn:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); transform: translateY(-2px); }
+a.card.tn h3 { margin: 10px 0 8px; font-size: 1.12rem; line-height: 1.3; }
+a.card.tn .more { margin-top: auto; padding-top: 14px; color: var(--accent); font-weight: 600; font-size: 14px; }
+.gains { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 10px; }
+.gains li { position: relative; padding: 12px 14px 12px 40px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.gains li::before { content: "✓"; position: absolute; left: 14px; top: 11px; color: var(--accent); font-weight: 700; }
+code { overflow-wrap: anywhere; font-family: var(--f-mono); font-size: .88em; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }

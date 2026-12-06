@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ring Promoter for DevSecOps — Technotes</title>
+<meta name="description" content="Security evidence for the exact version, judged against policy at every promotion: SARIF from any scanner, a built-in secrets scanner, time-boxed waivers and an audit trail.">
+<link rel="canonical" href="https://www.ringpromoter.com/technotes/for-devsecops/">
+<meta property="og:title" content="Ring Promoter for DevSecOps — Technotes"><meta property="og:description" content="Security evidence for the exact version, judged against policy at every promotion: SARIF from any scanner, a built-in secrets scanner, time-boxed waivers and an audit trail."><meta property="og:type" content="article">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/technotes/technotes.css">
+</head>
+<body>
+  <!-- The site-wide menu. Keep in step with web/src/components/site-nav.ts. -->
+  <header class="top"><div class="wrap">
+    <a class="brand" href="/"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="2 3.2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="var(--fg)" stroke-width="1.5"/><circle cx="12" cy="12" r="1.6" fill="var(--fg)"/></svg>Ring Promoter</a>
+    <nav class="site-nav" aria-label="Main">
+      <details><summary>Product</summary><div class="dd"><a href="/#why">Why rings</a><a href="/#protocol">How a release travels</a><a href="/#gates">The gates that decide</a><a href="/#gate">Production stays human</a><a href="/#live-ops">Run it day to day</a><a href="/#deployers">Fits your stack</a><a href="/#ios">iPhone &amp; iPad app</a></div></details>
+      <a href="/technotes/" aria-current="page">Technotes</a>
+      <a href="/videos/">Videos</a>
+      <a href="/#releases">What's new</a>
+      <a href="/compare/">Compare</a>
+      <details><summary>Resources</summary><div class="dd"><a href="/#faq">FAQ</a><a href="/#roadmap">Roadmap</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="https://github.com/bwalia/ring-promoter" target="_blank" rel="noreferrer">GitHub ↗</a><a href="https://www.youtube.com/@balinderwalia" target="_blank" rel="noreferrer">YouTube ↗</a></div></details>
+    </nav>
+    <form class="vsearch" action="/videos/" method="get" role="search"><label class="sr" for="nav-q">Search videos</label><input id="nav-q" name="q" type="search" placeholder="Search videos"></form>
+    <a class="console" href="https://ring-promoter.fictionally.org/">Open the console</a>
+  </div></header>
+
+<main>
+<div class="hero"><div class="wrap">
+  <p class="eyebrow">Technote 05 · For DevSecOps</p>
+  <h1>Security gates that judge the exact version, every time.</h1>
+  <p class="lead">Scanners are easy to run and easy to ignore. Ring Promoter makes their results part of the release: CI posts the reports for the version it built, a policy says what may pass, and a version that breaks the policy does not enter the rings you guard. No override button; a fix or a dated waiver.</p>
+  <p class="chips"><span class="chip">SARIF 2.1.0</span><span class="chip">SAST · SCA · secrets · container · IaC · DAST · licence</span><span class="chip">waivers that expire</span><span class="chip">built-in secrets scanner</span><span class="chip">audit ledger</span></p>
+  <nav class="toc" aria-label="On this page"><a href="#policy">1 · Policy as configuration</a><a href="#enforce">2 · Enforced in two places, from one evaluation</a><a href="#secrets">3 · A secrets scanner that never stores a secret</a><a href="#levels">4 · A checkpoint at each of the seven levels</a><a href="#gain">What you gain</a></nav>
+</div></div>
+
+<section class="band" id="policy"><div class="wrap">
+  <p class="eyebrow">1 · For DevSecOps</p>
+  <h2>Policy as configuration</h2>
+  <div style="margin-top:20px">
+<p>A <code>security_policy</code> names the rings it guards (default acc and prod), the scans that must exist for the version, how many un-waived findings each severity may have, and how old a scan may be. Each app can tighten it.</p>
+<div class="tablewrap" style="margin-top:16px"><table class="facts"><thead><tr><th>Evidence in</th><th>How it's judged</th></tr></thead><tbody>
+<tr><td>SARIF from Trivy, Grype, Semgrep, CodeQL, Gitleaks, Checkov and others, a findings list, or bare counts</td><td>Severity from <code>security-severity</code> (≥ 9 critical, ≥ 7 high, ≥ 4 medium), else from the level. Every secrets finding is critical.</td></tr>
+<tr><td>Reports for one version, kind and scanner</td><td>Rescanning replaces the old report, so the verdict always reflects the latest scan of that build.</td></tr>
+<tr><td>A required scan is missing or too old</td><td>The promotion is refused, the same as a breach.</td></tr>
+</tbody></table></div></div>
+</div></section>
+<section class="band alt" id="enforce"><div class="wrap">
+  <p class="eyebrow">2 · For DevSecOps</p>
+  <h2>Enforced in two places, from one evaluation</h2>
+  <div style="margin-top:20px">
+<div class="grid g2">
+<div class="card"><h3>The promotion gate</h3><p class="muted">A seed or promotion into a guarded ring is refused while the policy is breached. It can't be overridden: a finding is accepted only by a waiver.</p></div>
+<div class="card"><h3>The pipeline gate</h3><p class="muted">An AppSec Go / No-Go stage in a multi-app pipeline checks the version about to be deployed. A missing scan waits; a breach is an immediate NO-GO.</p></div>
+</div>
+<div class="note" style="margin-top:16px"><b>Waivers are narrow on purpose.</b> One finding, a reason, an author and an expiry (30 days by default, 90 at most), optionally for one ring. Every scan, waiver and verdict is in the audit ledger.</div></div>
+</div></section>
+<section class="band" id="secrets"><div class="wrap">
+  <p class="eyebrow">3 · For DevSecOps</p>
+  <h2>A secrets scanner that never stores a secret</h2>
+  <div style="margin-top:20px">
+<p>Ring Promoter can fill the secrets slot itself, with its own scanner over the repository at the version's commit, or by importing GitHub secret-scanning alerts or GitLab Secret Detection. Provider rules come first (AWS, Anthropic, OpenAI, Stripe, Slack, Google, private keys, JWTs and more), then an entropy check.</p>
+<p>A finding keeps the rule, the file and line, a masked preview and a salted fingerprint, never the secret. The same key deduplicates across files and versions, so a waiver follows that one secret. Nothing is sent to a provider to test whether a key is live. Run it in pre-commit too: <code>ringpromoter -scan-secrets .</code></p></div>
+</div></section>
+<section class="band alt" id="levels"><div class="wrap">
+  <p class="eyebrow">4 · For DevSecOps</p>
+  <h2>A checkpoint at each of the seven levels</h2>
+  <div style="margin-top:20px">
+<p>Secrets at Save, SAST at Test, image, dependency and licence scans at Pack, IaC at Build, DAST at Run, the dashboard gate at Watch and the error budget at Budget. The release waits at the first enforced checkpoint that fails. <a href="/technotes/conveyor-belts/">See the conveyor belts</a>.</p></div>
+</div></section>
+<section class="band" id="gain"><div class="wrap narrow">
+  <p class="eyebrow">What you gain</p>
+  <h2>Why it belongs in your toolkit</h2>
+  <ul class="gains"><li>Shift-left results that can actually stop a release</li><li>One policy across every service, tightened where needed</li><li>Risk acceptance that expires instead of piling up</li><li>Evidence an auditor can read, per version</li></ul>
+</div></section>
+
+<section class="band alt"><div class="wrap next">
+  <div><p class="eyebrow">Keep reading</p><h2 style="font-size:1.4rem">Technote 06: for MLOps engineers</h2></div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><a class="btn ghost" href="/technotes/">All technotes</a><a class="btn primary" href="/technotes/for-mlops-engineers/">Next →</a></div>
+</div></section>
+</main>
+<footer class="site"><div class="wrap">
+  <span>Ring Promoter — a control plane for release promotion · <span class="mono">int → test → acc → prod</span></span>
+  <span><a href="/technotes/">Technotes</a> · <a href="/videos/">Videos</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="https://github.com/bwalia/ring-promoter">GitHub ↗</a></span>
+</div></footer>
+</body></html>
