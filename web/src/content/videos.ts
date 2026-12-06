@@ -26,6 +26,8 @@ export type Video = {
   captions?: boolean;
   chapters?: { t: string; title: string }[];
   note?: string;
+  /** Search keywords: tools, CVEs, concepts a viewer might type. Lower case. */
+  keywords: string[];
 };
 
 export const topics: { id: TopicId; title: string; lead: string }[] = [
@@ -73,6 +75,7 @@ export const videos: Video[] = [
       { t: "5:32", title: "Wrap-up" },
     ],
     note: "Filmed on the ring-promoter.fictionally.org training instance. Hello Java uses its real CI scan results; the other four services use demo scenario data, labelled as such in the app, with real CVE identifiers. Synthetic voice.",
+    keywords: ["ai crew","claude","copilot","autopilot","pilot","radar","seven levels","devops","grafana","learned blockers","code fixer","secrets scanner","gitleaks","github secret scanning","gitlab secret detection","text4shell","cve-2022-42889","aws key","leaked credential","grype","trivy","semgrep","sast","sca","error budget","slo","observability","spring boot","java","qa sign-off"],
   },
   {
     slug: "quick-introduction",
@@ -91,6 +94,7 @@ export const videos: Video[] = [
     uploadDate: "2026-09-01",
     topics: ["getting-started"],
     featuredRank: 2,
+    keywords: ["introduction","overview","rings","health gates","rollback","audit","go binary","kubernetes","vm"],
   },
   {
     slug: "qa-gates-before-production",
@@ -110,6 +114,7 @@ export const videos: Video[] = [
     uploadDate: "2026-09-10",
     topics: ["gates"],
     featuredRank: 3,
+    keywords: ["qa gates","quality gates","human gate","auto-promote","approval","production password","health check","version check","rollback","acc to prod"],
   },
   {
     slug: "full-demo-int-to-prod",
@@ -129,6 +134,7 @@ export const videos: Video[] = [
     uploadDate: "2026-09-10",
     topics: ["getting-started", "gates"],
     featuredRank: 4,
+    keywords: ["demo","walkthrough","int to prod","health check","rollback","history","audit","auto-promote","postgresql","yaml","k3s","kubernetes","vm","ai diagnosis"],
   },
   {
     slug: "workstation-ai-shop-int-to-prod",
@@ -155,6 +161,7 @@ export const videos: Video[] = [
       { t: "3:40", title: "What stakeholders should look for" },
       { t: "4:20", title: "Links & next steps" },
     ],
+    keywords: ["case study","workstation","ai shop","ai sales agent","gpu","storefront","orbit","human gate","rollback","stakeholders"],
   },
   {
     slug: "orbit-and-lanes",
@@ -171,6 +178,7 @@ export const videos: Video[] = [
     duration: "4:43",
     uploadDate: "2026-09-25",
     topics: ["views"],
+    keywords: ["orbit","lanes","rings","v1.0.2","release","views","dashboard","deployer board"],
   },
   {
     slug: "safe-kubernetes-releases-with-ai",
@@ -188,6 +196,7 @@ export const videos: Video[] = [
     duration: "7:22",
     uploadDate: "2026-09-07",
     topics: ["ai", "gates"],
+    keywords: ["kubernetes","ai diagnosis","rollback","production password","audit","go binary","big bang deploy","gitops"],
   },
   {
     slug: "every-release-earns-production",
@@ -205,5 +214,6 @@ export const videos: Video[] = [
     duration: "19:19",
     uploadDate: "2026-09-01",
     topics: ["getting-started"],
+    keywords: ["overview","product tour","rings","health gates","rollback","audit","kubernetes","vm","go binary"],
   },
 ];

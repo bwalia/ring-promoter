@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { AppStoreBadge } from "@/components/app-store-badge";
+import { SiteHeader } from "@/components/site-header";
 import { SponsoredBy } from "@/components/sponsored-by";
 import { APP_NAME, GITHUB_URL, LAST_UPDATED } from "@/lib/legal";
 
@@ -27,7 +28,7 @@ export function LegalPage({
 }) {
   return (
     <div className="min-h-screen bg-[#090909] text-neutral-300 antialiased selection:bg-emerald-500/25 selection:text-white">
-      <LegalNav />
+      <SiteHeader current="legal" />
       <main className="mx-auto max-w-3xl px-4 pt-12 pb-20 sm:px-6">
         <h1 className="font-display text-3xl font-bold tracking-tight text-neutral-50 sm:text-4xl">
           {title}
@@ -161,49 +162,6 @@ export function In({ href, children }: { href: string; children: ReactNode }) {
     >
       {children}
     </Link>
-  );
-}
-
-function RingMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden className={className}>
-      <circle cx="12" cy="12" r="10" stroke="#22c55e" strokeWidth="1.5" strokeDasharray="2 3.2" />
-      <circle cx="12" cy="12" r="5.5" stroke="#e5e5e5" strokeWidth="1.5" />
-      <circle cx="12" cy="12" r="1.6" fill="#e5e5e5" />
-    </svg>
-  );
-}
-
-// `/` rather than `/landing`: deploy-pages.yml publishes out/landing.html as
-// site/index.html, so the overview is served from the site root and /landing
-// is a 404 on the published site.
-function LegalNav() {
-  return (
-    <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#090909]/85 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2.5">
-          <RingMark className="size-6" />
-          <span className="font-display text-[15px] font-semibold tracking-tight text-neutral-50">
-            {APP_NAME}
-          </span>
-        </Link>
-        <div className="flex items-center gap-4 sm:gap-5">
-          {/* Hidden below sm so the App Store badge fits; the footer repeats them. */}
-          <nav aria-label="Legal" className="hidden items-center gap-5 text-[13px] text-neutral-400 sm:flex">
-            <Link href="/privacy/" className="transition-colors hover:text-neutral-100">
-              Privacy
-            </Link>
-            <Link href="/terms/" className="transition-colors hover:text-neutral-100">
-              Terms
-            </Link>
-            <Link href="/support/" className="transition-colors hover:text-neutral-100">
-              Support
-            </Link>
-          </nav>
-          <AppStoreBadge size="sm" compact />
-        </div>
-      </div>
-    </header>
   );
 }
 

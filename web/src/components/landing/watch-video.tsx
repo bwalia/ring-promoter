@@ -27,7 +27,7 @@ export function WatchVideo() {
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
         <Reveal variant="mask" className="mx-auto max-w-2xl text-center">
           <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-emerald-500/90">
-            Watch
+            Videos
           </p>
           <h2 className="mt-3 font-display text-balance text-[length:var(--rp-font-h2)] font-bold tracking-[-0.02em] text-neutral-50">
             See Ring Promoter in action.

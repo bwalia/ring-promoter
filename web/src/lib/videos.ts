@@ -58,3 +58,44 @@ export function upNext(v: Video): Video {
 }
 
 export const SITE_URL = "https://www.ringpromoter.com";
+
+/** Every keyword with how many videos carry it, most used first. */
+export const allTags: { tag: string; count: number }[] = Object.entries(
+  videos.reduce<Record<string, number>>((acc, v) => {
+    for (const k of v.keywords) acc[k] = (acc[k] ?? 0) + 1;
+    return acc;
+  }, {}),
+)
+  .map(([tag, count]) => ({ tag, count }))
+  .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+
+export function tagHref(tag: string): string {
+  return `/videos/?tag=${encodeURIComponent(tag)}#all`;
+}
+
+/**
+ * How well `v` matches a free-text query: 0 when any word is missing, higher
+ * for hits in the title and tags than in the summary. Words match as prefixes
+ * of words ("grafan" finds Grafana; "cve" finds CVE-2022-42889).
+ */
+export function searchScore(v: Video, query: string): number {
+  const words = query.toLowerCase().split(/[\s,]+/).filter(Boolean);
+  if (!words.length) return 1;
+  const fields: [string, number][] = [
+    [v.title, 6],
+    [v.keywords.join(" | "), 5],
+    [v.tagline, 3],
+    [[...v.points, ...(v.chapters ?? []).map((c) => c.title)].join(" "), 2],
+    [`${v.summary} ${v.note ?? ""} ${v.topics.join(" ")}`, 1],
+  ];
+  let score = 0;
+  for (const w of words) {
+    const re = new RegExp(`(^|[^a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i");
+    const best = Math.max(0, ...fields.filter(([text]) => re.test(text.toLowerCase())).map(([, wgt]) => wgt));
+    if (!best) return 0;
+    score += best;
+  }
+  // A query that is exactly one of the video's tags ranks it first.
+  if (v.keywords.includes(query.trim().toLowerCase())) score += 10;
+  return score;
+}

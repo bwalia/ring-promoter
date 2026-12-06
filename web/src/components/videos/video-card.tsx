@@ -40,6 +40,11 @@ export function VideoCard({ video, isNew }: { video: Video; isNew?: boolean }) {
         </div>
         <h3 className="text-[15px] font-semibold leading-snug text-neutral-50 group-hover:text-white">{video.title}</h3>
         <p className="text-sm leading-relaxed text-neutral-400">{video.tagline}</p>
+        <p className="flex flex-wrap gap-x-2 font-mono text-[11px] text-neutral-500">
+          {video.keywords.slice(0, 3).map((k) => (
+            <span key={k}>#{k}</span>
+          ))}
+        </p>
         <span className="mt-auto pt-1 text-[13px] font-medium text-emerald-400">Watch →</span>
       </div>
     </Link>
