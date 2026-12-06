@@ -64,13 +64,31 @@ jobs:
         with:
           node-version: 24
 
+      # node_modules is kept on the runner, keyed by the lockfile's hash, and
+      # cloned back in (APFS clonefile, about a second) when the lockfile has
+      # not changed. Even with --prefer-offline, npm ci ran past 8 min twice
+      # in Dec 2026 while mac-studio was overloaded, holding the site back.
+      # Only a lockfile change pays for a real install now.
       - name: Install dependencies
         working-directory: web
-        timeout-minutes: 8
-        # --prefer-offline: use the runner's own npm cache (~/.npm) without
-        # asking the registry about every package. From mac-studio each
-        # registry lookup took ~3 s (Dec 2026), which ran npm ci past 8 min.
-        run: npm ci --prefer-offline --no-audit --no-fund
+        timeout-minutes: 15
+        run: |
+          key=$(shasum -a 256 package-lock.json | cut -c1-16)
+          store="$HOME/.cache/ring-promoter-pages/node_modules"
+          if [ -d "$store/$key" ]; then
+            echo "node_modules from runner cache ($key)"
+            rm -rf node_modules
+            cp -cR "$store/$key" node_modules
+          else
+            # --prefer-offline: use ~/.npm without asking the registry about
+            # every package (each lookup took ~3 s from mac-studio).
+            npm ci --prefer-offline --no-audit --no-fund
+            mkdir -p "$store"
+            rm -rf "$store/$key.tmp"
+            cp -cR node_modules "$store/$key.tmp" && mv "$store/$key.tmp" "$store/$key"
+            # Keep the three newest.
+            ls -1t "$store" | tail -n +4 | while read -r old; do rm -rf "${store:?}/$old"; done
+          fi
 
       # In order: explicit override, the repo's own CNAME file, the Pages API.
       # Worked out in bash rather than a `${{ a && b || c }}` expression:
