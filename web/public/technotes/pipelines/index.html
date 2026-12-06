@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-app release pipelines in Ring Promoter — Technotes</title>
+<meta name="description" content="Release several services into one ring as a DAG of deploy, QA gate, security gate and approval stages, with a live graph and rerun from failed.">
+<link rel="canonical" href="https://www.ringpromoter.com/technotes/pipelines/">
+<meta property="og:title" content="Multi-app release pipelines in Ring Promoter — Technotes"><meta property="og:description" content="Release several services into one ring as a DAG of deploy, QA gate, security gate and approval stages, with a live graph and rerun from failed."><meta property="og:type" content="article">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/technotes/technotes.css">
+</head>
+<body>
+  <!-- The site-wide menu. Keep in step with web/src/components/site-nav.ts. -->
+  <header class="top"><div class="wrap">
+    <a class="brand" href="/"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="2 3.2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="var(--fg)" stroke-width="1.5"/><circle cx="12" cy="12" r="1.6" fill="var(--fg)"/></svg>Ring Promoter</a>
+    <nav class="site-nav" aria-label="Main">
+      <details><summary>Product</summary><div class="dd"><a href="/#why">Why rings</a><a href="/#protocol">How a release travels</a><a href="/#gates">The gates that decide</a><a href="/#gate">Production stays human</a><a href="/#live-ops">Run it day to day</a><a href="/#deployers">Fits your stack</a><a href="/#ios">iPhone &amp; iPad app</a></div></details>
+      <a href="/technotes/" aria-current="page">Technotes</a>
+      <a href="/videos/">Videos</a>
+      <a href="/#releases">What's new</a>
+      <a href="/compare/">Compare</a>
+      <details><summary>Resources</summary><div class="dd"><a href="/#faq">FAQ</a><a href="/#roadmap">Roadmap</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="https://github.com/bwalia/ring-promoter" target="_blank" rel="noreferrer">GitHub ↗</a><a href="https://www.youtube.com/@balinderwalia" target="_blank" rel="noreferrer">YouTube ↗</a></div></details>
+    </nav>
+    <form class="vsearch" action="/videos/" method="get" role="search"><label class="sr" for="nav-q">Search videos</label><input id="nav-q" name="q" type="search" placeholder="Search videos"></form>
+    <a class="console" href="https://ring-promoter.fictionally.org/">Open the console</a>
+  </div></header>
+
+<main>
+<div class="hero"><div class="wrap">
+  <p class="eyebrow">Technote 11 · Multi-app pipelines</p>
+  <h1>Release several services together, in the right order.</h1>
+  <p class="lead">Real releases span services: the schema first, then the API, then the web app, then the mobile build. A pipeline ships them into one ring as a graph of stages, the way CI workflows chain jobs, but across services.</p>
+  <p class="chips"><span class="chip">DAG of stages</span><span class="chip">QA gate</span><span class="chip">security gate</span><span class="chip">approval</span><span class="chip">rerun from failed</span><span class="chip">live graph</span></p>
+  <nav class="toc" aria-label="On this page"><a href="#stages">1 · Four kinds of stage</a><a href="#run">2 · Running one</a><a href="#gain">What you gain</a></nav>
+</div></div>
+
+<section class="band" id="stages"><div class="wrap">
+  <p class="eyebrow">1 · Multi-app pipelines</p>
+  <h2>Four kinds of stage</h2>
+  <div style="margin-top:20px">
+<div class="grid g2">
+<div class="card"><h3>Deploy</h3><p class="muted">Deploys its apps in parallel. Into int it's a seed; into later rings, a promotion from the ring before. Each app keeps its own job, steps and gate verdicts.</p></div>
+<div class="card"><h3>QA gate</h3><p class="muted">Reads the QA agent's latest verdict for each app: go passes, no-go fails at once, check or unknown waits up to a timeout.</p></div>
+<div class="card"><h3>Security gate</h3><p class="muted">Checks the version about to be deployed against the security policy. A missing scan waits; a breach is an immediate NO-GO.</p></div>
+<div class="card"><h3>Approval</h3><p class="muted">Holds until someone approves or rejects it, 24 hours by default.</p></div>
+</div></div>
+</div></section>
+<section class="band alt" id="run"><div class="wrap">
+  <p class="eyebrow">2 · Multi-app pipelines</p>
+  <h2>Running one</h2>
+  <div style="margin-top:20px">
+<ol class="steps">
+<li>A stage starts once everything it needs has succeeded; if a need fails, its dependents are skipped.</li>
+<li>The console draws the run as a live graph: solid edges carry a version forward, dashed edges carry a decision.</li>
+<li>Cancel stops scheduling; deploys already running finish.</li>
+<li><b>Rerun from failed</b> reuses the stages that succeeded and runs the rest again.</li>
+<li>Starts, approvals, rejections and cancels are written to the audit ledger.</li>
+</ol></div>
+</div></section>
+<section class="band" id="gain"><div class="wrap narrow">
+  <p class="eyebrow">What you gain</p>
+  <h2>Why it belongs in your toolkit</h2>
+  <ul class="gains"><li>Coordinated releases without a release-night checklist</li><li>Order enforced: schema before the code that needs it</li><li>Quality and security gates inside the release itself</li><li>A failed release resumed, not restarted</li></ul>
+</div></section>
+
+<section class="band alt"><div class="wrap next">
+  <div><p class="eyebrow">Keep reading</p><h2 style="font-size:1.4rem">Technote 12: the Grafana gate</h2></div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><a class="btn ghost" href="/technotes/">All technotes</a><a class="btn primary" href="/technotes/grafana-gates/">Next →</a></div>
+</div></section>
+</main>
+<footer class="site"><div class="wrap">
+  <span>Ring Promoter — a control plane for release promotion · <span class="mono">int → test → acc → prod</span></span>
+  <span><a href="/technotes/">Technotes</a> · <a href="/videos/">Videos</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="https://github.com/bwalia/ring-promoter">GitHub ↗</a></span>
+</div></footer>
+</body></html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ring Promoter for MLOps engineers — Technotes</title>
+<meta name="description" content="Model-serving services promoted ring by ring, gated on the evaluation metrics you already publish, with rollback and a record of every move.">
+<link rel="canonical" href="https://www.ringpromoter.com/technotes/for-mlops-engineers/">
+<meta property="og:title" content="Ring Promoter for MLOps engineers — Technotes"><meta property="og:description" content="Model-serving services promoted ring by ring, gated on the evaluation metrics you already publish, with rollback and a record of every move."><meta property="og:type" content="article">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/technotes/technotes.css">
+</head>
+<body>
+  <!-- The site-wide menu. Keep in step with web/src/components/site-nav.ts. -->
+  <header class="top"><div class="wrap">
+    <a class="brand" href="/"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="2 3.2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="var(--fg)" stroke-width="1.5"/><circle cx="12" cy="12" r="1.6" fill="var(--fg)"/></svg>Ring Promoter</a>
+    <nav class="site-nav" aria-label="Main">
+      <details><summary>Product</summary><div class="dd"><a href="/#why">Why rings</a><a href="/#protocol">How a release travels</a><a href="/#gates">The gates that decide</a><a href="/#gate">Production stays human</a><a href="/#live-ops">Run it day to day</a><a href="/#deployers">Fits your stack</a><a href="/#ios">iPhone &amp; iPad app</a></div></details>
+      <a href="/technotes/" aria-current="page">Technotes</a>
+      <a href="/videos/">Videos</a>
+      <a href="/#releases">What's new</a>
+      <a href="/compare/">Compare</a>
+      <details><summary>Resources</summary><div class="dd"><a href="/#faq">FAQ</a><a href="/#roadmap">Roadmap</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="https://github.com/bwalia/ring-promoter" target="_blank" rel="noreferrer">GitHub ↗</a><a href="https://www.youtube.com/@balinderwalia" target="_blank" rel="noreferrer">YouTube ↗</a></div></details>
+    </nav>
+    <form class="vsearch" action="/videos/" method="get" role="search"><label class="sr" for="nav-q">Search videos</label><input id="nav-q" name="q" type="search" placeholder="Search videos"></form>
+    <a class="console" href="https://ring-promoter.fictionally.org/">Open the console</a>
+  </div></header>
+
+<main>
+<div class="hero"><div class="wrap">
+  <p class="eyebrow">Technote 06 · For MLOps engineers</p>
+  <h1>Ship model services like any other release, with evidence.</h1>
+  <p class="lead">A model in production is a service: an image, an endpoint and a version. Ring Promoter doesn&#x27;t train or register models. It moves the services that serve them from int to prod, the same safe way as everything else, and its Grafana gate can read the evaluation numbers your pipeline already publishes.</p>
+  <p class="chips"><span class="chip">model-serving services</span><span class="chip">evaluation metrics as gates</span><span class="chip">version-verified endpoints</span><span class="chip">k8s Job runner</span><span class="chip">rollback</span></p>
+  <nav class="toc" aria-label="On this page"><a href="#how">1 · How it fits an ML platform</a><a href="#stale">2 · Slow signals stay honest</a><a href="#ai">3 · AI review for the same hop</a><a href="#gain">What you gain</a></nav>
+</div></div>
+
+<section class="band" id="how"><div class="wrap">
+  <p class="eyebrow">1 · For MLOps engineers</p>
+  <h2>How it fits an ML platform</h2>
+  <div style="margin-top:20px">
+<div class="tablewrap"><table class="facts"><thead><tr><th>MLOps need</th><th>How Ring Promoter covers it</th><th>What you bring</th></tr></thead><tbody>
+<tr><td><b>Promote a new model service</b> through staging to production</td><td>Ring-by-ring promotion of the serving image, with a health check and automatic rollback at every ring.</td><td>The serving image and its health endpoint.</td></tr>
+<tr><td><b>Gate on model quality</b></td><td>The Grafana gate runs a dashboard query and turns the number into GO, CHECK or NO-GO against thresholds you set, per check.</td><td>Your evaluation metrics (accuracy, drift, latency…) on a Grafana dashboard.</td></tr>
+<tr><td><b>Know which model is live</b></td><td>Version-verified health checks: the endpoint must report the exact version just deployed.</td><td>The version string on the health response.</td></tr>
+<tr><td><b>Run a custom rollout</b> (warm-up, shadow traffic, a migration)</td><td>The k8sjob deployer runs your runner image for each seed, promotion and rollback, streaming its logs; its exit code decides.</td><td>A container with your rollout script.</td></tr>
+<tr><td><b>Keep a human in front of production</b></td><td>QA sign-off for the exact version, the production password, and optional change-request codes.</td><td>—</td></tr>
+</tbody></table></div></div>
+</div></section>
+<section class="band alt" id="stale"><div class="wrap">
+  <p class="eyebrow">2 · For MLOps engineers</p>
+  <h2>Slow signals stay honest</h2>
+  <div style="margin-top:20px">
+<p>Evaluation suites are slow, so they belong in a dashboard rather than inside a promotion. The Grafana gate is built for that: with <code>max_age</code>, a result older than you allow reads <b>NO DATA</b> instead of showing its last GO forever, and an unreachable Grafana never blocks a release, though it is shown so nobody mistakes it for a pass.</p></div>
+</div></section>
+<section class="band" id="ai"><div class="wrap">
+  <p class="eyebrow">3 · For MLOps engineers</p>
+  <h2>AI review for the same hop</h2>
+  <div style="margin-top:20px">
+<p>The AI crew reviews the evidence for each hop and explains reds in plain language. Briefs can be redacted per provider, and a self-hosted model through Ollama or any OpenAI-compatible endpoint keeps them on your network.</p></div>
+</div></section>
+<section class="band" id="gain"><div class="wrap narrow">
+  <p class="eyebrow">What you gain</p>
+  <h2>Why it belongs in your toolkit</h2>
+  <ul class="gains"><li>Model services released with the same discipline as the rest of the platform</li><li>Quality thresholds that stop a bad model before production</li><li>Rollback when a new model&#x27;s service stays unhealthy</li><li>One audit trail for models and the apps that call them</li></ul>
+</div></section>
+
+<section class="band alt"><div class="wrap next">
+  <div><p class="eyebrow">Keep reading</p><h2 style="font-size:1.4rem">Technote 07: for release managers and QA</h2></div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><a class="btn ghost" href="/technotes/">All technotes</a><a class="btn primary" href="/technotes/for-release-managers-and-qa/">Next →</a></div>
+</div></section>
+</main>
+<footer class="site"><div class="wrap">
+  <span>Ring Promoter — a control plane for release promotion · <span class="mono">int → test → acc → prod</span></span>
+  <span><a href="/technotes/">Technotes</a> · <a href="/videos/">Videos</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="https://github.com/bwalia/ring-promoter">GitHub ↗</a></span>
+</div></footer>
+</body></html>

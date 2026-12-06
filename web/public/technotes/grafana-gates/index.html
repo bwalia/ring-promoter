@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Grafana go / no-go gate in Ring Promoter — Technotes</title>
+<meta name="description" content="How a Grafana dashboard becomes a promotion gate: one query per check, GO / CHECK / NO-GO thresholds, NO DATA for stale results, and an override that needs a reason.">
+<link rel="canonical" href="https://www.ringpromoter.com/technotes/grafana-gates/">
+<meta property="og:title" content="The Grafana go / no-go gate in Ring Promoter — Technotes"><meta property="og:description" content="How a Grafana dashboard becomes a promotion gate: one query per check, GO / CHECK / NO-GO thresholds, NO DATA for stale results, and an override that needs a reason."><meta property="og:type" content="article">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/technotes/technotes.css">
+</head>
+<body>
+  <!-- The site-wide menu. Keep in step with web/src/components/site-nav.ts. -->
+  <header class="top"><div class="wrap">
+    <a class="brand" href="/"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="2 3.2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="var(--fg)" stroke-width="1.5"/><circle cx="12" cy="12" r="1.6" fill="var(--fg)"/></svg>Ring Promoter</a>
+    <nav class="site-nav" aria-label="Main">
+      <details><summary>Product</summary><div class="dd"><a href="/#why">Why rings</a><a href="/#protocol">How a release travels</a><a href="/#gates">The gates that decide</a><a href="/#gate">Production stays human</a><a href="/#live-ops">Run it day to day</a><a href="/#deployers">Fits your stack</a><a href="/#ios">iPhone &amp; iPad app</a></div></details>
+      <a href="/technotes/" aria-current="page">Technotes</a>
+      <a href="/videos/">Videos</a>
+      <a href="/#releases">What's new</a>
+      <a href="/compare/">Compare</a>
+      <details><summary>Resources</summary><div class="dd"><a href="/#faq">FAQ</a><a href="/#roadmap">Roadmap</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="https://github.com/bwalia/ring-promoter" target="_blank" rel="noreferrer">GitHub ↗</a><a href="https://www.youtube.com/@balinderwalia" target="_blank" rel="noreferrer">YouTube ↗</a></div></details>
+    </nav>
+    <form class="vsearch" action="/videos/" method="get" role="search"><label class="sr" for="nav-q">Search videos</label><input id="nav-q" name="q" type="search" placeholder="Search videos"></form>
+    <a class="console" href="https://ring-promoter.fictionally.org/">Open the console</a>
+  </div></header>
+
+<main>
+<div class="hero"><div class="wrap">
+  <p class="eyebrow">Technote 12 · The Grafana gate</p>
+  <h1>Your dashboard, as a promotion gate.</h1>
+  <p class="lead">Teams already put test results and scan verdicts on Grafana. The Grafana gate makes the dashboard part of the release: each check runs one of the dashboard&#x27;s own queries, so the gate and the dashboard can never disagree.</p>
+  <p class="chips"><span class="chip">the panel&#x27;s own queries</span><span class="chip">GO · CHECK · NO-GO</span><span class="chip">NO DATA when stale</span><span class="chip">override with a reason</span><span class="chip">read-only token</span></p>
+  <nav class="toc" aria-label="On this page"><a href="#verdicts">1 · From a number to a verdict</a><a href="#slow">2 · Made for slow signals</a><a href="#override">3 · The one gate a person may overrule</a><a href="#gain">What you gain</a></nav>
+</div></div>
+
+<section class="band" id="verdicts"><div class="wrap">
+  <p class="eyebrow">1 · The Grafana gate</p>
+  <h2>From a number to a verdict</h2>
+  <div style="margin-top:20px">
+<div class="tablewrap"><table class="facts"><thead><tr><th>The query returns</th><th>Verdict</th><th>Effect on the hop</th></tr></thead><tbody>
+<tr><td>At or above <code>go_min</code></td><td class="go"><b>GO</b></td><td>Passes</td></tr>
+<tr><td>Between the two thresholds</td><td class="warn"><b>CHECK</b></td><td>Passes; someone should look</td></tr>
+<tr><td>At or below <code>no_go_max</code></td><td class="nogo"><b>NO-GO</b></td><td>Blocks, and names the check</td></tr>
+<tr><td>Nothing, a stale result, or Grafana unreachable</td><td><b>NO DATA</b></td><td>Never blocks, but shown so it's never read as GO</td></tr>
+</tbody></table></div>
+<p class="muted" style="margin-top:12px">Checks roll up worst first: one red check blocks. Verdicts are cached for 60 seconds so the console doesn't hammer Grafana.</p></div>
+</div></section>
+<section class="band alt" id="slow"><div class="wrap">
+  <p class="eyebrow">2 · The Grafana gate</p>
+  <h2>Made for slow signals</h2>
+  <div style="margin-top:20px">
+<p>Nightly end-to-end suites, coverage trends and scan verdicts are too slow to run inside a promotion. The gate reads them instead, and <code>max_age</code> keeps them honest: a suite that silently stopped running reads NO DATA rather than its last GO forever.</p></div>
+</div></section>
+<section class="band" id="override"><div class="wrap">
+  <p class="eyebrow">3 · The Grafana gate</p>
+  <h2>The one gate a person may overrule</h2>
+  <div style="margin-top:20px">
+<p>A dashboard is a metric-based opinion, and a release engineer looking at the same dashboard may disagree. The override applies to this gate only, needs a reason, and is logged with who gave it. In the console, Promote is disabled on a NO-GO and the override sits in the ring's details, one deliberate click away. Auto-promote stops at a NO-GO, because an override needs a human reason.</p>
+<p><a class="btn primary" href="/videos/grafana-go-no-go-gates/">Watch the Grafana gate in action →</a></p></div>
+</div></section>
+<section class="band" id="gain"><div class="wrap narrow">
+  <p class="eyebrow">What you gain</p>
+  <h2>Why it belongs in your toolkit</h2>
+  <ul class="gains"><li>Dashboards that stop bad releases, not just display them</li><li>No second copy of the release rules to drift</li><li>Stale evidence never mistaken for a pass</li><li>Exceptions that are rare, reasoned and recorded</li></ul>
+</div></section>
+
+<section class="band alt"><div class="wrap next">
+  <div><p class="eyebrow">Keep reading</p><h2 style="font-size:1.4rem">Back to Technote 01: the conveyor belts</h2></div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><a class="btn ghost" href="/technotes/">All technotes</a><a class="btn primary" href="/technotes/conveyor-belts/">Next →</a></div>
+</div></section>
+</main>
+<footer class="site"><div class="wrap">
+  <span>Ring Promoter — a control plane for release promotion · <span class="mono">int → test → acc → prod</span></span>
+  <span><a href="/technotes/">Technotes</a> · <a href="/videos/">Videos</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="https://github.com/bwalia/ring-promoter">GitHub ↗</a></span>
+</div></footer>
+</body></html>

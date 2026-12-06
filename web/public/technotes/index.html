@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Technotes — Ring Promoter</title>
-<meta name="description" content="Ring Promoter technotes: how it works, in depth. The conveyor belts every release rides, and CI/CD assisted by AI agents.">
+<meta name="description" content="Ring Promoter technotes: how it works, what it does for DevOps engineers, SREs, DevSecOps, MLOps engineers and release managers, and the business case.">
 <link rel="canonical" href="https://www.ringpromoter.com/technotes/">
-<meta property="og:title" content="Technotes — Ring Promoter"><meta property="og:description" content="Ring Promoter technotes: how it works, in depth. The conveyor belts every release rides, and CI/CD assisted by AI agents."><meta property="og:type" content="article">
+<meta property="og:title" content="Technotes — Ring Promoter"><meta property="og:description" content="Ring Promoter technotes: how it works, what it does for DevOps engineers, SREs, DevSecOps, MLOps engineers and release managers, and the business case."><meta property="og:type" content="article">
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
@@ -31,27 +31,70 @@
 <main>
 <div class="hero"><div class="wrap">
   <p class="eyebrow">Technotes</p>
-  <h1>How Ring Promoter works, in depth.</h1>
-  <p class="lead">Short, exact notes for the people who will run it: platform engineers, SREs and release managers. Each one explains a part of the product the way it actually behaves.</p>
+  <h1>How Ring Promoter works, and what it does for your team.</h1>
+  <p class="lead">Short, exact notes for the people who will run it. Start with how a release travels, find the note for your role, or go deep on one part. Everything here describes the product as it actually behaves.</p>
+  <nav class="toc" aria-label="Sections"><a href="#start">Start here</a><a href="#roles">By role</a><a href="#deep">Deep dives</a><a href="/videos/">Prefer to watch? Videos</a></nav>
 </div></div>
-<section class="band"><div class="wrap">
-  <div class="grid g2">
-    <a class="card" href="/technotes/conveyor-belts/" style="text-decoration:none;color:inherit;display:block">
+
+<section class="band" id="start"><div class="wrap">
+  <p class="eyebrow">Start here: how it works</p>
+  <div class="grid g3" style="margin-top:16px"><a class="card tn" href="/technotes/conveyor-belts/">
       <p class="eyebrow">Technote 01 · How it works</p>
-      <h2 style="font-size:1.45rem;margin:10px 0 10px">Every release rides a conveyor belt</h2>
-      <p class="muted">The ring belt from int to prod, the seven levels of DevOps with a security checkpoint at each, what is inside one gate, and the deploy–verify–rollback loop. Animated, with scenarios you can play.</p>
-      <p class="chips"><span class="chip">rings</span><span class="chip">gates</span><span class="chip">seven levels</span><span class="chip">rollback</span><span class="chip">departure boards</span></p>
-      <p style="margin:14px 0 0;color:var(--accent);font-weight:600">Read technote 01 →</p>
-    </a>
-    <a class="card" href="/technotes/ai-assisted-cicd/" style="text-decoration:none;color:inherit;display:block">
+      <h3>Every release rides a conveyor belt</h3>
+      <p class="muted">The ring belt from int to prod, the seven levels of DevOps with a checkpoint at each, the gate stack, and deploy, verify, roll back. Animated, with scenarios you can play.</p>
+      <span class="more">Read technote 01 →</span></a><a class="card tn" href="/technotes/ai-assisted-cicd/">
       <p class="eyebrow">Technote 02 · AI-assisted CI/CD</p>
-      <h2 style="font-size:1.45rem;margin:10px 0 10px">Let the agents do the chores. Keep the decisions.</h2>
-      <p class="muted">Who does what between CI, deterministic gates, the AI crew and people; the QA chores that now run by themselves; flight modes; and the guard rails that keep the AI from weakening a gate.</p>
-      <p class="chips"><span class="chip">AI crew</span><span class="chip">flight modes</span><span class="chip">QA automation</span><span class="chip">test kit</span><span class="chip">guard rails</span></p>
-      <p style="margin:14px 0 0;color:var(--accent);font-weight:600">Read technote 02 →</p>
-    </a>
-  </div>
-  <p class="muted" style="margin-top:28px">Prefer to watch? <a href="/videos/">The video library</a> shows the same features in real sessions.</p>
+      <h3>Let the agents do the chores. Keep the decisions.</h3>
+      <p class="muted">Who does what between CI, deterministic gates, the AI crew and people; the QA chores that run by themselves; flight modes; and the guard rails.</p>
+      <span class="more">Read technote 02 →</span></a><a class="card tn" href="/technotes/business-case/">
+      <p class="eyebrow">Technote 09 · The business case</p>
+      <h3>Spend engineering time on the product, not on releasing it.</h3>
+      <p class="muted">Where release time goes, which of it Ring Promoter and its AI crew take over, and how to measure the gain on your own delivery numbers.</p>
+      <span class="more">Read technote 09 →</span></a></div>
+</div></section>
+<section class="band" id="roles"><div class="wrap">
+  <p class="eyebrow">By role</p>
+  <div class="grid g3" style="margin-top:16px"><a class="card tn" href="/technotes/for-devops-engineers/">
+      <p class="eyebrow">Technote 03 · For DevOps engineers</p>
+      <h3>One control plane for every app, on Kubernetes or VMs.</h3>
+      <p class="muted">One control plane for Kubernetes and VM apps: onboard in YAML, promote one ring at a time, roll back on its own, and drive it all from CI.</p>
+      <span class="more">Read technote 03 →</span></a><a class="card tn" href="/technotes/for-sres/">
+      <p class="eyebrow">Technote 04 · For SREs</p>
+      <h3>Reliability rules that run on every release.</h3>
+      <p class="muted">Health-gated rings, version-verified checks, automatic rollback, a built-in prober, enforced error budgets and DORA metrics.</p>
+      <span class="more">Read technote 04 →</span></a><a class="card tn" href="/technotes/for-devsecops/">
+      <p class="eyebrow">Technote 05 · For DevSecOps</p>
+      <h3>Security gates that judge the exact version, every time.</h3>
+      <p class="muted">Security evidence for the exact version, judged against policy at every promotion: SARIF from any scanner, a built-in secrets scanner, time-boxed waivers and an audit trail.</p>
+      <span class="more">Read technote 05 →</span></a><a class="card tn" href="/technotes/for-mlops-engineers/">
+      <p class="eyebrow">Technote 06 · For MLOps engineers</p>
+      <h3>Ship model services like any other release, with evidence.</h3>
+      <p class="muted">Model-serving services promoted ring by ring, gated on the evaluation metrics you already publish, with rollback and a record of every move.</p>
+      <span class="more">Read technote 06 →</span></a><a class="card tn" href="/technotes/for-release-managers-and-qa/">
+      <p class="eyebrow">Technote 07 · For release managers and QA</p>
+      <h3>Every release decision in one place, for the exact version.</h3>
+      <p class="muted">Sign-offs for the exact version, change-request codes checked against Jira, maintenance windows, a QA agent feed and approval stages.</p>
+      <span class="more">Read technote 07 →</span></a></div>
+</div></section>
+<section class="band" id="deep"><div class="wrap">
+  <p class="eyebrow">Deep dives</p>
+  <div class="grid g3" style="margin-top:16px"><a class="card tn" href="/technotes/grafana-gates/">
+      <p class="eyebrow">Technote 12 · The Grafana gate</p>
+      <h3>Your dashboard, as a promotion gate.</h3>
+      <p class="muted">How a Grafana dashboard becomes a promotion gate: one query per check, GO / CHECK / NO-GO thresholds, NO DATA for stale results, and an override that needs a reason.</p>
+      <span class="more">Read technote 12 →</span></a><a class="card tn" href="/technotes/pipelines/">
+      <p class="eyebrow">Technote 11 · Multi-app pipelines</p>
+      <h3>Release several services together, in the right order.</h3>
+      <p class="muted">Release several services into one ring as a DAG of deploy, QA gate, security gate and approval stages, with a live graph and rerun from failed.</p>
+      <span class="more">Read technote 11 →</span></a><a class="card tn" href="/technotes/governance-and-audit/">
+      <p class="eyebrow">Technote 08 · Governance and audit</p>
+      <h3>Who changed what, where, when, and why it was allowed.</h3>
+      <p class="muted">An audit ledger of operations, gate verdicts, overrides, configuration changes, AI decisions, pipeline runs and security events; a production password; attributed overrides.</p>
+      <span class="more">Read technote 08 →</span></a><a class="card tn" href="/technotes/architecture-and-reliability/">
+      <p class="eyebrow">Technote 10 · Architecture</p>
+      <h3>Small to run, hard to break.</h3>
+      <p class="muted">A single Go binary with an embedded console, swappable interfaces for deploy, execution, health, storage and AI, Postgres advisory locks and failures that degrade safely.</p>
+      <span class="more">Read technote 10 →</span></a></div>
 </div></section>
 </main>
 <footer class="site"><div class="wrap">

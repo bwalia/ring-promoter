@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The business case for Ring Promoter — Technotes</title>
+<meta name="description" content="Where release time goes, which of it Ring Promoter and its AI crew take over, and how to measure the gain on your own delivery numbers.">
+<link rel="canonical" href="https://www.ringpromoter.com/technotes/business-case/">
+<meta property="og:title" content="The business case for Ring Promoter — Technotes"><meta property="og:description" content="Where release time goes, which of it Ring Promoter and its AI crew take over, and how to measure the gain on your own delivery numbers."><meta property="og:type" content="article">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/technotes/technotes.css">
+</head>
+<body>
+  <!-- The site-wide menu. Keep in step with web/src/components/site-nav.ts. -->
+  <header class="top"><div class="wrap">
+    <a class="brand" href="/"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="2 3.2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="var(--fg)" stroke-width="1.5"/><circle cx="12" cy="12" r="1.6" fill="var(--fg)"/></svg>Ring Promoter</a>
+    <nav class="site-nav" aria-label="Main">
+      <details><summary>Product</summary><div class="dd"><a href="/#why">Why rings</a><a href="/#protocol">How a release travels</a><a href="/#gates">The gates that decide</a><a href="/#gate">Production stays human</a><a href="/#live-ops">Run it day to day</a><a href="/#deployers">Fits your stack</a><a href="/#ios">iPhone &amp; iPad app</a></div></details>
+      <a href="/technotes/" aria-current="page">Technotes</a>
+      <a href="/videos/">Videos</a>
+      <a href="/#releases">What's new</a>
+      <a href="/compare/">Compare</a>
+      <details><summary>Resources</summary><div class="dd"><a href="/#faq">FAQ</a><a href="/#roadmap">Roadmap</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="https://github.com/bwalia/ring-promoter" target="_blank" rel="noreferrer">GitHub ↗</a><a href="https://www.youtube.com/@balinderwalia" target="_blank" rel="noreferrer">YouTube ↗</a></div></details>
+    </nav>
+    <form class="vsearch" action="/videos/" method="get" role="search"><label class="sr" for="nav-q">Search videos</label><input id="nav-q" name="q" type="search" placeholder="Search videos"></form>
+    <a class="console" href="https://ring-promoter.fictionally.org/">Open the console</a>
+  </div></header>
+
+<main>
+<div class="hero"><div class="wrap">
+  <p class="eyebrow">Technote 09 · The business case</p>
+  <h1>Spend engineering time on the product, not on releasing it.</h1>
+  <p class="lead">Every team pays a release tax: checking builds, reading scans, chasing sign-offs, debugging deploys and rolling back by hand. Ring Promoter automates the checks, uses AI agents to explain and fix what fails, and keeps people for the decisions. The gain is yours to measure, with delivery metrics it already tracks.</p>
+  <p class="chips"><span class="chip">less toil per release</span><span class="chip">fewer failed changes reach users</span><span class="chip">faster recovery</span><span class="chip">AI that explains and fixes</span><span class="chip">measured with DORA</span></p>
+  <nav class="toc" aria-label="On this page"><a href="#tax">1 · Where the release tax goes, and who pays it now</a><a href="#ai">2 · What the AI integration adds</a><a href="#measure">3 · Measure it on your own numbers</a><a href="#cost">4 · What it costs to run</a><a href="#gain">What you gain</a></nav>
+</div></div>
+
+<section class="band" id="tax"><div class="wrap">
+  <p class="eyebrow">1 · The business case</p>
+  <h2>Where the release tax goes, and who pays it now</h2>
+  <div style="margin-top:20px">
+<div class="tablewrap"><table class="facts"><thead><tr><th>Release work</th><th>Usually</th><th>With Ring Promoter</th></tr></thead><tbody>
+<tr><td>Is the build good enough to move?</td><td>An engineer reads CI and dashboards</td><td>Gates read the evidence on every hop, automatically</td></tr>
+<tr><td>Is it secure enough?</td><td>Someone reads scan reports</td><td>The policy judges the exact version; waivers expire</td></tr>
+<tr><td>Did the deploy work?</td><td>Someone checks each environment</td><td>Verified health checks, rollback on its own</td></tr>
+<tr><td>Why did it fail?</td><td>Hours in logs</td><td>AI diagnosis in plain language, and a proposed permanent fix</td></tr>
+<tr><td>Who approved it?</td><td>Messages and spreadsheets</td><td>Sign-offs and the audit ledger, per version</td></tr>
+<tr><td>Where do I test it?</td><td>Ask in chat</td><td>A test kit and an AI test plan per ring</td></tr>
+</tbody></table></div></div>
+</div></section>
+<section class="band alt" id="ai"><div class="wrap">
+  <p class="eyebrow">2 · The business case</p>
+  <h2>What the AI integration adds</h2>
+  <div style="margin-top:20px">
+<div class="grid g3">
+<div class="card"><h3>Review at machine speed</h3><p class="muted">A crew of four agents reviews every hop in CoPilot or AutoPilot, and explains its verdict.</p></div>
+<div class="card"><h3>Fewer repeat failures</h3><p class="muted">Recurring blockers are learned from history; the fixer proposes a root cause, a patch and a new checkpoint.</p></div>
+<div class="card"><h3>Your model, your data rules</h3><p class="muted">Claude, a self-hosted model, or any OpenAI-compatible API, with redacted briefs where you choose.</p></div>
+</div>
+<p class="muted" style="margin-top:14px">The AI never replaces the deterministic gates: an AI go cannot clear a red security gate, and production stays a human decision. <a href="/technotes/ai-assisted-cicd/">Technote 02</a>.</p></div>
+</div></section>
+<section class="band" id="measure"><div class="wrap">
+  <p class="eyebrow">3 · The business case</p>
+  <h2>Measure it on your own numbers</h2>
+  <div style="margin-top:20px">
+<p>Ring Promoter tracks the four DORA measures for every app from its own history: deploys per week, lead time, change failure rate and time to restore. Record them for a month before you switch a team over and a month after, and the business case writes itself, or doesn't. Either way, it's your data rather than our claim.</p></div>
+</div></section>
+<section class="band alt" id="cost"><div class="wrap">
+  <p class="eyebrow">4 · The business case</p>
+  <h2>What it costs to run</h2>
+  <div style="margin-top:20px">
+<p>A single Go binary with an embedded console, and Postgres. It promotes through tools you already have: kubectl, Kubernetes Jobs and your existing GitHub Actions workflows. Nothing has to be rewritten to adopt it.</p></div>
+</div></section>
+<section class="band" id="gain"><div class="wrap narrow">
+  <p class="eyebrow">What you gain</p>
+  <h2>Why it belongs in your toolkit</h2>
+  <ul class="gains"><li>Engineers released from release chores</li><li>Fewer bad changes reach customers</li><li>Quicker recovery when one does</li><li>A delivery baseline you can report on</li></ul>
+</div></section>
+
+<section class="band alt"><div class="wrap next">
+  <div><p class="eyebrow">Keep reading</p><h2 style="font-size:1.4rem">Technote 10: architecture</h2></div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><a class="btn ghost" href="/technotes/">All technotes</a><a class="btn primary" href="/technotes/architecture-and-reliability/">Next →</a></div>
+</div></section>
+</main>
+<footer class="site"><div class="wrap">
+  <span>Ring Promoter — a control plane for release promotion · <span class="mono">int → test → acc → prod</span></span>
+  <span><a href="/technotes/">Technotes</a> · <a href="/videos/">Videos</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="https://github.com/bwalia/ring-promoter">GitHub ↗</a></span>
+</div></footer>
+</body></html>

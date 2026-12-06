@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ring Promoter for SREs — Technotes</title>
+<meta name="description" content="Health-gated rings, version-verified checks, automatic rollback, a built-in prober, enforced error budgets and DORA metrics.">
+<link rel="canonical" href="https://www.ringpromoter.com/technotes/for-sres/">
+<meta property="og:title" content="Ring Promoter for SREs — Technotes"><meta property="og:description" content="Health-gated rings, version-verified checks, automatic rollback, a built-in prober, enforced error budgets and DORA metrics."><meta property="og:type" content="article">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/technotes/technotes.css">
+</head>
+<body>
+  <!-- The site-wide menu. Keep in step with web/src/components/site-nav.ts. -->
+  <header class="top"><div class="wrap">
+    <a class="brand" href="/"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="2 3.2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="var(--fg)" stroke-width="1.5"/><circle cx="12" cy="12" r="1.6" fill="var(--fg)"/></svg>Ring Promoter</a>
+    <nav class="site-nav" aria-label="Main">
+      <details><summary>Product</summary><div class="dd"><a href="/#why">Why rings</a><a href="/#protocol">How a release travels</a><a href="/#gates">The gates that decide</a><a href="/#gate">Production stays human</a><a href="/#live-ops">Run it day to day</a><a href="/#deployers">Fits your stack</a><a href="/#ios">iPhone &amp; iPad app</a></div></details>
+      <a href="/technotes/" aria-current="page">Technotes</a>
+      <a href="/videos/">Videos</a>
+      <a href="/#releases">What's new</a>
+      <a href="/compare/">Compare</a>
+      <details><summary>Resources</summary><div class="dd"><a href="/#faq">FAQ</a><a href="/#roadmap">Roadmap</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="https://github.com/bwalia/ring-promoter" target="_blank" rel="noreferrer">GitHub ↗</a><a href="https://www.youtube.com/@balinderwalia" target="_blank" rel="noreferrer">YouTube ↗</a></div></details>
+    </nav>
+    <form class="vsearch" action="/videos/" method="get" role="search"><label class="sr" for="nav-q">Search videos</label><input id="nav-q" name="q" type="search" placeholder="Search videos"></form>
+    <a class="console" href="https://ring-promoter.fictionally.org/">Open the console</a>
+  </div></header>
+
+<main>
+<div class="hero"><div class="wrap">
+  <p class="eyebrow">Technote 04 · For SREs</p>
+  <h1>Reliability rules that run on every release.</h1>
+  <p class="lead">Most incidents start with a change. Ring Promoter puts the checks an SRE would ask for in front of every change, and keeps the evidence: probes every 30 seconds, error budgets that can stop a release, rollback that never waits for a human, and delivery metrics that come from real history.</p>
+  <p class="chips"><span class="chip">probes every 30 s</span><span class="chip">error budgets</span><span class="chip">auto-rollback</span><span class="chip">version-verified health</span><span class="chip">DORA metrics</span><span class="chip">Prometheus metrics</span></p>
+  <nav class="toc" aria-label="On this page"><a href="#signals">1 · The signals it keeps</a><a href="#safety">2 · Built so a release can&#x27;t make an incident worse</a><a href="#oncall">3 · On call, from your phone</a><a href="#gain">What you gain</a></nav>
+</div></div>
+
+<section class="band" id="signals"><div class="wrap">
+  <p class="eyebrow">1 · For SREs</p>
+  <h2>The signals it keeps</h2>
+  <div style="margin-top:20px">
+<div class="grid g3">
+<div class="card"><h3>A built-in prober</h3><p class="muted">Every configured ring's health URL is probed every 30 seconds by default, with availability and latency against a baseline.</p></div>
+<div class="card"><h3>Error budgets</h3><p class="muted">An app's <code>slo</code> (target and window) becomes an error budget. With <code>enforce: true</code>, a version may not enter a ring the SLO covers while the budget is spent.</p></div>
+<div class="card"><h3>DORA metrics</h3><p class="muted">Deploys per week, lead time, change failure rate and time to restore, worked out from the history of each app, with an elite-to-low band.</p></div>
+</div>
+<p class="muted" style="margin-top:16px">Exported for your own dashboards: <code>ringpromoter_ring_up</code>, <code>ringpromoter_ring_probe_latency_seconds</code>, <code>ringpromoter_ring_probes_total</code> and <code>ringpromoter_slo_error_budget_remaining_ratio</code>.</p></div>
+</div></section>
+<section class="band alt" id="safety"><div class="wrap">
+  <p class="eyebrow">2 · For SREs</p>
+  <h2>Built so a release can&#x27;t make an incident worse</h2>
+  <div style="margin-top:20px">
+<div class="tablewrap"><table class="facts"><thead><tr><th>Risk</th><th>What Ring Promoter does</th></tr></thead><tbody>
+<tr><td>A deploy reports success but the old version still answers</td><td><b>Version-verified health checks</b>: the endpoint must report the exact version just deployed, by JSON field or header, or the check fails and rollback starts.</td></tr>
+<tr><td>A client disconnects mid-deploy</td><td>Operations run under a context detached from the HTTP request, so a timeout can't abort a deploy or, worse, its rollback.</td></tr>
+<tr><td>Two people promote the same app at once</td><td>Each app is locked during an operation. With Postgres it's an advisory lock, so it holds across replicas too.</td></tr>
+<tr><td>Releasing during an outage</td><td>An enforced error budget blocks promotions into the rings it covers. Rollbacks are never blocked.</td></tr>
+<tr><td>The production password slows incident response</td><td>Rollbacks are exempt from the password on purpose.</td></tr>
+<tr><td>Grafana itself is down</td><td>An unreadable dashboard never blocks. The gate shows it as no data, so it is never mistaken for a GO.</td></tr>
+</tbody></table></div></div>
+</div></section>
+<section class="band" id="oncall"><div class="wrap">
+  <p class="eyebrow">3 · For SREs</p>
+  <h2>On call, from your phone</h2>
+  <div style="margin-top:20px">
+<p>The iPhone and iPad app is an operator tool for the 2am case: the overview pins what's broken above what's fine, a rollback is one tap, and a production deploy needs the password, a typed confirmation and Face ID. Every action shows a live job screen with per-step logs.</p>
+<p class="muted">In the console, the departure boards show what is boarding and what has left, and the Radar view shows every app's newest version on one screen.</p></div>
+</div></section>
+<section class="band" id="gain"><div class="wrap narrow">
+  <p class="eyebrow">What you gain</p>
+  <h2>Why it belongs in your toolkit</h2>
+  <ul class="gains"><li>Change failures caught one ring before your users see them</li><li>Rollback measured in a health check, not a war room</li><li>Error budgets that actually gate releases</li><li>Delivery metrics without a spreadsheet</li></ul>
+</div></section>
+
+<section class="band alt"><div class="wrap next">
+  <div><p class="eyebrow">Keep reading</p><h2 style="font-size:1.4rem">Technote 05: for DevSecOps</h2></div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><a class="btn ghost" href="/technotes/">All technotes</a><a class="btn primary" href="/technotes/for-devsecops/">Next →</a></div>
+</div></section>
+</main>
+<footer class="site"><div class="wrap">
+  <span>Ring Promoter — a control plane for release promotion · <span class="mono">int → test → acc → prod</span></span>
+  <span><a href="/technotes/">Technotes</a> · <a href="/videos/">Videos</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="https://github.com/bwalia/ring-promoter">GitHub ↗</a></span>
+</div></footer>
+</body></html>
