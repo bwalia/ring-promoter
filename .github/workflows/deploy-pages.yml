@@ -103,6 +103,10 @@ jobs:
         run: |
           mkdir site
           cp web/out/landing.html site/index.html
+          # The landing page's own RSC/prefetch payloads. It is served at /, so
+          # the router asks for them at the root; without these it 404s on each
+          # visit (harmless, but noisy, and links into /videos/ prefetch them).
+          cp web/out/landing/__next.*.txt site/
           cp web/out/404.html web/out/favicon.ico site/
           cp -R web/out/_next site/_next
           # Public assets (e.g. release screenshots) land at out/<dir>/;
@@ -119,6 +123,23 @@ jobs:
           cp -R web/out/ios site/ios
           # Standalone comparison page (web/public/compare) at /compare/.
           cp -R web/out/compare site/compare
+          # The video library: /videos/ and one page per video at
+          # /videos/<slug>/. The export writes videos.html and
+          # videos/<slug>.html; Pages serves a directory's index.html, so each
+          # page is also copied into its own directory. The RSC payloads (.txt)
+          # and thumbnails come with the tree, for in-app navigation.
+          if [ ! -f web/out/videos.html ]; then
+            echo "::error::web/out/videos.html missing — the landing page links to /videos/" >&2
+            exit 1
+          fi
+          cp -R web/out/videos site/videos
+          cp web/out/videos.html site/videos/index.html
+          cp web/out/videos.txt site/videos.txt
+          for f in web/out/videos/*.html; do
+            slug=$(basename "$f" .html)
+            mkdir -p "site/videos/$slug"
+            cp "$f" "site/videos/$slug/index.html"
+          done
           # Legal and support pages. Apple opens the privacy policy and support
           # URLs during App Store review and rejects a listing whose links
           # 404, so a missing page here blocks an iOS release — hence the
@@ -130,6 +151,8 @@ jobs:
             fi
             mkdir -p "site/$page"
             cp "web/out/$page.html" "site/$page/index.html"
+            # Its prefetch payloads, for the footer links on every page.
+            cp web/out/$page/__next.*.txt "site/$page/"
           done
           # PWA files referenced by every page's <head> (manifest link,
           # apple-touch-icon) and the service worker registration.
