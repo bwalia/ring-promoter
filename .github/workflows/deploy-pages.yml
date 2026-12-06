@@ -40,7 +40,17 @@ concurrency:
 jobs:
   build:
     # Self-hosted: this is where VAULT_TOKEN_FILE lives. See the note above.
-    runs-on: [self-hosted, mac-studio]
+    #
+    # Its own runner, so a site deploy never queues behind cluster deploys:
+    # a second runner on mac-studio registered with ONLY the label `pages`
+    # (--no-default-labels), so neither the mac-studio jobs nor the iOS/macOS
+    # releases ([self-hosted, macOS, ARM64]) can take it. Set the repo
+    # variable PAGES_RUNNER to ["pages"] once it is registered; until then
+    # the build stays on the shared runner. See docs/pages-runner.md.
+    runs-on: ${{ fromJSON(vars.PAGES_RUNNER || '["self-hosted","mac-studio"]') }}
+    # A hung step fails in minutes instead of holding the site for half an
+    # hour (a healthy build takes about 3).
+    timeout-minutes: 20
     env:
       VAULT_TOKEN_FILE: /Users/balinderwalia/.secrets/acc-vault/login-token.json
     steps:
@@ -50,11 +60,13 @@ jobs:
       # can stall the restore for 10+ minutes (Dec 2026), which held a site
       # deploy for half an hour. A plain `npm ci` takes about a minute.
       - uses: actions/setup-node@v4
+        timeout-minutes: 5
         with:
           node-version: 24
 
       - name: Install dependencies
         working-directory: web
+        timeout-minutes: 8
         run: npm ci
 
       # In order: explicit override, the repo's own CNAME file, the Pages API.
