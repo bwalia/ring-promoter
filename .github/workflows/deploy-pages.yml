@@ -46,11 +46,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # No `cache: npm`: on this self-hosted runner the Actions cache service
+      # can stall the restore for 10+ minutes (Dec 2026), which held a site
+      # deploy for half an hour. A plain `npm ci` takes about a minute.
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: web/package-lock.json
 
       - name: Install dependencies
         working-directory: web
