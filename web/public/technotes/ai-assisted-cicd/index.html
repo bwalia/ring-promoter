@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CI/CD assisted by AI agents, with the tedious QA automated — Technotes</title>
+<meta name="description" content="Technote: how Ring Promoter splits CI/CD work between CI, deterministic gates, an AI crew and people — and which tedious QA chores run by themselves.">
+<link rel="canonical" href="https://www.ringpromoter.com/technotes/ai-assisted-cicd/">
+<meta property="og:title" content="CI/CD assisted by AI agents, with the tedious QA automated — Technotes"><meta property="og:description" content="Technote: how Ring Promoter splits CI/CD work between CI, deterministic gates, an AI crew and people — and which tedious QA chores run by themselves."><meta property="og:type" content="article">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/technotes/technotes.css">
+</head>
+<body>
+  <!-- The site-wide menu. Keep in step with web/src/components/site-nav.ts. -->
+  <header class="top"><div class="wrap">
+    <a class="brand" href="/"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="2 3.2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="var(--fg)" stroke-width="1.5"/><circle cx="12" cy="12" r="1.6" fill="var(--fg)"/></svg>Ring Promoter</a>
+    <nav class="site-nav" aria-label="Main">
+      <details><summary>Product</summary><div class="dd"><a href="/#why">Why rings</a><a href="/#protocol">How a release travels</a><a href="/#gates">The gates that decide</a><a href="/#gate">Production stays human</a><a href="/#live-ops">Run it day to day</a><a href="/#deployers">Fits your stack</a><a href="/#ios">iPhone &amp; iPad app</a></div></details>
+      <a href="/technotes/" aria-current="page">Technotes</a>
+      <a href="/videos/">Videos</a>
+      <a href="/#releases">What's new</a>
+      <a href="/compare/">Compare</a>
+      <details><summary>Resources</summary><div class="dd"><a href="/#faq">FAQ</a><a href="/#roadmap">Roadmap</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="https://github.com/bwalia/ring-promoter" target="_blank" rel="noreferrer">GitHub ↗</a><a href="https://www.youtube.com/@balinderwalia" target="_blank" rel="noreferrer">YouTube ↗</a></div></details>
+    </nav>
+    <form class="vsearch" action="/videos/" method="get" role="search"><label class="sr" for="nav-q">Search videos</label><input id="nav-q" name="q" type="search" placeholder="Search videos"></form>
+    <a class="console" href="https://ring-promoter.fictionally.org/">Open the console</a>
+  </div></header>
+
+<main>
+<div class="hero"><div class="wrap">
+  <p class="eyebrow">Technote 02 · AI-assisted CI/CD</p>
+  <h1>Let the agents do the chores. Keep the decisions.</h1>
+  <p class="lead">Most of a release engineer's day is QA busywork: re-running suites, reading scan reports, checking each ring, finding where to test, chasing sign-offs and working out why a deploy failed. Ring Promoter splits that work four ways. CI produces the evidence, deterministic gates judge it, an AI crew reviews and explains it, and people make the calls that matter.</p>
+  <nav class="toc" aria-label="On this page"><a href="#split">1 · Who does what</a><a href="#chores">2 · The chores that run by themselves</a><a href="#crew">3 · The AI crew and flight modes</a><a href="#help">4 · AI that explains and fixes</a><a href="#trust">5 · Guard rails</a></nav>
+</div></div>
+
+<section class="band" id="split"><div class="wrap">
+  <p class="eyebrow">1 · Who does what</p>
+  <h2>Four lanes, one release.</h2>
+  <p class="lead">Read it left to right like a conveyor: every release passes through all four lanes. Only the last one needs a person, and only for the hops that should need one.</p>
+  <div class="lanes" style="margin-top:22px">
+    <div class="who">CI<small>produces the evidence</small></div>
+    <div class="work"><span class="task auto"><b>Build</b> and push the image</span><span class="task auto"><b>Unit tests</b>, pass rate, coverage</span><span class="task auto"><b>Scans</b>: SAST, dependencies, secrets, image CVEs, IaC, licences</span><span class="task auto"><b>Push</b> metrics for Grafana; upload SARIF for the exact version</span><span class="task auto"><b>Seed</b> int</span></div>
+    <div class="who">Ring Promoter<small>judges it, the same way every time</small></div>
+    <div class="work"><span class="task auto"><b>Gates</b>: health, security policy, Grafana, error budget</span><span class="task auto"><b>Probe</b> every ring every 30 s</span><span class="task auto"><b>Deploy</b>, verify the version, <b>roll back</b></span><span class="task auto"><b>Record</b> every move in history</span><span class="task auto"><b>Auto-promote</b> where allowed</span></div>
+    <div class="who">AI crew<small>reviews and explains</small></div>
+    <div class="work"><span class="task ai"><b>Release captain</b>: overall go / no-go</span><span class="task ai"><b>AppSec sentinel</b>: secrets, dependencies, images, IaC</span><span class="task ai"><b>SRE watch</b>: health, metrics, error budget</span><span class="task ai"><b>Code fixer</b>: permanent fixes for recurring blockers</span></div>
+    <div class="who">People<small>decide</small></div>
+    <div class="work"><span class="task human"><b>QA sign-off</b> for the exact version</span><span class="task human"><b>Override</b> a red, with a reason on record</span><span class="task human"><b>Waive</b> one finding, for one ring, for a limited time</span><span class="task human"><b>Production password</b></span></div>
+  </div>
+  <div class="legend"><span><i class="dot bg-go"></i>Automatic and deterministic</span><span><i class="dot" style="background:var(--info)"></i>AI: reviews, explains, proposes</span><span><i class="dot bg-warn"></i>A person decides</span></div>
+</div></section>
+
+<section class="band alt" id="chores"><div class="wrap">
+  <p class="eyebrow">2 · The tedious QA, automated</p>
+  <h2>The chores nobody has to do by hand any more.</h2>
+  <div class="tablewrap" style="margin-top:22px"><table class="facts">
+    <thead><tr><th>The chore</th><th>Before</th><th>With Ring Promoter</th></tr></thead>
+    <tbody>
+      <tr><td><b>Is the build green?</b></td><td>Open CI, find the run, read the log.</td><td>CI pushes unit-test status, pass rate and coverage. The Grafana gate reads them on every hop and shows GO / CHECK / NO-GO with the number.</td></tr>
+      <tr><td><b>Read the scan reports</b></td><td>Download SARIF, count criticals, compare with policy.</td><td>Scans are uploaded for the <i>exact version</i> and judged against the app's policy (e.g. 0 critical, 0 high, ≤ 20 minor). The verdict and every finding are in the Security panel.</td></tr>
+      <tr><td><b>Look for leaked secrets</b></td><td>Run a tool locally, hope it was run.</td><td>The built-in secrets scanner reads the repository at the version's tag, or uses GitHub secret scanning or GitLab secret detection, your choice. It masks what it finds and never stores the secret.</td></tr>
+      <tr><td><b>Is every ring up?</b></td><td>Click through four environments.</td><td>A prober checks every ring every 30 seconds, with latency against baseline, and turns each app's SLO into an error budget.</td></tr>
+      <tr><td><b>Where do I test this version?</b></td><td>Ask in chat for the URL and the build.</td><td>Every ring has a <b>test kit</b> for its current version: the app's links, its health URL, and the workflow run, artifacts and URLs captured from the deploy. A rollback brings back the old version's kit.</td></tr>
+      <tr><td><b>What should I test?</b></td><td>Write a plan from the diff and memory.</td><td>The AI drafts a <b>test plan</b> for the freshly deployed version, linking only to the test kit's real links.</td></tr>
+      <tr><td><b>Why did the deploy fail?</b></td><td>Read logs until it makes sense.</td><td><b>AI diagnosis</b> explains a failed seed, promotion or rollback in plain language, with how to fix it.</td></tr>
+      <tr><td><b>It failed again</b></td><td>Fix the symptom, again.</td><td>Every failed run becomes a <b>learned blocker</b>. Ask the code fixer for the root cause, a permanent fix and a patch.</td></tr>
+      <tr><td><b>Chase the sign-off</b></td><td>Spreadsheets and messages.</td><td>QA records GO for an exact version in the console, or an external <b>QA agent</b> pushes go / no-go and environment health. Release pipelines can wait on that QA gate.</td></tr>
+    </tbody></table></div>
+</div></section>
+
+<section class="band" id="crew"><div class="wrap">
+  <p class="eyebrow">3 · The AI crew</p>
+  <h2>Four agents, each on the levels it knows.</h2>
+  <div class="grid g4" style="margin-top:22px">
+    <div class="card"><h3>Release captain</h3><p class="muted">The overall go / no-go for the hop, across all seven levels.</p></div>
+    <div class="card"><h3>AppSec sentinel</h3><p class="muted">Secrets, dependencies, images and IaC: the Save, Pack and Build levels.</p></div>
+    <div class="card"><h3>SRE watch</h3><p class="muted">Runtime health, metrics and the error budget: the Run, Watch and Budget levels.</p></div>
+    <div class="card"><h3>Code fixer</h3><p class="muted">Not a reviewer. It turns recurring blockers into a root cause, a fix and a patch.</p></div>
+  </div>
+  <h3 style="margin:36px 0 12px">Flight modes: how much the crew may do</h3>
+  <div class="tablewrap"><table class="facts">
+    <thead><tr><th>Mode</th><th>The crew…</th><th>A crew no-go…</th><th>Good for</th></tr></thead>
+    <tbody>
+      <tr><td><b>Pilot</b></td><td>advises only</td><td>is a recommendation; people decide</td><td>Getting started, or services where people want every call</td></tr>
+      <tr><td><b>CoPilot</b></td><td>reviews every hop</td><td>blocks until a person overrides it, with a reason that goes in the audit log</td><td>Services that matter, with a human in the loop</td></tr>
+      <tr><td><b>AutoPilot</b></td><td>moves healthy releases on by itself</td><td>blocks; a go promotes without waiting</td><td>Mature services with good evidence; production can still require sign-off and a password</td></tr>
+    </tbody></table></div>
+  <p class="note" style="margin-top:18px"><b>Early-ring calibration.</b> On early rings such as test, the crew is told that only a real leaked secret should block outright. Findings like a critical CVE or a missing scan become "check: a human should look" rather than a hard stop, so teams can still try a build while the hard gates hold later.</p>
+</div></section>
+
+<section class="band alt" id="help"><div class="wrap">
+  <p class="eyebrow">4 · AI that explains and fixes</p>
+  <h2>Every red comes with a reason and a next step.</h2>
+  <div class="grid g3" style="margin-top:22px">
+    <div class="card"><h3>AI briefing</h3><p class="muted">Turns a hop's scorecard (source health, security, Grafana, recent hops, sign-off) into a short briefing for the operator: what is blocking, and what to do first.</p></div>
+    <div class="card"><h3>Diagnosis</h3><p class="muted">Explains, in simple language, why a seed, promotion or rollback failed and how to fix it.</p></div>
+    <div class="card"><h3>Test plan</h3><p class="muted">Drafts what to test on a freshly deployed version. Its links can only come from the test kit, so it never invents a URL.</p></div>
+    <div class="card"><h3>Learned blockers</h3><p class="muted">Every failed deployment run is grouped by cause and counted across rings, so the same failure is recognised the next time it happens.</p></div>
+    <div class="card"><h3>Permanent fixes</h3><p class="muted">The code fixer answers a blocker with a root cause, the fix and a patch to apply. The blocker shows as resolved once a later run in the same ring succeeds.</p></div>
+    <div class="card"><h3>Your choice of model</h3><p class="muted">Claude, a local Ollama, or any OpenAI-compatible API, configured in YAML. Each agent can run on a different provider.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="trust"><div class="wrap narrow">
+  <p class="eyebrow">5 · Guard rails</p>
+  <h2>The AI can advise and propose. It cannot weaken a gate.</h2>
+  <ol class="steps" style="margin-top:22px">
+    <li><b>Deterministic gates come first.</b> The security policy, health, Grafana and the error budget are judged by rules, not by a model. An AI go never clears a red security gate.</li>
+    <li><b>Humans hold the keys to production.</b> QA sign-off for the exact version, and the production password, are never automated away.</li>
+    <li><b>Every override is attributed.</b> Overriding a crew no-go or a Grafana red needs a reason, and it is written to the audit log with who did it.</li>
+    <li><b>Advisory agents never block.</b> An agent marked advisory can comment in any flight mode, but it cannot stop a release.</li>
+    <li><b>You choose what leaves.</b> Each AI provider receives either full or redacted review briefs. OpenAI-compatible providers get redacted briefs unless you say otherwise.</li>
+    <li><b>Secrets stay secret.</b> The secrets scanner keeps a mask and a salted fingerprint of each finding, never the secret itself.</li>
+  </ol>
+</div></section>
+
+<section class="band"><div class="wrap next">
+  <div><p class="eyebrow">See it</p><h2 style="font-size:1.4rem">Watch the AI crew decide a release day</h2><p class="muted">Five services: one moves on by itself, one passes with caveats, two are stopped with a fix proposed, and one waits for a person.</p></div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><a class="btn ghost" href="/technotes/conveyor-belts/">← Technote 01</a><a class="btn primary" href="/videos/release-day-ai-crew/">Watch the video →</a></div>
+</div></section>
+</main>
+<footer class="site"><div class="wrap">
+  <span>Ring Promoter — a control plane for release promotion · <span class="mono">int → test → acc → prod</span></span>
+  <span><a href="/technotes/">Technotes</a> · <a href="/videos/">Videos</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="https://github.com/bwalia/ring-promoter">GitHub ↗</a></span>
+</div></footer>
+</body></html>

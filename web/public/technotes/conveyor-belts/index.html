@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Ring Promoter works: the conveyor belts — Technotes</title>
+<meta name="description" content="Technote: how a release rides Ring Promoter's conveyor belts — the ring belt from int to prod, the seven levels of DevOps with a security checkpoint at each, and the gate stack that decides every hop.">
+<link rel="canonical" href="https://www.ringpromoter.com/technotes/conveyor-belts/">
+<meta property="og:title" content="How Ring Promoter works: the conveyor belts — Technotes"><meta property="og:description" content="Technote: how a release rides Ring Promoter's conveyor belts — the ring belt from int to prod, the seven levels of DevOps with a security checkpoint at each, and the gate stack that decides every hop."><meta property="og:type" content="article">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/technotes/technotes.css">
+</head>
+<body>
+  <!-- The site-wide menu. Keep in step with web/src/components/site-nav.ts. -->
+  <header class="top"><div class="wrap">
+    <a class="brand" href="/"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="2 3.2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="var(--fg)" stroke-width="1.5"/><circle cx="12" cy="12" r="1.6" fill="var(--fg)"/></svg>Ring Promoter</a>
+    <nav class="site-nav" aria-label="Main">
+      <details><summary>Product</summary><div class="dd"><a href="/#why">Why rings</a><a href="/#protocol">How a release travels</a><a href="/#gates">The gates that decide</a><a href="/#gate">Production stays human</a><a href="/#live-ops">Run it day to day</a><a href="/#deployers">Fits your stack</a><a href="/#ios">iPhone &amp; iPad app</a></div></details>
+      <a href="/technotes/" aria-current="page">Technotes</a>
+      <a href="/videos/">Videos</a>
+      <a href="/#releases">What's new</a>
+      <a href="/compare/">Compare</a>
+      <details><summary>Resources</summary><div class="dd"><a href="/#faq">FAQ</a><a href="/#roadmap">Roadmap</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="https://github.com/bwalia/ring-promoter" target="_blank" rel="noreferrer">GitHub ↗</a><a href="https://www.youtube.com/@balinderwalia" target="_blank" rel="noreferrer">YouTube ↗</a></div></details>
+    </nav>
+    <form class="vsearch" action="/videos/" method="get" role="search"><label class="sr" for="nav-q">Search videos</label><input id="nav-q" name="q" type="search" placeholder="Search videos"></form>
+    <a class="console" href="https://ring-promoter.fictionally.org/">Open the console</a>
+  </div></header>
+
+<main>
+<div class="hero"><div class="wrap">
+  <p class="eyebrow">Technote 01 · How it works</p>
+  <h1>Every release rides a conveyor belt.</h1>
+  <p class="lead">Ring Promoter treats a version like a parcel at an airport. It rides a belt from integration to production and passes a checkpoint at every step. It moves on only when the evidence says go. When a checkpoint says no, the parcel is held right there, with the reason written on it.</p>
+  <nav class="toc" aria-label="On this page">
+    <a href="#ring-belt">1 · The ring belt</a><a href="#levels-belt">2 · Seven levels, seven checkpoints</a><a href="#gate-stack">3 · Inside one gate</a><a href="#after">4 · After the gate: deploy, verify, roll back</a><a href="#boards">5 · The departure boards</a>
+  </nav>
+</div></div>
+
+<section class="band" id="ring-belt"><div class="wrap">
+  <p class="eyebrow">1 · The ring belt</p>
+  <h2>int → test → acc → prod, one ring at a time.</h2>
+  <p class="lead">Each ring is a bay where the version runs for real. Between bays sits a gate. A version is never skipped ahead: it can only move to the next ring, and only from a ring that is healthy.</p>
+  <div class="belt-stage" data-belt="ring">
+    <div class="belt-tabs" role="group" aria-label="Scenario">
+      <button type="button" data-scenario="healthy" aria-pressed="true">A healthy release</button>
+      <button type="button" data-scenario="held">Held by a red gate</button>
+      <button type="button" data-scenario="rollback">Fails after deploy</button>
+      <button type="button" data-replay>↻ Replay</button>
+    </div>
+    <svg id="ring-svg" viewBox="0 0 1000 250" role="img" aria-labelledby="ring-title ring-desc">
+<title id="ring-title">The ring belt</title><desc id="ring-desc">A version rides a conveyor from integration to production. Between rings, a gate inspects it; production waits for people.</desc>
+<defs><linearGradient id="beltg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2a2a2f"/><stop offset="1" stop-color="#151518"/></linearGradient></defs>
+<g><rect x="40" y="40" width="160" height="150" rx="14" fill="none" stroke="var(--line)" stroke-dasharray="4 5"/><text x="120" y="66" text-anchor="middle" font-family="var(--f-mono)" font-size="15" font-weight="600" fill="var(--fg)" letter-spacing="2">INT</text><text x="120" y="86" text-anchor="middle" font-size="12" fill="var(--muted)">Integration</text><circle id="hb-int" class="lamp" cx="182" cy="56" r="5" fill="var(--off)"/></g>
+<g><rect x="300" y="40" width="160" height="150" rx="14" fill="none" stroke="var(--line)" stroke-dasharray="4 5"/><text x="380" y="66" text-anchor="middle" font-family="var(--f-mono)" font-size="15" font-weight="600" fill="var(--fg)" letter-spacing="2">TEST</text><text x="380" y="86" text-anchor="middle" font-size="12" fill="var(--muted)">Test</text><circle id="hb-test" class="lamp" cx="442" cy="56" r="5" fill="var(--off)"/></g>
+<g><rect x="560" y="40" width="160" height="150" rx="14" fill="none" stroke="var(--line)" stroke-dasharray="4 5"/><text x="640" y="66" text-anchor="middle" font-family="var(--f-mono)" font-size="15" font-weight="600" fill="var(--fg)" letter-spacing="2">ACC</text><text x="640" y="86" text-anchor="middle" font-size="12" fill="var(--muted)">Acceptance</text><circle id="hb-acc" class="lamp" cx="702" cy="56" r="5" fill="var(--off)"/></g>
+<g><rect x="820" y="40" width="160" height="150" rx="14" fill="none" stroke="var(--line)" stroke-dasharray="4 5"/><text x="900" y="66" text-anchor="middle" font-family="var(--f-mono)" font-size="15" font-weight="600" fill="var(--fg)" letter-spacing="2">PROD</text><text x="900" y="86" text-anchor="middle" font-size="12" fill="var(--muted)">Production</text><circle id="hb-prod" class="lamp" cx="962" cy="56" r="5" fill="var(--off)"/></g>
+<rect x="30" y="160" width="940" height="22" rx="11" fill="url(#beltg)" stroke="#000" stroke-opacity=".4"/>
+<line class="rollers" x1="42" y1="171" x2="958" y2="171" stroke="#3f3f46" stroke-width="3" stroke-linecap="round"/>
+<g><path id="g1" class="arch" d="M224 182 V112 a26 26 0 0 1 52 0 V182" fill="none" stroke="var(--off)" stroke-width="6" stroke-linecap="round"/><circle id="g1-lamp" class="lamp" cx="250" cy="98" r="7" fill="var(--off)"/><text x="250" y="210" text-anchor="middle" font-family="var(--f-mono)" font-size="11" fill="var(--dim)">int → test</text></g>
+<g><path id="g2" class="arch" d="M484 182 V112 a26 26 0 0 1 52 0 V182" fill="none" stroke="var(--off)" stroke-width="6" stroke-linecap="round"/><circle id="g2-lamp" class="lamp" cx="510" cy="98" r="7" fill="var(--off)"/><text x="510" y="210" text-anchor="middle" font-family="var(--f-mono)" font-size="11" fill="var(--dim)">test → acc</text></g>
+<g><path id="g3" class="arch" d="M744 182 V112 a26 26 0 0 1 52 0 V182" fill="none" stroke="var(--off)" stroke-width="6" stroke-linecap="round"/><circle id="g3-lamp" class="lamp" cx="770" cy="98" r="7" fill="var(--off)"/><text x="770" y="210" text-anchor="middle" font-family="var(--f-mono)" font-size="11" fill="var(--dim)">acc → prod</text></g>
+<g id="ring-parcel" class="parcel" style="transform:translateX(0px)"><g class="parcel-body"><rect x="92" y="118" width="56" height="42" rx="6" fill="#a16207" stroke="#713f12"/><rect x="92" y="132" width="56" height="7" fill="#ca8a04"/><text x="120" y="153" text-anchor="middle" font-family="var(--f-mono)" font-size="10" font-weight="600" fill="#fef3c7">v2.4</text></g></g>
+</svg>
+    <p class="belt-caption" aria-live="polite">A healthy release moves int → test → acc on its own when every gate reads go. At acc → prod it stops and waits for people: a QA sign-off for this exact version and the production password.</p>
+  </div>
+  <div class="legend"><span><i class="dot bg-go"></i>Go: the gate's evidence clears it</span><span><i class="dot bg-nogo"></i>No-go: held, with the reason</span><span><i class="dot bg-warn"></i>Waiting on a person</span><span><i class="dot bg-off"></i>Not checked yet</span></div>
+</div></section>
+
+<section class="band alt" id="levels-belt"><div class="wrap">
+  <p class="eyebrow">2 · Seven levels of DevOps</p>
+  <h2>Seven stations, a security checkpoint at each.</h2>
+  <p class="lead">Ring Promoter measures every app against seven levels of DevOps maturity. Each level is a station on a second belt, and each station has its own checkpoint, like the security arch at an airport. The parcel stops at the first enforced checkpoint that fails. If nothing fails, it stops at the first level the app has not built yet.</p>
+  <div class="belt-stage" data-belt="levels">
+    <div class="belt-tabs" role="group" aria-label="Scenario">
+      <button type="button" data-scenario="clear" aria-pressed="true">All clear</button>
+      <button type="button" data-scenario="docker">Held at Docker</button>
+      <button type="button" data-scenario="unbuilt">A level not built yet</button>
+      <button type="button" data-replay>↻ Replay</button>
+    </div>
+    <svg id="lv-svg" viewBox="0 0 1000 270" role="img" aria-labelledby="lv-title lv-desc">
+<title id="lv-title">Seven levels of DevOps</title><desc id="lv-desc">Seven stations from Save to Budget, each with its own security checkpoint. The parcel stops at the first enforced checkpoint that fails.</desc>
+<rect x="20" y="178" width="960" height="20" rx="10" fill="url(#beltg)"/>
+<line class="rollers" x1="30" y1="188" x2="970" y2="188" stroke="#3f3f46" stroke-width="3" stroke-linecap="round"/>
+<g><path id="lv1" class="arch" d="M56 198 V128 a24 24 0 0 1 48 0 V198" fill="none" stroke="var(--off)" stroke-width="6" stroke-linecap="round"/><circle id="lv1-lamp" class="lamp" cx="80" cy="114" r="6" fill="var(--off)"/><text x="80" y="42" text-anchor="middle" font-family="var(--f-mono)" font-size="11" fill="var(--accent)" letter-spacing="1.5">LEVEL 1</text><text x="80" y="66" text-anchor="middle" font-family="var(--f-display)" font-size="17" font-weight="700" fill="var(--fg)">Save</text><text x="80" y="86" text-anchor="middle" font-size="12" fill="var(--muted)">Git</text><text x="80" y="222" text-anchor="middle" font-size="10.5" fill="var(--dim)">Secrets scan</text></g>
+<g><path id="lv2" class="arch" d="M196 198 V128 a24 24 0 0 1 48 0 V198" fill="none" stroke="var(--off)" stroke-width="6" stroke-linecap="round"/><circle id="lv2-lamp" class="lamp" cx="220" cy="114" r="6" fill="var(--off)"/><text x="220" y="42" text-anchor="middle" font-family="var(--f-mono)" font-size="11" fill="var(--accent)" letter-spacing="1.5">LEVEL 2</text><text x="220" y="66" text-anchor="middle" font-family="var(--f-display)" font-size="17" font-weight="700" fill="var(--fg)">Test</text><text x="220" y="86" text-anchor="middle" font-size="12" fill="var(--muted)">CI/CD</text><text x="220" y="222" text-anchor="middle" font-size="10.5" fill="var(--dim)">Static analysis</text></g>
+<g><path id="lv3" class="arch" d="M336 198 V128 a24 24 0 0 1 48 0 V198" fill="none" stroke="var(--off)" stroke-width="6" stroke-linecap="round"/><circle id="lv3-lamp" class="lamp" cx="360" cy="114" r="6" fill="var(--off)"/><text x="360" y="42" text-anchor="middle" font-family="var(--f-mono)" font-size="11" fill="var(--accent)" letter-spacing="1.5">LEVEL 3</text><text x="360" y="66" text-anchor="middle" font-family="var(--f-display)" font-size="17" font-weight="700" fill="var(--fg)">Pack</text><text x="360" y="86" text-anchor="middle" font-size="12" fill="var(--muted)">Docker</text><text x="360" y="222" text-anchor="middle" font-size="10.5" fill="var(--dim)">Image · dependency · licence</text></g>
+<g><path id="lv4" class="arch" d="M476 198 V128 a24 24 0 0 1 48 0 V198" fill="none" stroke="var(--off)" stroke-width="6" stroke-linecap="round"/><circle id="lv4-lamp" class="lamp" cx="500" cy="114" r="6" fill="var(--off)"/><text x="500" y="42" text-anchor="middle" font-family="var(--f-mono)" font-size="11" fill="var(--accent)" letter-spacing="1.5">LEVEL 4</text><text x="500" y="66" text-anchor="middle" font-family="var(--f-display)" font-size="17" font-weight="700" fill="var(--fg)">Build</text><text x="500" y="86" text-anchor="middle" font-size="12" fill="var(--muted)">Terraform</text><text x="500" y="222" text-anchor="middle" font-size="10.5" fill="var(--dim)">IaC misconfiguration</text></g>
+<g><path id="lv5" class="arch" d="M616 198 V128 a24 24 0 0 1 48 0 V198" fill="none" stroke="var(--off)" stroke-width="6" stroke-linecap="round"/><circle id="lv5-lamp" class="lamp" cx="640" cy="114" r="6" fill="var(--off)"/><text x="640" y="42" text-anchor="middle" font-family="var(--f-mono)" font-size="11" fill="var(--accent)" letter-spacing="1.5">LEVEL 5</text><text x="640" y="66" text-anchor="middle" font-family="var(--f-display)" font-size="17" font-weight="700" fill="var(--fg)">Run</text><text x="640" y="86" text-anchor="middle" font-size="12" fill="var(--muted)">Kubernetes</text><text x="640" y="222" text-anchor="middle" font-size="10.5" fill="var(--dim)">Dynamic scan</text></g>
+<g><path id="lv6" class="arch" d="M756 198 V128 a24 24 0 0 1 48 0 V198" fill="none" stroke="var(--off)" stroke-width="6" stroke-linecap="round"/><circle id="lv6-lamp" class="lamp" cx="780" cy="114" r="6" fill="var(--off)"/><text x="780" y="42" text-anchor="middle" font-family="var(--f-mono)" font-size="11" fill="var(--accent)" letter-spacing="1.5">LEVEL 6</text><text x="780" y="66" text-anchor="middle" font-family="var(--f-display)" font-size="17" font-weight="700" fill="var(--fg)">Watch</text><text x="780" y="86" text-anchor="middle" font-size="12" fill="var(--muted)">Metrics</text><text x="780" y="222" text-anchor="middle" font-size="10.5" fill="var(--dim)">Dashboard gate</text></g>
+<g><path id="lv7" class="arch" d="M896 198 V128 a24 24 0 0 1 48 0 V198" fill="none" stroke="var(--off)" stroke-width="6" stroke-linecap="round"/><circle id="lv7-lamp" class="lamp" cx="920" cy="114" r="6" fill="var(--off)"/><text x="920" y="42" text-anchor="middle" font-family="var(--f-mono)" font-size="11" fill="var(--accent)" letter-spacing="1.5">LEVEL 7</text><text x="920" y="66" text-anchor="middle" font-family="var(--f-display)" font-size="17" font-weight="700" fill="var(--fg)">Budget</text><text x="920" y="86" text-anchor="middle" font-size="12" fill="var(--muted)">Error budgets</text><text x="920" y="222" text-anchor="middle" font-size="10.5" fill="var(--dim)">Error budget</text></g>
+<g id="lv-parcel" class="parcel" style="transform:translateX(0px)"><g class="parcel-body"><rect x="-14" y="146" width="44" height="32" rx="5" fill="#a16207" stroke="#713f12"/><rect x="-14" y="156" width="44" height="6" fill="#ca8a04"/></g></g>
+</svg>
+    <p class="belt-caption" aria-live="polite">Every checkpoint passes, so the parcel rides the whole belt, from Save to Budget.</p>
+  </div>
+  <div class="tablewrap" style="margin-top:22px"><table class="facts">
+    <thead><tr><th>Level</th><th>The problem it solves</th><th>Evidence Ring Promoter looks for</th><th>Checkpoint</th></tr></thead>
+    <tbody>
+      <tr><td><b>1 · Save</b><br><span class="muted">Git</span></td><td>Something breaks and nobody can tell what changed.</td><td>A source repository; every deploy recorded, so rollback can rewind.</td><td>Secrets scan</td></tr>
+      <tr><td><b>2 · Test</b><br><span class="muted">CI/CD</span></td><td>Code is saved but never checked, so bad changes reach users.</td><td>A ring pipeline; health-gated rings with auto-rollback; release pipelines; a QA agent reporting go / no-go.</td><td>Static analysis</td></tr>
+      <tr><td><b>3 · Pack</b><br><span class="muted">Docker</span></td><td>It works on a laptop and crashes on the server.</td><td>Container images, scanned.</td><td>Image, dependency and licence scans</td></tr>
+      <tr><td><b>4 · Build</b><br><span class="muted">Terraform</span></td><td>Servers were set up by hand and nobody remembers the clicks.</td><td>Infrastructure as code, with a workspace per ring.</td><td>IaC misconfiguration scan</td></tr>
+      <tr><td><b>5 · Run</b><br><span class="muted">Kubernetes</span></td><td>Apps crash at 3 AM and someone has to wake up.</td><td>Orchestrated deploys, a replica-floor checkpoint, restart in place.</td><td>Dynamic scan</td></tr>
+      <tr><td><b>6 · Watch</b><br><span class="muted">Metrics</span></td><td>Trouble is only noticed once users notice.</td><td>Continuously probed rings, latency against baseline, a dashboard gate.</td><td>Grafana / metric query gate</td></tr>
+      <tr><td><b>7 · Budget</b><br><span class="muted">Error budgets</span></td><td>Nothing is up 100%: when do you stop shipping and fix?</td><td>An SLO, the budget remaining, and whether it is enforced on promotion.</td><td>Error budget</td></tr>
+    </tbody></table></div>
+  <p class="note" style="margin-top:18px">Arch colours, exactly as in the console: <b class="go">green</b> passed; <b class="nogo">red</b> an <i>enforced</i> checkpoint failed and holds the parcel; <b class="warn">amber</b> a finding that is not enforced, or a scan that is missing or stale; <b class="off">grey</b> no checkpoint configured.</p>
+</div></section>
+
+<section class="band" id="gate-stack"><div class="wrap">
+  <p class="eyebrow">3 · Inside one gate</p>
+  <h2>A gate is a stack of checks, each with a reason.</h2>
+  <p class="lead">When someone asks to promote a version, or auto-promote is about to, every check configured for that hop runs. Every check returns a verdict and a reason in plain words. The console scores the hop out of 100 and names what is blocking it.</p>
+  <div class="grid g3">
+    <div class="card"><h3><i class="dot bg-go"></i> Source health</h3><p class="muted">The ring the version comes from must be live-healthy right now. A hop never copies a broken version forward.</p></div>
+    <div class="card"><h3><i class="dot bg-nogo"></i> Security &amp; compliance</h3><p class="muted">The scans for <i>this exact version</i> (SAST, dependencies, secrets, image, IaC, licences) are judged against the app's policy, e.g. zero critical, zero high. They can only be cleared by fixing, or by a waiver for one finding, one ring and a limited time.</p></div>
+    <div class="card"><h3><i class="dot bg-go"></i> Grafana / E2E gate</h3><p class="muted">Ring Promoter reads the checks behind a Grafana dashboard (unit tests, pass rate, coverage, scans) with a read-only token. A release engineer may overrule a red with a recorded reason when it is a known flake.</p></div>
+    <div class="card"><h3><i class="dot bg-warn"></i> AI crew review</h3><p class="muted">Four agents review the hop. In Pilot they only advise. In CoPilot a no-go blocks until a person overrides it with an audited reason. In AutoPilot the crew moves healthy releases on by itself. <a href="/technotes/ai-assisted-cicd/">Technote 02</a> covers this.</p></div>
+    <div class="card"><h3><i class="dot bg-warn"></i> QA / release sign-off</h3><p class="muted">For the rings that need it (usually prod), a person records GO for <i>this exact version</i>. A sign-off for v2.3 never lets v2.4 through.</p></div>
+    <div class="card"><h3><i class="dot bg-warn"></i> Production password, windows, change requests</h3><p class="muted">Production can require a password, an open maintenance window or an approved change request. The last step stays a human decision.</p></div>
+  </div>
+  <h3 style="margin:34px 0 12px">How a check turns numbers into a verdict</h3>
+  <div class="tablewrap"><table class="facts">
+    <thead><tr><th>Verdict</th><th>When</th><th>Effect</th></tr></thead>
+    <tbody>
+      <tr><td><b class="go">GO</b></td><td>The value is at or above the check's <span class="mono">go_min</span>, e.g. coverage ≥ 70%.</td><td>Passes.</td></tr>
+      <tr><td><b class="warn">CHECK</b></td><td>Between the two thresholds, e.g. coverage between 50% and 70%.</td><td>Worth a look; does not block.</td></tr>
+      <tr><td><b class="nogo">NO-GO</b></td><td>At or below <span class="mono">no_go_max</span>, e.g. a failed suite, or any critical CVE.</td><td>Blocks the hop. One red check is enough.</td></tr>
+      <tr><td><b class="off">UNKNOWN</b></td><td>The query could not be answered: no data, the dashboard was unreachable, or the evidence was older than <span class="mono">max_age</span>.</td><td>Shown as unknown, never as a silent pass. Staleness is built into the query, so a suite that stopped running reads "no data" instead of holding its last GO for ever.</td></tr>
+    </tbody></table></div>
+</div></section>
+
+<section class="band alt" id="after"><div class="wrap narrow">
+  <p class="eyebrow">4 · After the gate</p>
+  <h2>Deploy, verify, and roll back on its own.</h2>
+  <ol class="steps" style="margin-top:22px">
+    <li><b>Deploy.</b> The deployer for that ring ships the version: kubectl on Kubernetes, a Kubernetes Job, a GitHub Actions workflow (for VM apps deployed by CI), or a log deployer for dry runs. Operations are serialised in PostgreSQL, so two never race.</li>
+    <li><b>Verify.</b> A health check runs with retries. Where the app reports its version, Ring Promoter also confirms that the version it shipped is the one now answering.</li>
+    <li><b>Roll back.</b> If the target ring stays unhealthy, the previous version is restored automatically.</li>
+    <li><b>Record.</b> Every seed, promotion, override and rollback is written to history, whether it succeeded or not. A failed run becomes a <i>learned blocker</i> the code fixer can explain.</li>
+    <li><b>Keep watching.</b> The built-in prober checks every ring every 30 seconds, and each app's SLO becomes an error budget. When the budget runs out and it is enforced, promotions wait however good the scans look.</li>
+  </ol>
+</div></section>
+
+<section class="band" id="boards"><div class="wrap">
+  <p class="eyebrow">5 · The departure boards</p>
+  <h2>What has left, and what is still on stand.</h2>
+  <p class="lead">Under the belts, the console shows two airport monitors per app. <b>Departures</b> lists version movements: BOARDING while a job runs, then DEPARTED, CANCELLED or RETURNED. <b>On stand</b> shows what each ring runs right now, its live health and the security verdict for that exact version.</p>
+  <div class="grid g2">
+    <div class="board" role="img" aria-label="Example departures board"><h4>DEPARTURES</h4><table>
+      <thead><tr><th>TIME</th><th>FLIGHT</th><th>TO</th><th>CHECKPOINT</th><th>STATUS</th></tr></thead><tbody>
+      <tr><td><span class="flap">09:41</span></td><td><span class="flap">V2.4</span></td><td><span class="flap">ACCEPT.</span></td><td><span class="flap ok">CLEARED</span></td><td><span class="flap info blink">BOARDING</span></td></tr>
+      <tr><td><span class="flap">09:12</span></td><td><span class="flap">V2.4</span></td><td><span class="flap">TEST</span></td><td><span class="flap ok">CLEARED</span></td><td><span class="flap ok">DEPARTED</span></td></tr>
+      <tr><td><span class="flap">08:55</span></td><td><span class="flap">V2.3</span></td><td><span class="flap">TEST</span></td><td><span class="flap bad">HOLD</span></td><td><span class="flap warn">RETURNED</span></td></tr>
+      </tbody></table></div>
+    <div class="board" role="img" aria-label="Example on-stand board"><h4>ON STAND</h4><table>
+      <thead><tr><th>RING</th><th>VERSION</th><th>HEALTH</th><th>CHECKPOINT</th></tr></thead><tbody>
+      <tr><td><span class="flap">INT</span></td><td><span class="flap">V2.4</span></td><td><span class="flap ok">HEALTHY</span></td><td><span class="flap ok">PASS</span></td></tr>
+      <tr><td><span class="flap">TEST</span></td><td><span class="flap">V2.4</span></td><td><span class="flap ok">HEALTHY</span></td><td><span class="flap ok">PASS</span></td></tr>
+      <tr><td><span class="flap">ACC</span></td><td><span class="flap">V2.3</span></td><td><span class="flap ok">HEALTHY</span></td><td><span class="flap ok">PASS</span></td></tr>
+      <tr><td><span class="flap">PROD</span></td><td><span class="flap">V2.2</span></td><td><span class="flap ok">HEALTHY</span></td><td><span class="flap warn">SIGN-OFF</span></td></tr>
+      </tbody></table></div>
+  </div>
+  <p class="muted" style="margin-top:14px;font-size:13px">Illustration. In the console the boards are live and flip like split-flap displays.</p>
+</div></section>
+
+<section class="band"><div class="wrap next">
+  <div><p class="eyebrow">Next</p><h2 style="font-size:1.4rem">Technote 02: CI/CD assisted by AI agents</h2><p class="muted">Who reviews each hop, what the AI explains and fixes, and which QA chores run by themselves.</p></div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><a class="btn ghost" href="/videos/?tag=seven%20levels#all">Watch it in a video</a><a class="btn primary" href="/technotes/ai-assisted-cicd/">Read technote 02 →</a></div>
+</div></section>
+</main>
+<footer class="site"><div class="wrap">
+  <span>Ring Promoter — a control plane for release promotion · <span class="mono">int → test → acc → prod</span></span>
+  <span><a href="/technotes/">Technotes</a> · <a href="/videos/">Videos</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="https://github.com/bwalia/ring-promoter">GitHub ↗</a></span>
+</div></footer>
+<script src="/technotes/belts.js" defer></script>
+</body></html>
