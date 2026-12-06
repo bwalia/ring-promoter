@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { Reveal } from "./reveal";
+import { thumbSrc, videoHref, videos } from "@/lib/videos";
 
 const VIDEOS = [
   {
@@ -15,6 +17,9 @@ const VIDEOS = [
     blurb: "The promotion protocol, live jobs, and the Radar view console.",
   },
 ] as const;
+
+// Everything else in the library, as small thumbnails under the two players.
+const MORE = videos.filter((v) => !VIDEOS.some((f) => f.id === v.youtubeId));
 
 export function WatchVideo() {
   return (
@@ -56,6 +61,40 @@ export function WatchVideo() {
             </Reveal>
           ))}
         </div>
+        <Reveal delay={0.2}>
+          <div className="mt-12 flex items-baseline justify-between gap-4">
+            <h3 className="text-sm font-semibold text-neutral-100">More videos</h3>
+            <Link href="/videos/" className="text-[13px] font-medium text-emerald-400 hover:underline">
+              Browse all {videos.length} videos →
+            </Link>
+          </div>
+          <ul className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+            {MORE.map((v) => (
+              <li key={v.slug}>
+                <Link href={videoHref(v)} className="group block">
+                  <span className="relative block aspect-video overflow-hidden rounded-lg border border-white/[0.08] bg-black">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized local file */}
+                    <img
+                      src={thumbSrc(v)}
+                      alt=""
+                      width={1280}
+                      height={720}
+                      loading="lazy"
+                      decoding="async"
+                      className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                    />
+                    <span className="absolute bottom-1.5 right-1.5 rounded bg-black/80 px-1 py-px font-mono text-[10px] text-neutral-100">
+                      {v.duration}
+                    </span>
+                  </span>
+                  <span className="mt-2 block text-[13px] leading-snug text-neutral-300 group-hover:text-neutral-50">
+                    {v.title}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Reveal>
       </div>
     </section>
   );

@@ -29,6 +29,7 @@ import { ReleasesSection } from "@/components/landing/releases-section";
 import { WatchVideo } from "@/components/landing/watch-video";
 import { YamlPanel } from "@/components/landing/yaml-parse";
 import { cn } from "@/lib/utils";
+import { RingMark } from "@/components/ring-mark";
 
 export const metadata: Metadata = {
   title: "Ring Promoter — Every release earns production",
@@ -72,6 +73,7 @@ export default function LandingPage() {
 function Nav() {
   const links = [
     ["Watch", "#watch"],
+    ["Videos", "videos/"],
     ["Releases", "#releases"],
     ["Protocol", "#protocol"],
     ["Live ops", "#live-ops"],
@@ -119,16 +121,6 @@ function Nav() {
         </div>
       </div>
     </header>
-  );
-}
-
-function RingMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden className={className}>
-      <circle cx="12" cy="12" r="10" stroke="#22c55e" strokeWidth="1.5" strokeDasharray="2 3.2" />
-      <circle cx="12" cy="12" r="5.5" stroke="#e5e5e5" strokeWidth="1.5" />
-      <circle cx="12" cy="12" r="1.6" fill="#e5e5e5" />
-    </svg>
   );
 }
 
