@@ -30,6 +30,8 @@ import { WatchVideo } from "@/components/landing/watch-video";
 import { YamlPanel } from "@/components/landing/yaml-parse";
 import { cn } from "@/lib/utils";
 import { RingMark } from "@/components/ring-mark";
+import { SiteHeader } from "@/components/site-header";
+import { CONSOLE_URL } from "@/components/site-nav";
 
 export const metadata: Metadata = {
   title: "Ring Promoter — Every release earns production",
@@ -46,7 +48,7 @@ export default function LandingPage() {
     <div className="relative min-h-screen overflow-x-clip bg-[#090909] text-[length:var(--rp-font-body)] text-neutral-300 antialiased selection:bg-emerald-500/25 selection:text-white">
       <ScrollRefresh />
       <Spine />
-      <Nav />
+      <SiteHeader current="home" />
       <main>
         <Hero />
         <WatchVideo />
@@ -69,60 +71,6 @@ export default function LandingPage() {
 }
 
 /* ── chrome ──────────────────────────────────────────────────────────── */
-
-function Nav() {
-  const links = [
-    ["Watch", "#watch"],
-    ["Videos", "videos/"],
-    ["Releases", "#releases"],
-    ["Protocol", "#protocol"],
-    ["Live ops", "#live-ops"],
-    ["Deployers", "#deployers"],
-    ["Config", "#config"],
-    ["FAQ", "#faq"],
-    ["Compare", "compare/"],
-  ] as const;
-  return (
-    <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#090909]/85 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <a href="#" className="flex items-center gap-2.5">
-          <RingMark className="size-6" />
-          <span className="whitespace-nowrap font-display text-[15px] font-semibold tracking-tight text-neutral-50">
-            Ring Promoter
-          </span>
-        </a>
-        <nav aria-label="Sections" className="hidden items-center gap-5 lg:flex xl:gap-6">
-          {links.map(([label, href]) => (
-            <a
-              key={href}
-              href={href}
-              className="whitespace-nowrap text-[13px] text-neutral-400 transition-colors hover:text-neutral-100"
-            >
-              {label}
-            </a>
-          ))}
-        </nav>
-        <div className="flex items-center gap-3 sm:gap-4">
-          <AppStoreBadge size="sm" compact />
-          <a
-            href={GITHUB}
-            target="_blank"
-            rel="noreferrer"
-            className="hidden whitespace-nowrap text-[13px] text-neutral-400 transition-colors hover:text-neutral-100 xl:block"
-          >
-            GitHub ↗
-          </a>
-          <Link
-            href="/"
-            className="hidden whitespace-nowrap rounded-md bg-neutral-100 px-3 py-1.5 text-[13px] font-medium sm:block text-neutral-900 transition-colors hover:bg-white"
-          >
-            Open the console
-          </Link>
-        </div>
-      </div>
-    </header>
-  );
-}
 
 function Footer() {
   return (
@@ -152,9 +100,9 @@ function Footer() {
           <a href={GITHUB} target="_blank" rel="noreferrer" className="transition-colors hover:text-neutral-200">
             GitHub ↗
           </a>
-          <Link href="/" className="transition-colors hover:text-neutral-200">
+          <a href={CONSOLE_URL} className="transition-colors hover:text-neutral-200">
             Console
-          </Link>
+          </a>
         </div>
       </div>
       <div className="mx-auto max-w-6xl px-4 pb-8 sm:px-6">
@@ -221,12 +169,12 @@ function Hero() {
             className="ls-rise mt-8 flex flex-wrap items-center justify-center gap-3"
             style={{ "--d": "0.52s" } as React.CSSProperties}
           >
-            <Link
-              href="/"
+            <a
+              href={CONSOLE_URL}
               className="rounded-md bg-neutral-100 px-5 py-2.5 text-sm font-medium text-neutral-900 transition-colors hover:bg-white"
             >
               Open the console
-            </Link>
+            </a>
             <a
               href={`${GITHUB}#how-it-works`}
               target="_blank"

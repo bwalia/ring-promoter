@@ -12,6 +12,7 @@ import {
   related,
   seconds,
   SITE_URL,
+  tagHref,
   thumbSrc,
   topicTitle,
   upNext,
@@ -57,6 +58,7 @@ function structuredData(v: Video) {
     "@type": "VideoObject",
     name: v.title,
     description: v.summary,
+    keywords: v.keywords.join(", "),
     thumbnailUrl: `${SITE_URL}${thumbSrc(v)}`,
     uploadDate: v.uploadDate,
     duration: isoDuration(total),
@@ -147,6 +149,19 @@ export default async function VideoPage({ params }: { params: Promise<{ slug: st
                   {v.note}
                 </p>
               )}
+              <h3 className="mt-7 text-sm font-semibold text-neutral-100">Tags</h3>
+              <ul className="mt-3 flex flex-wrap gap-1.5">
+                {v.keywords.map((k) => (
+                  <li key={k}>
+                    <a
+                      href={tagHref(k)}
+                      className="inline-block rounded-full border border-white/[0.12] px-2.5 py-0.5 text-[13px] text-neutral-300 transition-colors hover:border-emerald-500/50 hover:text-emerald-300"
+                    >
+                      #{k}
+                    </a>
+                  </li>
+                ))}
+              </ul>
               <p className="mt-6 flex flex-wrap gap-2">
                 {v.topics.map((t) => (
                   <a

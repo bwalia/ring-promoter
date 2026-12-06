@@ -97,6 +97,10 @@ jobs:
         working-directory: web
         env:
           NEXT_OUTPUT: export
+          # On the public site "/" is the landing page, so "Open the console"
+          # goes to the live training instance instead (the embedded console
+          # build leaves this unset and links to its own "/").
+          NEXT_PUBLIC_CONSOLE_URL: ${{ vars.PUBLIC_CONSOLE_URL || 'https://ring-promoter.fictionally.org/' }}
         run: npx next build
 
       - name: Assemble landing-only site
