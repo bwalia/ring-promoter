@@ -127,6 +127,8 @@ jobs:
           cp -R web/out/ios site/ios
           # Standalone comparison page (web/public/compare) at /compare/.
           cp -R web/out/compare site/compare
+          # Technotes (web/public/technotes): static HTML deep dives at /technotes/.
+          cp -R web/out/technotes site/technotes
           # The video library: /videos/ and one page per video at
           # /videos/<slug>/. The export writes videos.html and
           # videos/<slug>.html; Pages serves a directory's index.html, so each

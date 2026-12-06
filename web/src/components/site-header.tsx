@@ -11,7 +11,7 @@ import { CONSOLE_URL, SITE_NAV, type NavItem, type NavLink } from "@/components/
 // route, so client-side <Link> navigation could fetch the wrong page.
 /* eslint-disable @next/next/no-html-link-for-pages */
 
-type Current = "home" | "videos" | "compare" | "legal";
+type Current = "home" | "videos" | "compare" | "legal" | "technotes";
 
 function isGroup(i: NavItem): i is Extract<NavItem, { items: NavLink[] }> {
   return "items" in i;
@@ -114,7 +114,9 @@ export function SiteHeader({ current, wide = true }: { current: Current; wide?: 
   }, []);
 
   const active = (href: string) =>
-    (current === "videos" && href === "/videos/") || (current === "compare" && href === "/compare/");
+    (current === "videos" && href === "/videos/") ||
+    (current === "compare" && href === "/compare/") ||
+    (current === "technotes" && href === "/technotes/");
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#090909]/85 backdrop-blur-md">

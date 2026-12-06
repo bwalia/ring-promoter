@@ -27,6 +27,8 @@ import { Reveal } from "@/components/landing/reveal";
 import { Spine } from "@/components/landing/spine";
 import { ReleasesSection } from "@/components/landing/releases-section";
 import { WatchVideo } from "@/components/landing/watch-video";
+import { Chapter, JourneyStrip } from "@/components/landing/journey";
+import { GatesSection } from "@/components/landing/gates-section";
 import { YamlPanel } from "@/components/landing/yaml-parse";
 import { cn } from "@/lib/utils";
 import { RingMark } from "@/components/ring-mark";
@@ -51,16 +53,33 @@ export default function LandingPage() {
       <SiteHeader current="home" />
       <main>
         <Hero />
-        <WatchVideo />
-        <ReleasesSection />
+        <JourneyStrip />
+
+        <Chapter id="why" />
+        <Why />
         <FactStrip />
+
+        <Chapter id="protocol" />
         <Protocol />
         <AutoPromote />
-        <LiveOps />
+
+        <Chapter id="gates" />
+        <GatesSection />
+
+        <Chapter id="gate" />
         <ProdGate />
-        <Deployers />
+
+        <Chapter id="live-ops" />
+        <LiveOps />
         <IosAppSection />
+
+        <Chapter id="deployers" />
+        <Deployers />
         <Config />
+
+        <Chapter id="watch" />
+        <WatchVideo />
+        <ReleasesSection />
         <Roadmap />
         <Faq />
         <ClosingCta />
@@ -113,6 +132,29 @@ function Footer() {
 }
 
 /* ── hero ────────────────────────────────────────────────────────────── */
+
+/* ── 01 · why rings ─────────────────────────────────────────────────── */
+
+function Why() {
+  return (
+    <section id="why" className="scroll-mt-20">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 pb-14 pt-8 sm:px-6 lg:grid-cols-[1.1fr_1fr]">
+        <Reveal variant="mask">
+          <h2 className="text-balance font-display text-[length:var(--rp-font-h2)] font-bold tracking-[-0.02em] text-neutral-50">
+            Earn production. Don&rsquo;t bet on it.
+          </h2>
+        </Reveal>
+        <Reveal delay={0.08}>
+          <p className="text-pretty text-[length:var(--rp-font-lead)] leading-[1.7] text-neutral-400">
+            Code now arrives faster than people can review it, and a big-bang deploy bets everything on one push. Ring
+            Promoter makes each version earn the next ring: int, then test, then acc, then prod. It checks the evidence
+            at every step, rolls back on its own when a ring turns unhealthy, and keeps the record of every move.
+          </p>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
 
 function Hero() {
   return (
@@ -176,12 +218,10 @@ function Hero() {
               Open the console
             </a>
             <a
-              href={`${GITHUB}#how-it-works`}
-              target="_blank"
-              rel="noreferrer"
+              href="/technotes/conveyor-belts/"
               className="rounded-md border border-white/15 px-5 py-2.5 text-sm font-medium text-neutral-200 transition-colors hover:bg-white/[0.06]"
             >
-              Read the deployment model
+              See how it works
             </a>
           </div>
           <div

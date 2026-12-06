@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Technotes — Ring Promoter</title>
+<meta name="description" content="Ring Promoter technotes: how it works, in depth. The conveyor belts every release rides, and CI/CD assisted by AI agents.">
+<link rel="canonical" href="https://www.ringpromoter.com/technotes/">
+<meta property="og:title" content="Technotes — Ring Promoter"><meta property="og:description" content="Ring Promoter technotes: how it works, in depth. The conveyor belts every release rides, and CI/CD assisted by AI agents."><meta property="og:type" content="article">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/technotes/technotes.css">
+</head>
+<body>
+  <!-- The site-wide menu. Keep in step with web/src/components/site-nav.ts. -->
+  <header class="top"><div class="wrap">
+    <a class="brand" href="/"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="2 3.2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="var(--fg)" stroke-width="1.5"/><circle cx="12" cy="12" r="1.6" fill="var(--fg)"/></svg>Ring Promoter</a>
+    <nav class="site-nav" aria-label="Main">
+      <details><summary>Product</summary><div class="dd"><a href="/#why">Why rings</a><a href="/#protocol">How a release travels</a><a href="/#gates">The gates that decide</a><a href="/#gate">Production stays human</a><a href="/#live-ops">Run it day to day</a><a href="/#deployers">Fits your stack</a><a href="/#ios">iPhone &amp; iPad app</a></div></details>
+      <a href="/technotes/" aria-current="page">Technotes</a>
+      <a href="/videos/">Videos</a>
+      <a href="/#releases">What's new</a>
+      <a href="/compare/">Compare</a>
+      <details><summary>Resources</summary><div class="dd"><a href="/#faq">FAQ</a><a href="/#roadmap">Roadmap</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="https://github.com/bwalia/ring-promoter" target="_blank" rel="noreferrer">GitHub ↗</a><a href="https://www.youtube.com/@balinderwalia" target="_blank" rel="noreferrer">YouTube ↗</a></div></details>
+    </nav>
+    <form class="vsearch" action="/videos/" method="get" role="search"><label class="sr" for="nav-q">Search videos</label><input id="nav-q" name="q" type="search" placeholder="Search videos"></form>
+    <a class="console" href="https://ring-promoter.fictionally.org/">Open the console</a>
+  </div></header>
+
+<main>
+<div class="hero"><div class="wrap">
+  <p class="eyebrow">Technotes</p>
+  <h1>How Ring Promoter works, in depth.</h1>
+  <p class="lead">Short, exact notes for the people who will run it: platform engineers, SREs and release managers. Each one explains a part of the product the way it actually behaves.</p>
+</div></div>
+<section class="band"><div class="wrap">
+  <div class="grid g2">
+    <a class="card" href="/technotes/conveyor-belts/" style="text-decoration:none;color:inherit;display:block">
+      <p class="eyebrow">Technote 01 · How it works</p>
+      <h2 style="font-size:1.45rem;margin:10px 0 10px">Every release rides a conveyor belt</h2>
+      <p class="muted">The ring belt from int to prod, the seven levels of DevOps with a security checkpoint at each, what is inside one gate, and the deploy–verify–rollback loop. Animated, with scenarios you can play.</p>
+      <p class="chips"><span class="chip">rings</span><span class="chip">gates</span><span class="chip">seven levels</span><span class="chip">rollback</span><span class="chip">departure boards</span></p>
+      <p style="margin:14px 0 0;color:var(--accent);font-weight:600">Read technote 01 →</p>
+    </a>
+    <a class="card" href="/technotes/ai-assisted-cicd/" style="text-decoration:none;color:inherit;display:block">
+      <p class="eyebrow">Technote 02 · AI-assisted CI/CD</p>
+      <h2 style="font-size:1.45rem;margin:10px 0 10px">Let the agents do the chores. Keep the decisions.</h2>
+      <p class="muted">Who does what between CI, deterministic gates, the AI crew and people; the QA chores that now run by themselves; flight modes; and the guard rails that keep the AI from weakening a gate.</p>
+      <p class="chips"><span class="chip">AI crew</span><span class="chip">flight modes</span><span class="chip">QA automation</span><span class="chip">test kit</span><span class="chip">guard rails</span></p>
+      <p style="margin:14px 0 0;color:var(--accent);font-weight:600">Read technote 02 →</p>
+    </a>
+  </div>
+  <p class="muted" style="margin-top:28px">Prefer to watch? <a href="/videos/">The video library</a> shows the same features in real sessions.</p>
+</div></section>
+</main>
+<footer class="site"><div class="wrap">
+  <span>Ring Promoter — a control plane for release promotion · <span class="mono">int → test → acc → prod</span></span>
+  <span><a href="/technotes/">Technotes</a> · <a href="/videos/">Videos</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="https://github.com/bwalia/ring-promoter">GitHub ↗</a></span>
+</div></footer>
+</body></html>
