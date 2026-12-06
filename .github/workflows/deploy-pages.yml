@@ -67,7 +67,10 @@ jobs:
       - name: Install dependencies
         working-directory: web
         timeout-minutes: 8
-        run: npm ci
+        # --prefer-offline: use the runner's own npm cache (~/.npm) without
+        # asking the registry about every package. From mac-studio each
+        # registry lookup took ~3 s (Dec 2026), which ran npm ci past 8 min.
+        run: npm ci --prefer-offline --no-audit --no-fund
 
       # In order: explicit override, the repo's own CNAME file, the Pages API.
       # Worked out in bash rather than a `${{ a && b || c }}` expression:
