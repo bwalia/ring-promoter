@@ -40,6 +40,38 @@ export const topics: { id: TopicId; title: string; lead: string }[] = [
 
 export const videos: Video[] = [
   {
+    slug: "grafana-go-no-go-gates",
+    youtubeId: "xsZ7QX6wKZ8",
+    title: "Grafana go / no-go gates: how QA and security evidence decides every promotion",
+    tagline: "CI pushes the evidence, Grafana shows it, and every hop reads GO, CHECK, NO-GO or UNKNOWN.",
+    summary:
+      "A live walkthrough of the Grafana gate on the training instance. CI pushes unit-test and security-scan results as metrics; Ring Promoter reads them through Grafana with a read-only token and judges each check against its thresholds. A real govulncheck no-go is fixed with Go 1.26.11, Hello World is promoted from int to test, Hello Java is held by 25 critical image CVEs, and production still waits for a QA sign-off for the exact version.",
+    points: [
+      "How CI evidence becomes Grafana metrics, and how Ring Promoter reads them",
+      "Thresholds per check: GO, CHECK, NO-GO, and UNKNOWN when there is no data",
+      "A real no-go fixed: GO-2026-6859 in net/http, cleared by Go 1.26.11",
+      "A GO promotion from int to test, with automatic rollback behind it",
+      "A NO-GO held with its reason: Hello Java's image CVEs",
+      "Overrides need a reason and are audited; production needs QA sign-off",
+    ],
+    duration: "3:59",
+    uploadDate: "2026-12-06",
+    topics: ["gates"],
+    captions: true,
+    chapters: [
+      { t: "0:00", title: "Grafana go / no-go gates" },
+      { t: "0:27", title: "Evidence from CI, in Grafana" },
+      { t: "0:51", title: "Thresholds: go, check, no-go, unknown" },
+      { t: "1:24", title: "A real no-go, fixed" },
+      { t: "1:53", title: "GO: promote Hello World to test" },
+      { t: "2:32", title: "NO-GO: Hello Java's image" },
+      { t: "2:53", title: "Held, with the reason" },
+      { t: "3:22", title: "Production stays human" },
+      { t: "3:39", title: "Wrap-up" },
+    ],
+    keywords: ["grafana","qa gates","go no-go","evidence gate","unit tests","coverage","govulncheck","grype","cve","security scans","override","qa sign-off","prometheus","pushgateway"],
+  },
+  {
     slug: "release-day-ai-crew",
     youtubeId: "Bn-wLqOAeMY",
     title: "Release day: the AI crew decides what ships",
