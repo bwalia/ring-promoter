@@ -40,6 +40,41 @@ export const topics: { id: TopicId; title: string; lead: string }[] = [
 
 export const videos: Video[] = [
   {
+    slug: "seven-levels-of-devops",
+    youtubeId: "65Z9YAJT2MQ",
+    title: "The seven levels of DevOps, with a DevSecOps checkpoint at each",
+    tagline: "Save, Test, Pack, Build, Run, Watch, Budget: what each level solves, and the security check that guards it.",
+    summary:
+      "A tour of the seven levels of DevOps on Hello Java, live on the training instance. Each level starts from the problem it solves: Git, CI/CD, containers, infrastructure as code, Kubernetes, metrics and error budgets. Ring Promoter scores the app against each level and puts a DevSecOps checkpoint at it (secrets, SAST, image, dependency and licence scans, IaC and DAST), judged on the exact release on the belt. Green is evidence, amber is the next step, and red stops the release. Level seven ends with an enforced 99.5% SLO: a spent error budget blocks promotion, while rollbacks are never blocked.",
+    points: [
+      "The conveyor belt: the release rides through seven stations",
+      "Save and Test: Git, deploy history, ring pipeline; secrets and SAST checkpoints",
+      "Pack: container images and the image scan, on the exact release",
+      "Build and Run: Helm in Git, Kubernetes; IaC and DAST as next steps",
+      "Watch: every ring probed every 30 seconds, Grafana dashboards as gates",
+      "Budget: an enforced 99.5% SLO, and why a spent budget blocks the hop",
+    ],
+    duration: "4:45",
+    uploadDate: "2026-12-08",
+    topics: ["getting-started", "gates"],
+    captions: true,
+    chapters: [
+      { t: "0:00", title: "Seven levels of DevOps, and DevSecOps at each" },
+      { t: "0:26", title: "The conveyor belt" },
+      { t: "0:46", title: "1 · Save: Git" },
+      { t: "1:11", title: "2 · Test: CI/CD" },
+      { t: "1:38", title: "3 · Pack: Docker" },
+      { t: "2:00", title: "4 · Build: infrastructure as code" },
+      { t: "2:26", title: "5 · Run: Kubernetes" },
+      { t: "2:48", title: "6 · Watch: metrics" },
+      { t: "3:12", title: "7 · Budget: error budgets" },
+      { t: "3:37", title: "Probed every 30 seconds" },
+      { t: "4:01", title: "A spent budget blocks the hop" },
+      { t: "4:26", title: "Wrap-up" },
+    ],
+    keywords: ["seven levels of devops","devops maturity","devsecops","git","ci/cd","docker","terraform","infrastructure as code","helm","kubernetes","metrics","observability","error budget","slo","gitleaks","semgrep","grype","sast","dast","sca","licence scan","java","hello java"],
+  },
+  {
     slug: "devsecops-26-critical-cves-to-zero",
     youtubeId: "GWVLM1PJXAQ",
     title: "DevSecOps for real: 26 critical CVEs to zero, gated by Ring Promoter",
