@@ -3,6 +3,7 @@ package promoter
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -117,5 +118,25 @@ func TestObservabilityView(t *testing.T) {
 	}
 	if o.Rings[0].Budget != nil {
 		t.Fatalf("int is not covered by the default SLO rings")
+	}
+}
+
+// Checkpoints judge the release on the belt (the first ring's version), not
+// whichever version was re-scanned last: the nightly run re-scans older
+// versions still deployed further along, after the candidate.
+func TestDevOpsCheckpointsJudgeCandidate(t *testing.T) {
+	scans := []store.SecurityScan{
+		{Kind: config.ScanContainer, Scanner: "grype", Version: "v2", ScannedAt: time.Date(2026, 12, 8, 20, 0, 0, 0, time.UTC)},
+		{Kind: config.ScanContainer, Scanner: "grype", Version: "v1", Critical: 26, High: 112, ScannedAt: time.Date(2026, 12, 8, 20, 5, 0, 0, time.UTC)},
+	}
+	if st, d := scanStatus(scans, config.ScanContainer, "v2"); st != "pass" || !strings.Contains(d, "on v2") {
+		t.Fatalf("candidate v2 is clean: got %s %q", st, d)
+	}
+	// No scan of the candidate yet: the newest scan of any version stands in.
+	if st, d := scanStatus(scans, config.ScanContainer, "v3"); st != "fail" || !strings.Contains(d, "on v1") {
+		t.Fatalf("fallback to newest: got %s %q", st, d)
+	}
+	if st, _ := scanStatus(scans, config.ScanSAST, "v2"); st != "missing" {
+		t.Fatalf("no sast scan: got %s", st)
 	}
 }

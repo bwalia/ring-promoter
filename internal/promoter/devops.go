@@ -205,18 +205,29 @@ type DevOpsView struct {
 	Levels  []Level `json:"levels"`
 }
 
-// scanStatus returns the newest scan status of a kind for the newest scanned
-// version: pass when it has no critical/high findings, fail otherwise.
-func scanStatus(scans []store.SecurityScan, kind string) (string, string) {
-	var best *store.SecurityScan
+// scanStatus returns the status of the newest scan of a kind for the release
+// on the belt (candidate): pass when it has no critical/high findings, fail
+// otherwise. The candidate is what the belt's parcel shows, so a checkpoint
+// must judge it, not whichever version was re-scanned last (nightly runs
+// re-scan every deployed version, older ones included). Only when the
+// candidate has no scan of that kind does the newest scan of any version
+// stand in, so the checkpoint is not reported missing for a fresh build.
+func scanStatus(scans []store.SecurityScan, kind, candidate string) (string, string) {
+	var best, bestAny *store.SecurityScan
 	for i := range scans {
 		s := &scans[i]
 		if s.Kind != kind {
 			continue
 		}
-		if best == nil || s.ScannedAt.After(best.ScannedAt) {
+		if bestAny == nil || s.ScannedAt.After(bestAny.ScannedAt) {
+			bestAny = s
+		}
+		if candidate != "" && s.Version == candidate && (best == nil || s.ScannedAt.After(best.ScannedAt)) {
 			best = s
 		}
+	}
+	if best == nil {
+		best = bestAny
 	}
 	if best == nil {
 		return "missing", "no " + kind + " scan reported"
@@ -252,8 +263,20 @@ func (p *Promoter) DevOps(ctx context.Context, app string) (DevOpsView, error) {
 			}
 		}
 	}
+	// The release on the belt: the version in the first ring that has one,
+	// the same one the console draws as the parcel.
+	candidate := ""
+	for _, r := range ring.All() {
+		if _, ok := ac.Rings[r.Name]; !ok {
+			continue
+		}
+		if st, err := p.store.GetRingState(ctx, app, r.Name); err == nil && st.CurrentVersion != "" {
+			candidate = st.CurrentVersion
+			break
+		}
+	}
 	cp := func(id, label, kind string) Checkpoint {
-		st, d := scanStatus(scans, kind)
+		st, d := scanStatus(scans, kind, candidate)
 		return Checkpoint{ID: id, Label: label, Kind: kind, Status: st, Detail: d, Enforced: enforcedKinds[kind]}
 	}
 
