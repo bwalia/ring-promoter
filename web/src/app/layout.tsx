@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, Poppins, Unbounded } from "next/font/google";
+import { Bricolage_Grotesque, Inter, JetBrains_Mono, Poppins, Unbounded } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { Providers } from "@/components/providers";
@@ -17,6 +17,21 @@ const unbounded = Unbounded({
   variable: "--font-display",
   subsets: ["latin"],
   weight: ["500", "700"],
+  display: "swap",
+});
+
+// Marketing site faces (KeyNudge family): Bricolage Grotesque display at
+// heavy weight with tight tracking, Inter body. Scoped to `.mk` pages in
+// globals.css, so the console keeps its own faces.
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-mk-display",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const inter = Inter({
+  variable: "--font-mk-body",
+  subsets: ["latin"],
   display: "swap",
 });
 
@@ -57,7 +72,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${poppins.variable} ${unbounded.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${poppins.variable} ${unbounded.variable} ${jetbrainsMono.variable} ${bricolage.variable} ${inter.variable} h-full antialiased`}
     >
       <body className="min-h-full">
         <Providers>{children}</Providers>

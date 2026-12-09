@@ -38,7 +38,7 @@ export function VideoPlayer({ video }: { video: Video }) {
   return (
     <div
       id="player"
-      className="overflow-hidden rounded-xl border border-white/[0.08] bg-black shadow-[0_0_0_1px_rgba(34,197,94,0.08),0_24px_80px_-32px_rgba(0,0,0,0.85)]"
+      className="overflow-hidden rounded-xl border border-mk-ink/[0.08] bg-black shadow-[var(--mk-shadow)]"
     >
       <div className="relative aspect-video">
         {start === null ? (
@@ -51,7 +51,7 @@ export function VideoPlayer({ video }: { video: Video }) {
             {/* eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized local file */}
             <img src={thumbSrc(video)} alt="" width={1280} height={720} className="size-full object-cover" />
             <span className="absolute inset-0 grid place-items-center bg-black/10 transition-colors group-hover:bg-black/25">
-              <span className="grid size-16 place-items-center rounded-full bg-emerald-500 text-black shadow-lg transition-transform group-hover:scale-105 sm:size-20">
+              <span className="grid size-16 place-items-center rounded-full bg-mk-accent text-mk-on-accent shadow-lg transition-transform group-hover:scale-105 sm:size-20">
                 <Play className="ml-1 size-7 fill-current sm:size-8" aria-hidden />
               </span>
             </span>

@@ -44,22 +44,22 @@ export function FactStrip() {
   );
 
   return (
-    <section ref={scope} className="border-y border-white/[0.07]">
-      <div className="mx-auto grid max-w-6xl grid-cols-2 divide-white/[0.07] max-lg:gap-px lg:grid-cols-4 lg:divide-x">
+    <section ref={scope} className="border-y border-mk-ink/[0.07]">
+      <div className="mx-auto grid max-w-6xl grid-cols-2 divide-mk-ink/[0.07] max-lg:gap-px lg:grid-cols-4 lg:divide-x">
         {FACTS.map(([title, sub], i) => (
           <div key={title} className="relative overflow-hidden px-4 py-6 sm:px-6">
             <div
               aria-hidden
-              className={`fs-sweep fs-sweep-${i} pointer-events-none absolute inset-y-0 left-0 w-full bg-gradient-to-r from-transparent via-emerald-500/[0.08] to-transparent`}
+              className={`fs-sweep fs-sweep-${i} pointer-events-none absolute inset-y-0 left-0 w-full bg-gradient-to-r from-transparent via-mk-accent/[0.08] to-transparent`}
             />
             <div className={`fs-body fs-body-${i}`}>
-              <p className="flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-widest text-neutral-500">
+              <p className="flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-widest text-mk-subtle">
                 {title}
-                <span className={`fs-tick fs-tick-${i} text-emerald-500`} aria-hidden>
+                <span className={`fs-tick fs-tick-${i} text-mk-accent-text`} aria-hidden>
                   ✓
                 </span>
               </p>
-              <p className="mt-1.5 text-sm text-neutral-300">{sub}</p>
+              <p className="mt-1.5 text-sm text-mk-ink-2">{sub}</p>
             </div>
           </div>
         ))}

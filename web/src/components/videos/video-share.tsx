@@ -7,7 +7,7 @@ export function VideoShare({ url, title, youtubeId }: { url: string; title: stri
   const [copied, setCopied] = useState(false);
   const enc = encodeURIComponent;
   const link =
-    "inline-flex h-9 items-center gap-1.5 rounded-md border border-white/[0.12] px-3 text-[13px] text-neutral-300 transition-colors hover:border-emerald-500/50 hover:text-neutral-50";
+    "inline-flex h-9 items-center gap-1.5 rounded-md border border-mk-ink/[0.12] px-3 text-[13px] text-mk-ink-2 transition-colors hover:border-mk-accent/50 hover:text-mk-ink";
   return (
     <div className="flex flex-wrap gap-2">
       <button
@@ -20,7 +20,7 @@ export function VideoShare({ url, title, youtubeId }: { url: string; title: stri
           })
         }
       >
-        {copied ? <Check className="size-3.5 text-emerald-400" aria-hidden /> : <Link2 className="size-3.5" aria-hidden />}
+        {copied ? <Check className="size-3.5 text-mk-accent-text" aria-hidden /> : <Link2 className="size-3.5" aria-hidden />}
         {copied ? "Link copied" : "Copy link"}
       </button>
       <a className={link} target="_blank" rel="noreferrer" href={`https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}`}>

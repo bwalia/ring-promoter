@@ -71,9 +71,9 @@ export default function SupportPage() {
 
       <Section id="demo" heading="Trying it without a server">
         <p>
-          Tap <strong className="font-medium text-neutral-100">Explore in demo mode</strong>{" "}
+          Tap <strong className="font-medium text-mk-ink">Explore in demo mode</strong>{" "}
           on the first screen, or{" "}
-          <strong className="font-medium text-neutral-100">
+          <strong className="font-medium text-mk-ink">
             Settings → Switch to demo mode
           </strong>{" "}
           later. Demo mode runs the whole app from data bundled inside it, with
@@ -89,20 +89,20 @@ export default function SupportPage() {
               // Wrapped in a fragment because a bare keyable element inside an
               // array literal trips react/jsx-key; FactTable keys the rows.
               <>
-                <code className="font-mono text-[13px] text-neutral-300">demo</code>
+                <code className="font-mono text-[13px] text-mk-ink-2">demo</code>
               </>,
             ],
             [
               "Change-request code",
               <>
-                <code className="font-mono text-[13px] text-neutral-300">test</code>
+                <code className="font-mono text-[13px] text-mk-ink-2">test</code>
               </>,
             ],
           ]}
         />
         <p>
           To see a failure handled, seed any version string containing{" "}
-          <code className="font-mono text-[13px] text-neutral-300">bad</code> —
+          <code className="font-mono text-[13px] text-mk-ink-2">bad</code> —
           the health check fails and the ring rolls itself back.
         </p>
       </Section>
@@ -110,26 +110,26 @@ export default function SupportPage() {
       <Section id="connecting" heading="Connecting to your control plane">
         <p>
           Tap the instance banner at the top of any screen, then{" "}
-          <strong className="font-medium text-neutral-100">Add a cluster</strong>{" "}
-          (or <strong className="font-medium text-neutral-100">Settings → Manage clusters → +</strong>
+          <strong className="font-medium text-mk-ink">Add a cluster</strong>{" "}
+          (or <strong className="font-medium text-mk-ink">Settings → Manage clusters → +</strong>
           ). Two fields matter:
         </p>
         <Bullets
           items={[
             <>
-              <strong className="font-medium text-neutral-100">URL</strong> —
+              <strong className="font-medium text-mk-ink">URL</strong> —
               for example{" "}
-              <code className="font-mono text-[13px] text-neutral-300">
+              <code className="font-mono text-[13px] text-mk-ink-2">
                 https://ring-promoter.example.com
               </code>
               . A bare hostname gets{" "}
-              <code className="font-mono text-[13px] text-neutral-300">https://</code>{" "}
+              <code className="font-mono text-[13px] text-mk-ink-2">https://</code>{" "}
               added and a trailing slash is trimmed.
             </>,
             <>
-              <strong className="font-medium text-neutral-100">Token</strong> —
+              <strong className="font-medium text-mk-ink">Token</strong> —
               whatever the server was started with (its{" "}
-              <code className="font-mono text-[13px] text-neutral-300">
+              <code className="font-mono text-[13px] text-mk-ink-2">
                 RP_API_TOKEN
               </code>
               ). It is written to the Keychain only after the server accepts it.
@@ -183,7 +183,7 @@ export default function SupportPage() {
               "A warning triangle on an instance",
               <>
                 It is an{" "}
-                <code className="font-mono text-[13px] text-neutral-300">
+                <code className="font-mono text-[13px] text-mk-ink-2">
                   http://
                 </code>{" "}
                 address, so your token crosses the network in clear text. Fine
@@ -241,7 +241,7 @@ export default function SupportPage() {
           Your token lives in the iOS Keychain and is excluded from backups and
           device transfers; your server addresses live in ordinary app
           preferences. Nothing is sent to us.{" "}
-          <strong className="font-medium text-neutral-100">
+          <strong className="font-medium text-mk-ink">
             Settings → Forget every cluster
           </strong>{" "}
           erases every saved record, every token and the widget snapshot in one
@@ -269,7 +269,7 @@ export default function SupportPage() {
             </>,
           ]}
         />
-        <p className="text-[14px] text-neutral-500">
+        <p className="text-[14px] text-mk-subtle">
           {APP_NAME} is published by {PUBLISHER}.
         </p>
       </Section>

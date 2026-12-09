@@ -40,7 +40,7 @@ export function AppStoreBadge({
       rel="noreferrer"
       aria-label="Download Ring Promoter on the App Store for iPhone and iPad"
       className={cn(
-        "inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-white/25 bg-black text-white transition-colors hover:border-white/50 hover:bg-neutral-950",
+        "inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-[#ffffff40] bg-black text-[#ffffff] transition-colors hover:border-[#ffffff80] hover:bg-[#111]",
         size === "sm" ? "h-9 px-2.5" : "h-11 px-3.5",
         compact && "h-8 gap-1.5 px-2 sm:h-9 sm:gap-2 sm:px-2.5",
         className,

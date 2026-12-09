@@ -15,50 +15,60 @@
 <meta name="description" content="How Ring Promoter compares with Argo CD, Flux, Kargo, Spinnaker, Octopus, Harness and CI pipelines.">
 <link rel="icon" href="../favicon.ico">
 <title>Ring Promoter vs Argo CD</title>
+<script src="/technotes/theme.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400..700&family=JetBrains+Mono:wght@400;500;600&display=swap">
 <style>
 /* Layout: a single reading column (~68ch) that widens for the comparison matrix; ring sequence int→test→acc→prod is the recurring motif. Dark-first, matching the Ring Promoter landing page. */
 :root {
-  --bg: #0b0b0c;
-  --surface: #131315;
-  --surface-2: #1a1a1d;
-  --line: #26262a;
-  --fg: #ededee;
-  --muted: #9a9aa2;
-  --accent: #22c55e;
-  --accent-ink: #052e14;
-  --yes: #22c55e;
-  --part: #f59e0b;
-  --no: #ef4444;
-  --chip-yes-bg: rgba(34,197,94,.12);
-  --chip-part-bg: rgba(245,158,11,.13);
-  --chip-no-bg: rgba(239,68,68,.12);
-  --col-hi: rgba(34,197,94,.07);
-  --f-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --f-body: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Mirrors the `.mk` tokens in web/src/app/globals.css (KeyNudge family).
+     data-theme is set by /technotes/theme.js, shared with the Next pages. */
+  --bg: #0b1416;
+  --surface: #122125;
+  --surface-2: #17292d;
+  --line: #21363a;
+  --fg: #e8f0ee;
+  --muted: #93a9a6;
+  --accent: #3ee6b8;
+  --accent-ink: #04241c;
+  --yes: #3ee6b8;
+  --part: #fbbf24;
+  --no: #f87171;
+  --chip-yes-bg: rgba(62,230,184,.12);
+  --chip-part-bg: rgba(251,191,36,.13);
+  --chip-no-bg: rgba(248,113,113,.12);
+  --col-hi: rgba(62,230,184,.07);
+  --glow: rgba(62,230,184,.14);
+  --f-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --f-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --f-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --bg: #fafaf9; --surface: #ffffff; --surface-2: #f2f2f0; --line: #e3e3e0;
-    --fg: #111113; --muted: #5d5d66; --accent: #15803d; --accent-ink: #ffffff;
-    --yes: #15803d; --part: #b45309; --no: #b91c1c;
-    --chip-yes-bg: rgba(21,128,61,.10); --chip-part-bg: rgba(180,83,9,.10); --chip-no-bg: rgba(185,28,28,.09);
-    --col-hi: rgba(21,128,61,.06);
+    --bg: #f4f1ea; --surface: #fffdf8; --surface-2: #efeadf; --line: #e2ddd1;
+    --fg: #0e1a1c; --muted: #4e5b59; --accent: #0b7a5e; --accent-ink: #f4fbf8;
+    --yes: #0b7a5e; --part: #b45309; --no: #b91c1c;
+    --chip-yes-bg: rgba(11,122,94,.10); --chip-part-bg: rgba(180,83,9,.10); --chip-no-bg: rgba(185,28,28,.09);
+    --col-hi: rgba(11,122,94,.06); --glow: rgba(11,122,94,.1);
     color-scheme: light;
   }
 }
 :root[data-theme="light"] {
-  --bg: #fafaf9; --surface: #ffffff; --surface-2: #f2f2f0; --line: #e3e3e0;
-  --fg: #111113; --muted: #5d5d66; --accent: #15803d; --accent-ink: #ffffff;
-  --yes: #15803d; --part: #b45309; --no: #b91c1c;
-  --chip-yes-bg: rgba(21,128,61,.10); --chip-part-bg: rgba(180,83,9,.10); --chip-no-bg: rgba(185,28,28,.09);
-  --col-hi: rgba(21,128,61,.06);
-  color-scheme: light;
+    --bg: #f4f1ea; --surface: #fffdf8; --surface-2: #efeadf; --line: #e2ddd1;
+    --fg: #0e1a1c; --muted: #4e5b59; --accent: #0b7a5e; --accent-ink: #f4fbf8;
+    --yes: #0b7a5e; --part: #b45309; --no: #b91c1c;
+    --chip-yes-bg: rgba(11,122,94,.10); --chip-part-bg: rgba(180,83,9,.10); --chip-no-bg: rgba(185,28,28,.09);
+    --col-hi: rgba(11,122,94,.06); --glow: rgba(11,122,94,.1);
+    color-scheme: light;
 }
+h1, h2, h3 { font-weight: 760 !important; }
+h1 { letter-spacing: -0.045em !important; line-height: 1 !important; }
+h2 { letter-spacing: -0.04em !important; }
+.theme-switch { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; flex: none; }
+.theme-switch:hover { color: var(--fg); }
+:is(a, button, summary, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
 
 * { box-sizing: border-box; }
 body {
@@ -189,7 +199,7 @@ header.top { flex-wrap: wrap; row-gap: 12px; }
 .site-nav .dd a:hover { background: var(--surface-2); }
 .vsearch input { height: 32px; width: 150px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--fg); font: inherit; font-size: 13px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-a.console { padding: 6px 12px; border-radius: 6px; background: var(--fg); color: var(--bg); font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+a.console { padding: 7px 14px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 13px; font-weight: 650; text-decoration: none; white-space: nowrap; }
 @media (max-width: 1080px) { .vsearch { display: none; } }
 @media (max-width: 860px) { .site-nav { order: 10; width: 100%; margin-left: 0; overflow-x: auto; } header.top .appstore { margin-left: auto; } }
 @media (max-width: 520px) { a.console { display: none; } }

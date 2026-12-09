@@ -30,21 +30,21 @@ const shots = [
 
 export function IosAppSection() {
   return (
-    <section id="ios" className="scroll-mt-20 border-y border-white/[0.07] bg-[#0b0b0c]">
+    <section id="ios" className="scroll-mt-20 mk-band">
       <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 py-24 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Reveal variant="mask">
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-emerald-500/90">
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-mk-accent-text/90">
             iPhone &amp; iPad
           </p>
-          <h2 className="mt-3 text-balance font-display text-[length:var(--rp-font-h2)] font-bold tracking-[-0.02em] text-neutral-50">
+          <h2 className="mt-3 text-balance font-display text-[length:var(--rp-font-h2)] font-bold tracking-[-0.02em] text-mk-ink">
             Your release pipeline, in your pocket.
           </h2>
-          <p className="mt-4 text-pretty text-[length:var(--rp-font-lead)] leading-[1.7] text-neutral-400">
+          <p className="mt-4 text-pretty text-[length:var(--rp-font-lead)] leading-[1.7] text-mk-muted">
             See every ring, promote one hop at a time with the same gates enforced,
             and watch the job run live — or roll back from wherever you are. No
             server handy? Explore everything in offline demo mode.
           </p>
-          <ul className="mt-6 space-y-2 text-[13px] text-neutral-500">
+          <ul className="mt-6 space-y-2 text-[13px] text-mk-subtle">
             <li>• Connects to your own control plane with its API token</li>
             <li>• Production promotions still require the prod password</li>
             <li>• Free, no account, no tracking — iOS 17 or later</li>
@@ -53,7 +53,7 @@ export function IosAppSection() {
             <AppStoreBadge />
             <Link
               href={publicSitePage("/support")}
-              className="text-[13px] text-neutral-400 transition-colors hover:text-neutral-100"
+              className="text-[13px] text-mk-muted transition-colors hover:text-mk-ink"
             >
               App support →
             </Link>
@@ -65,7 +65,7 @@ export function IosAppSection() {
               <div
                 key={shot.src}
                 className={cn(
-                  "overflow-hidden rounded-[1.4rem] border border-white/10 bg-black shadow-2xl shadow-black/60",
+                  "overflow-hidden rounded-[1.4rem] border border-mk-ink/10 bg-black shadow-2xl shadow-black/60",
                   shot.label === "iPad" ? "w-[46%]" : "w-[24%]",
                   i === 0 && "translate-y-4",
                   i === 2 && "translate-y-8",

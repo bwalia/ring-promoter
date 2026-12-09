@@ -27,19 +27,19 @@ export function LegalPage({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-[#090909] text-neutral-300 antialiased selection:bg-emerald-500/25 selection:text-white">
+    <div className="mk min-h-screen bg-mk-paper text-mk-ink-2 antialiased selection:bg-mk-accent/25 selection:text-mk-ink">
       <SiteHeader current="legal" />
       <main className="mx-auto max-w-3xl px-4 pt-12 pb-20 sm:px-6">
-        <h1 className="font-display text-3xl font-bold tracking-tight text-neutral-50 sm:text-4xl">
+        <h1 className="font-display text-3xl font-bold tracking-tight text-mk-ink sm:text-4xl">
           {title}
         </h1>
-        <p className="mt-4 text-[15px] leading-relaxed text-neutral-400">
+        <p className="mt-4 text-[15px] leading-relaxed text-mk-muted">
           {intro}
         </p>
-        <p className="mt-6 font-mono text-xs text-neutral-500">
+        <p className="mt-6 font-mono text-xs text-mk-subtle">
           Last updated {LAST_UPDATED}
         </p>
-        <hr className="mt-8 border-white/[0.07]" />
+        <hr className="mt-8 border-mk-ink/[0.07]" />
         <div className="mt-10 space-y-10">{children}</div>
       </main>
       <LegalFooter />
@@ -59,10 +59,10 @@ export function Section({
 }) {
   return (
     <section id={id} className="scroll-mt-20">
-      <h2 className="font-display text-xl font-semibold tracking-tight text-neutral-100">
+      <h2 className="font-display text-xl font-semibold tracking-tight text-mk-ink">
         {heading}
       </h2>
-      <div className="mt-4 space-y-4 text-[15px] leading-relaxed text-neutral-300">
+      <div className="mt-4 space-y-4 text-[15px] leading-relaxed text-mk-ink-2">
         {children}
       </div>
     </section>
@@ -74,7 +74,7 @@ export function Bullets({ items }: { items: ReactNode[] }) {
     <ul className="space-y-2.5 pl-1">
       {items.map((item, i) => (
         <li key={i} className="flex gap-3">
-          <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-emerald-500/70" />
+          <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-mk-accent/70" />
           <span className="min-w-0">{item}</span>
         </li>
       ))}
@@ -85,7 +85,7 @@ export function Bullets({ items }: { items: ReactNode[] }) {
 /** A quiet emphasis box for the one or two things a reader must not miss. */
 export function Callout({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/[0.04] px-4 py-3.5 text-[14.5px] leading-relaxed text-neutral-200">
+    <div className="rounded-lg border border-mk-accent/20 bg-mk-accent/[0.04] px-4 py-3.5 text-[14.5px] leading-relaxed text-mk-ink-2">
       {children}
     </div>
   );
@@ -102,26 +102,26 @@ export function FactTable({
   rows: [ReactNode, ReactNode][];
 }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-white/[0.07]">
+    <div className="overflow-hidden rounded-lg border border-mk-ink/[0.07]">
       <table className="w-full border-collapse text-left text-[14px]">
         {caption ? <caption className="sr-only">{caption}</caption> : null}
         <thead>
-          <tr className="border-b border-white/[0.07] bg-white/[0.02]">
-            <th scope="col" className="px-4 py-2.5 font-medium text-neutral-200">
+          <tr className="border-b border-mk-ink/[0.07] bg-mk-ink/[0.02]">
+            <th scope="col" className="px-4 py-2.5 font-medium text-mk-ink-2">
               {head[0]}
             </th>
-            <th scope="col" className="px-4 py-2.5 font-medium text-neutral-200">
+            <th scope="col" className="px-4 py-2.5 font-medium text-mk-ink-2">
               {head[1]}
             </th>
           </tr>
         </thead>
         <tbody>
           {rows.map((row, i) => (
-            <tr key={i} className="border-b border-white/[0.05] last:border-0 align-top">
-              <th scope="row" className="px-4 py-3 font-normal text-neutral-200">
+            <tr key={i} className="border-b border-mk-ink/[0.05] last:border-0 align-top">
+              <th scope="row" className="px-4 py-3 font-normal text-mk-ink-2">
                 {row[0]}
               </th>
-              <td className="px-4 py-3 text-neutral-400">{row[1]}</td>
+              <td className="px-4 py-3 text-mk-muted">{row[1]}</td>
             </tr>
           ))}
         </tbody>
@@ -134,7 +134,7 @@ export function MailLink({ email }: { email: string }) {
   return (
     <a
       href={`mailto:${email}`}
-      className="text-emerald-400 underline decoration-emerald-500/40 underline-offset-2 transition-colors hover:text-emerald-300"
+      className="text-mk-accent-text underline decoration-mk-accent-text/40 underline-offset-2 transition-colors hover:text-mk-accent-text"
     >
       {email}
     </a>
@@ -147,7 +147,7 @@ export function Out({ href, children }: { href: string; children: ReactNode }) {
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="text-emerald-400 underline decoration-emerald-500/40 underline-offset-2 transition-colors hover:text-emerald-300"
+      className="text-mk-accent-text underline decoration-mk-accent-text/40 underline-offset-2 transition-colors hover:text-mk-accent-text"
     >
       {children}
     </a>
@@ -158,7 +158,7 @@ export function In({ href, children }: { href: string; children: ReactNode }) {
   return (
     <Link
       href={href}
-      className="text-emerald-400 underline decoration-emerald-500/40 underline-offset-2 transition-colors hover:text-emerald-300"
+      className="text-mk-accent-text underline decoration-mk-accent-text/40 underline-offset-2 transition-colors hover:text-mk-accent-text"
     >
       {children}
     </Link>
@@ -167,37 +167,37 @@ export function In({ href, children }: { href: string; children: ReactNode }) {
 
 function LegalFooter() {
   return (
-    <footer className="border-t border-white/[0.07]">
-      <div className="mx-auto flex max-w-3xl flex-col gap-3 px-4 py-8 text-[13px] text-neutral-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+    <footer className="border-t border-mk-ink/[0.07]">
+      <div className="mx-auto flex max-w-3xl flex-col gap-3 px-4 py-8 text-[13px] text-mk-subtle sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div className="flex flex-col gap-4">
           <span>{APP_NAME} — a control plane for release promotion</span>
           <AppStoreBadge size="sm" className="self-start" />
         </div>
         <div className="flex flex-wrap items-center gap-5">
-          <Link href="/privacy/" className="transition-colors hover:text-neutral-200">
+          <Link href="/privacy/" className="transition-colors hover:text-mk-ink-2">
             Privacy
           </Link>
-          <Link href="/terms/" className="transition-colors hover:text-neutral-200">
+          <Link href="/terms/" className="transition-colors hover:text-mk-ink-2">
             Terms
           </Link>
-          <Link href="/support/" className="transition-colors hover:text-neutral-200">
+          <Link href="/support/" className="transition-colors hover:text-mk-ink-2">
             Support
           </Link>
-          <Link href="/" className="transition-colors hover:text-neutral-200">
+          <Link href="/" className="transition-colors hover:text-mk-ink-2">
             Overview
           </Link>
           <a
             href={GITHUB_URL}
             target="_blank"
             rel="noreferrer"
-            className="transition-colors hover:text-neutral-200"
+            className="transition-colors hover:text-mk-ink-2"
           >
             GitHub ↗
           </a>
         </div>
       </div>
       <div className="mx-auto max-w-3xl px-4 pb-8 sm:px-6">
-        <SponsoredBy className="text-neutral-500" linkClassName="text-neutral-300 hover:text-neutral-100" />
+        <SponsoredBy className="text-mk-subtle" linkClassName="text-mk-ink-2 hover:text-mk-ink" />
       </div>
     </footer>
   );

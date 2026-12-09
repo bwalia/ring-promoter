@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { useTheme } from "next-themes";
 import { gsap, useGSAP } from "./gsap/setup";
 import { Reveal } from "./reveal";
 import { cn } from "@/lib/utils";
@@ -22,32 +23,48 @@ const RULES = [
 ] as const;
 
 const LEDGER = [
-  ["14:02:11", "✓ promote int → test · healthy", "text-emerald-400"],
-  ["14:02:19", "✓ promote test → acc · checks 3/3", "text-emerald-400"],
+  ["14:02:11", "✓ promote int → test · healthy", "text-mk-accent-text"],
+  ["14:02:19", "✓ promote test → acc · checks 3/3", "text-mk-accent-text"],
   ["14:02:27", "✗ promote acc → prod · rolled back", "text-red-400"],
-  ["14:02:27", "history updated · rolled_back=true", "text-neutral-400"],
+  ["14:02:27", "history updated · rolled_back=true", "text-mk-muted"],
 ] as const;
 
 const X = [20, 140, 260, 380]; // station x-positions in the 400-unit viewBox
 const RING_KEYS = ["int", "test", "acc", "prod"] as const;
 
-const EM = "#22c55e";
-const RD = "#ef4444";
-const DOT_Z = "#52525b";
-const RING_Z = "#3f3f46";
+// Status colours come from the site tokens (globals.css `.mk`). GSAP needs
+// real colour values to interpolate, so the timeline reads them when it is
+// built and is rebuilt when the visitor switches light/dark.
+type Palette = { EM: string; RD: string; DOT_Z: string; RING_Z: string; RULE?: string };
+const STATIC: Palette = { EM: "var(--mk-ok)", RD: "var(--mk-fail)", DOT_Z: "var(--mk-idle)", RING_Z: "var(--mk-idle-ring)" };
+const { EM, RD, DOT_Z, RING_Z } = STATIC;
+
+function readPalette(el: Element | null): Palette {
+  const cs = el ? getComputedStyle(el) : null;
+  const v = (name: string, fallback: string) => cs?.getPropertyValue(name).trim() || fallback;
+  return {
+    EM: v("--mk-ok", "#3ee6b8"),
+    RD: v("--mk-fail", "#f87171"),
+    DOT_Z: v("--mk-idle", "#4b5f61"),
+    RING_Z: v("--mk-idle-ring", "#33474a"),
+    RULE: v("--mk-line", "#21363a"),
+  };
+}
 
 export function ProtocolSection() {
   const scope = useRef<HTMLElement>(null);
   const pinRef = useRef<HTMLDivElement>(null);
+  const { resolvedTheme } = useTheme();
 
   useGSAP(
     () => {
       const q = gsap.utils.selector(scope);
       const mm = gsap.matchMedia();
+      const { EM, RD, DOT_Z, RING_Z, RULE } = readPalette(scope.current);
 
       mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
         // ── reset the completed story to its zero pose ──
-        gsap.set(q(".pr-rule"), { opacity: 0.3, borderColor: "rgba(255,255,255,0.08)" });
+        gsap.set(q(".pr-rule"), { opacity: 0.3, borderColor: RULE });
         gsap.set(q(".pr-seg"), { strokeDasharray: 1, strokeDashoffset: 1 });
         gsap.set(q(".pr-st"), { scale: 0, transformOrigin: "50% 50%" });
         gsap.set(q(".pr-lbl"), { opacity: 0 });
@@ -71,8 +88,8 @@ export function ProtocolSection() {
         });
 
         const activate = (i: number, pos: number) => {
-          tl.to(q(".pr-rule"), { opacity: 0.3, borderColor: "rgba(255,255,255,0.08)", duration: 0.25 }, pos);
-          tl.to(q(`.pr-rule-${i}`), { opacity: 1, borderColor: "rgba(52,211,153,0.45)", duration: 0.25 }, "<");
+          tl.to(q(".pr-rule"), { opacity: 0.3, borderColor: RULE, duration: 0.25 }, pos);
+          tl.to(q(`.pr-rule-${i}`), { opacity: 1, borderColor: EM, duration: 0.25 }, "<");
         };
 
         // ── intro: the instrument assembles (echoes the hero grammar) ──
@@ -151,7 +168,7 @@ export function ProtocolSection() {
         tl.to({}, { duration: 0.5 }, 7.9); // hold the finished record before unpinning
       });
     },
-    { scope },
+    { scope, dependencies: [resolvedTheme], revertOnUpdate: true },
   );
 
   return (
@@ -159,12 +176,12 @@ export function ProtocolSection() {
       {/* ── <lg / fallback: the stacked rule cards ── */}
       <div className="mx-auto max-w-6xl px-4 py-24 sm:px-6 lg:hidden">
         <ProtocolHead />
-        <div className="mt-12 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-white/[0.07] bg-white/[0.07] sm:grid-cols-2">
+        <div className="mt-12 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-mk-ink/[0.07] bg-mk-ink/[0.07] sm:grid-cols-2">
           {RULES.map(([title, body], i) => (
-            <Reveal key={title} delay={i * 0.05} className="bg-[#0b0b0c] p-5">
-              <p className="font-mono text-xs text-emerald-500/80">{String(i + 1).padStart(2, "0")}</p>
-              <h3 className="mt-3 text-sm font-semibold text-neutral-100">{title}</h3>
-              <p className="mt-2 text-[13px] leading-relaxed text-neutral-500">{body}</p>
+            <Reveal key={title} delay={i * 0.05} className="bg-mk-card p-5">
+              <p className="font-mono text-xs text-mk-accent-text/80">{String(i + 1).padStart(2, "0")}</p>
+              <h3 className="mt-3 text-sm font-semibold text-mk-ink">{title}</h3>
+              <p className="mt-2 text-[13px] leading-relaxed text-mk-subtle">{body}</p>
             </Reveal>
           ))}
         </div>
@@ -180,27 +197,27 @@ export function ProtocolSection() {
           <div className="mt-10 grid grid-cols-[1fr_1.15fr] items-center gap-14">
             <ol className="space-y-4">
               {RULES.map(([title, body], i) => (
-                <li key={title} className={`pr-rule pr-rule-${i} border-l border-white/[0.08] py-1 pl-5`}>
+                <li key={title} className={`pr-rule pr-rule-${i} border-l border-mk-ink/[0.08] py-1 pl-5`}>
                   <div className="flex items-baseline gap-3">
-                    <span className="font-mono text-xs text-emerald-500/80">
+                    <span className="font-mono text-xs text-mk-accent-text/80">
                       {String(i + 1).padStart(2, "0")}
                     </span>
-                    <h3 className="text-[15px] font-semibold text-neutral-100">{title}</h3>
+                    <h3 className="text-[15px] font-semibold text-mk-ink">{title}</h3>
                   </div>
-                  <p className="mt-1 pl-8 text-[13px] leading-relaxed text-neutral-500">{body}</p>
+                  <p className="mt-1 pl-8 text-[13px] leading-relaxed text-mk-subtle">{body}</p>
                 </li>
               ))}
             </ol>
 
-            <div className="rounded-2xl border border-white/[0.07] bg-[#0b0b0c] p-6">
-              <p className="font-mono text-[10px] uppercase tracking-widest text-neutral-600">
+            <div className="rounded-2xl border border-mk-ink/[0.07] bg-mk-card p-6">
+              <p className="font-mono text-[10px] uppercase tracking-widest text-mk-subtle">
                 protocol demo · payments-api
               </p>
               <StageSvg />
-              <div className="mt-2 space-y-1.5 border-t border-white/[0.07] pt-3 font-mono text-[11px]">
+              <div className="mt-2 space-y-1.5 border-t border-mk-ink/[0.07] pt-3 font-mono text-[11px]">
                 {LEDGER.map(([time, text, tone]) => (
                   <p key={text} className="pr-led flex gap-3 whitespace-nowrap">
-                    <span className="text-neutral-600">{time}</span>
+                    <span className="text-mk-subtle">{time}</span>
                     <span className={cn("truncate", tone)}>{text}</span>
                   </p>
                 ))}
@@ -216,13 +233,13 @@ export function ProtocolSection() {
 function ProtocolHead() {
   return (
     <div className="max-w-2xl">
-      <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-emerald-500/90">
+      <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-mk-accent-text/90">
         The protocol
       </p>
-      <h2 className="mt-3 font-display text-balance text-[length:var(--rp-font-h2)] font-bold tracking-[-0.02em] text-neutral-50">
+      <h2 className="mt-3 font-display text-balance text-[length:var(--rp-font-h2)] font-bold tracking-[-0.02em] text-mk-ink">
         Promotion is a protocol, not a script.
       </h2>
-      <p className="mt-4 text-pretty text-[length:var(--rp-font-lead)] leading-[1.7] text-neutral-400">
+      <p className="mt-4 text-pretty text-[length:var(--rp-font-lead)] leading-[1.7] text-mk-muted">
         Five rules, enforced by the control plane on every operation. They are
         what make a promotion safe to run at 5pm on a Friday.
       </p>
@@ -243,7 +260,7 @@ function StageSvg() {
           y1="70"
           x2={X[i + 1] - 14}
           y2="70"
-          stroke="#ffffff"
+          stroke="var(--color-white)"
           strokeOpacity="0.14"
           strokeWidth="1.5"
           pathLength={1}
@@ -255,7 +272,7 @@ function StageSvg() {
         className="pr-skip pr-transient"
         d="M 140 54 Q 260 6 380 54"
         fill="none"
-        stroke="#f59e0b"
+        stroke="var(--mk-warn)"
         strokeWidth="1.5"
         strokeDasharray="4 5"
         opacity="0"
@@ -327,7 +344,7 @@ function StageSvg() {
           y="100"
           textAnchor="middle"
           fontSize="10"
-          fill="#a1a1aa"
+          fill="var(--color-neutral-400)"
           fontFamily="var(--font-geist-mono), monospace"
         >
           {RING_KEYS[i]}
@@ -341,13 +358,13 @@ function StageSvg() {
           y="52"
           textAnchor="middle"
           fontSize="9"
-          fill="#e5e5e5"
+          fill="var(--color-neutral-200)"
           fontFamily="var(--font-geist-mono), monospace"
         >
           v2.14.0
         </text>
-        <circle cx="20" cy="70" r="6.5" fill="#f5f5f5" />
-        <circle cx="20" cy="70" r="2.2" fill="#0b0b0c" />
+        <circle cx="20" cy="70" r="6.5" fill="var(--color-neutral-100)" />
+        <circle cx="20" cy="70" r="2.2" fill="var(--color-mk-card)" />
       </g>
     </svg>
   );

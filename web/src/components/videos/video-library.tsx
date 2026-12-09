@@ -82,43 +82,43 @@ export function VideoLibrary({ newSlug }: { newSlug?: string }) {
   };
   const shownTags = allTagsOpen ? allTags : allTags.slice(0, TAGS_SHOWN);
   const select =
-    "h-10 w-full rounded-md border border-white/[0.12] bg-[#0d0d0e] px-3 text-sm text-neutral-200 focus-visible:outline-2 focus-visible:outline-emerald-500";
+    "h-10 w-full rounded-md border border-mk-ink/[0.12] bg-[#0d0d0e] px-3 text-sm text-mk-ink-2 focus-visible:outline-2 focus-visible:outline-mk-accent-text";
   const chip = (on: boolean) =>
     "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[13px] transition-colors " +
     (on
-      ? "border-emerald-500/60 bg-emerald-500/10 text-emerald-300"
-      : "border-white/[0.12] text-neutral-300 hover:border-emerald-500/50 hover:text-emerald-300");
+      ? "border-mk-accent/60 bg-mk-accent/10 text-mk-accent-text"
+      : "border-mk-ink/[0.12] text-mk-ink-2 hover:border-mk-accent/50 hover:text-mk-accent-text");
 
   return (
-    <section ref={section} id="all" aria-labelledby="all-h" className="scroll-mt-20 border-b border-white/[0.07]">
+    <section ref={section} id="all" aria-labelledby="all-h" className="scroll-mt-20 border-b border-mk-ink/[0.07]">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
         <form role="search" onSubmit={(e) => e.preventDefault()} className="max-w-2xl">
-          <label htmlFor="video-q" className="text-sm font-medium text-neutral-200">
+          <label htmlFor="video-q" className="text-sm font-medium text-mk-ink-2">
             Search the video library
           </label>
           <div className="relative mt-2">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-500" aria-hidden />
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-mk-subtle" aria-hidden />
             <input
               id="video-q"
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder='Try "grafana", "CVE" or "rollback"'
-              className="h-11 w-full rounded-md border border-white/[0.12] bg-[#0d0d0e] pl-9 pr-9 text-[15px] text-neutral-100 placeholder:text-neutral-500 focus-visible:outline-2 focus-visible:outline-emerald-500"
+              className="h-11 w-full rounded-md border border-mk-ink/[0.12] bg-[#0d0d0e] pl-9 pr-9 text-[15px] text-mk-ink placeholder:text-mk-subtle focus-visible:outline-2 focus-visible:outline-mk-accent-text"
             />
             {q && (
               <button
                 type="button"
                 onClick={() => setQ("")}
                 aria-label="Clear search"
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-neutral-400 hover:text-neutral-100"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-mk-muted hover:text-mk-ink"
               >
                 <X className="size-4" />
               </button>
             )}
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
-            <span className="text-neutral-500">Popular:</span>
+            <span className="text-mk-subtle">Popular:</span>
             {POPULAR.map((w) => (
               <button key={w} type="button" onClick={() => setQ(w)} className={chip(false)}>
                 {w}
@@ -128,7 +128,7 @@ export function VideoLibrary({ newSlug }: { newSlug?: string }) {
         </form>
 
         <div className="mt-8">
-          <h2 className="font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-500">Topics</h2>
+          <h2 className="font-mono text-[11px] uppercase tracking-[0.14em] text-mk-subtle">Topics</h2>
           <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Topic">
             {[{ id: "all" as const, title: "All topics" }, ...topics].map((t) => (
               <button
@@ -139,8 +139,8 @@ export function VideoLibrary({ newSlug }: { newSlug?: string }) {
                 className={
                   "rounded-md border px-3 py-1.5 text-[13px] transition-colors " +
                   (topic === t.id
-                    ? "border-emerald-500/60 bg-emerald-500/10 text-emerald-300"
-                    : "border-white/[0.1] text-neutral-400 hover:text-neutral-100")
+                    ? "border-mk-accent/60 bg-mk-accent/10 text-mk-accent-text"
+                    : "border-mk-ink/[0.1] text-mk-muted hover:text-mk-ink")
                 }
               >
                 {t.title}
@@ -150,7 +150,7 @@ export function VideoLibrary({ newSlug }: { newSlug?: string }) {
         </div>
 
         <div className="mt-6">
-          <h2 id="tags-h" className="font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-500">
+          <h2 id="tags-h" className="font-mono text-[11px] uppercase tracking-[0.14em] text-mk-subtle">
             Tags
           </h2>
           <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-labelledby="tags-h">
@@ -158,11 +158,11 @@ export function VideoLibrary({ newSlug }: { newSlug?: string }) {
               <button key={t} type="button" aria-pressed={tag === t} onClick={() => setTag((g) => (g === t ? null : t))} className={chip(tag === t)}>
                 <Hash className="size-3 opacity-60" aria-hidden />
                 {t}
-                <span className="font-mono text-[11px] text-neutral-500">{count}</span>
+                <span className="font-mono text-[11px] text-mk-subtle">{count}</span>
               </button>
             ))}
             {allTags.length > TAGS_SHOWN && (
-              <button type="button" onClick={() => setAllTagsOpen((o) => !o)} className="px-2 text-[13px] text-emerald-400 hover:underline">
+              <button type="button" onClick={() => setAllTagsOpen((o) => !o)} className="px-2 text-[13px] text-mk-accent-text hover:underline">
                 {allTagsOpen ? "Fewer tags" : `All ${allTags.length} tags`}
               </button>
             )}
@@ -170,7 +170,7 @@ export function VideoLibrary({ newSlug }: { newSlug?: string }) {
         </div>
 
         <div className="mt-6 grid max-w-xl grid-cols-2 gap-3">
-          <label className="font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-500">
+          <label className="font-mono text-[11px] uppercase tracking-[0.14em] text-mk-subtle">
             Length
             <select value={length} onChange={(e) => setLength(e.target.value as Length)} className={`${select} mt-1.5`}>
               {LENGTHS.map((l) => (
@@ -180,7 +180,7 @@ export function VideoLibrary({ newSlug }: { newSlug?: string }) {
               ))}
             </select>
           </label>
-          <label className="font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-500">
+          <label className="font-mono text-[11px] uppercase tracking-[0.14em] text-mk-subtle">
             Sort by
             <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className={`${select} mt-1.5`}>
               <option value="recommended">{q.trim() ? "Best match" : "Recommended"}</option>
@@ -192,10 +192,10 @@ export function VideoLibrary({ newSlug }: { newSlug?: string }) {
         </div>
 
         <div className="mt-10 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-          <h2 id="all-h" className="font-display text-xl font-bold tracking-[-0.01em] text-neutral-50">
+          <h2 id="all-h" className="font-display text-xl font-bold tracking-[-0.01em] text-mk-ink">
             {filtered ? "Results" : "All videos"}
           </h2>
-          <div className="flex flex-wrap items-center gap-2 text-sm text-neutral-500" aria-live="polite">
+          <div className="flex flex-wrap items-center gap-2 text-sm text-mk-subtle" aria-live="polite">
             {tag && (
               <button type="button" onClick={() => setTag(null)} className={chip(true)} aria-label={`Remove tag ${tag}`}>
                 #{tag} <X className="size-3" aria-hidden />
@@ -205,16 +205,16 @@ export function VideoLibrary({ newSlug }: { newSlug?: string }) {
               {list.length} {list.length === 1 ? "video" : "videos"}
             </span>
             {filtered && (
-              <button type="button" onClick={reset} className="text-emerald-400 hover:underline">
+              <button type="button" onClick={reset} className="text-mk-accent-text hover:underline">
                 Clear all
               </button>
             )}
           </div>
         </div>
         {list.length === 0 ? (
-          <p className="mt-6 text-neutral-400">
+          <p className="mt-6 text-mk-muted">
             No video matches that yet.{" "}
-            <button type="button" className="text-emerald-400 underline-offset-4 hover:underline" onClick={reset}>
+            <button type="button" className="text-mk-accent-text underline-offset-4 hover:underline" onClick={reset}>
               Show all videos
             </button>
           </p>

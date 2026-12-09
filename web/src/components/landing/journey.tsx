@@ -17,14 +17,14 @@ export type ChapterId = (typeof JOURNEY)[number]["id"];
 /** The seven chapters under the hero: the whole page at a glance. */
 export function JourneyStrip() {
   return (
-    <nav aria-label="The tour" className="border-b border-white/[0.07]">
+    <nav aria-label="The tour" className="border-b border-mk-ink/[0.07]">
       <ol className="mx-auto grid max-w-6xl grid-cols-2 gap-px px-4 py-6 sm:grid-cols-4 sm:px-6 lg:grid-cols-7">
         {JOURNEY.map((c) => (
           <li key={c.id}>
-            <a href={`#ch-${c.id}`} className="group block rounded-lg p-3 transition-colors hover:bg-white/[0.04]">
-              <span className="font-mono text-[11px] text-emerald-500/90">{c.n}</span>
-              <span className="mt-1 block text-[13px] font-semibold leading-snug text-neutral-100 group-hover:text-white">{c.title}</span>
-              <span className="mt-0.5 block text-[12px] leading-snug text-neutral-500">{c.hint}</span>
+            <a href={`#ch-${c.id}`} className="group block rounded-lg p-3 transition-colors hover:bg-mk-ink/[0.04]">
+              <span className="font-mono text-[11px] text-mk-accent-text/90">{c.n}</span>
+              <span className="mt-1 block text-[13px] font-semibold leading-snug text-mk-ink group-hover:text-mk-ink">{c.title}</span>
+              <span className="mt-0.5 block text-[12px] leading-snug text-mk-subtle">{c.hint}</span>
             </a>
           </li>
         ))}
@@ -44,12 +44,12 @@ export function Chapter({ id }: { id: ChapterId }) {
   return (
     <div id={`ch-${id}`} className="scroll-mt-16">
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 pt-14 sm:px-6">
-        <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-emerald-500/90">
+        <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-mk-accent-text/90">
           {c.n} / {String(JOURNEY.length).padStart(2, "0")} · {c.title}
         </span>
-        <span aria-hidden className="h-px flex-1 bg-gradient-to-r from-white/[0.12] to-transparent" />
+        <span aria-hidden className="h-px flex-1 bg-gradient-to-r from-mk-ink/[0.12] to-transparent" />
         {i + 1 < JOURNEY.length && (
-          <a href={`#ch-${JOURNEY[i + 1].id}`} className="hidden font-mono text-[11px] text-neutral-500 hover:text-neutral-300 sm:block">
+          <a href={`#ch-${JOURNEY[i + 1].id}`} className="hidden font-mono text-[11px] text-mk-subtle hover:text-mk-ink-2 sm:block">
             next: {JOURNEY[i + 1].title} ↓
           </a>
         )}

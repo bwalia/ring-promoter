@@ -8,7 +8,7 @@ import { seconds, videoHref, type Video } from "@/lib/videos";
 export function VideoChapters({ video }: { video: Video }) {
   if (!video.chapters?.length) return null;
   return (
-    <ol className="divide-y divide-white/[0.06] overflow-hidden rounded-lg border border-white/[0.08]">
+    <ol className="divide-y divide-mk-ink/[0.06] overflow-hidden rounded-lg border border-mk-ink/[0.08]">
       {video.chapters.map((c) => {
         const s = seconds(c.t);
         return (
@@ -25,9 +25,9 @@ export function VideoChapters({ video }: { video: Video }) {
                 window.dispatchEvent(new CustomEvent(SEEK_EVENT, { detail: { seconds: s } }));
                 document.getElementById("player")?.scrollIntoView({ block: "center", behavior: "smooth" });
               }}
-              className="flex gap-4 px-4 py-2.5 text-sm text-neutral-300 transition-colors hover:bg-white/[0.04] hover:text-neutral-50"
+              className="flex gap-4 px-4 py-2.5 text-sm text-mk-ink-2 transition-colors hover:bg-mk-ink/[0.04] hover:text-mk-ink"
             >
-              <span className="w-12 shrink-0 font-mono text-[13px] text-emerald-400">{c.t}</span>
+              <span className="w-12 shrink-0 font-mono text-[13px] text-mk-accent-text">{c.t}</span>
               <span>{c.title}</span>
             </a>
           </li>
