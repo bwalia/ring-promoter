@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"time"
 )
 
 // Target identifies what to deploy and where. It is derived from the
@@ -28,6 +29,9 @@ type Target struct {
 	// environment understood by the target system (for wslproxy, the
 	// TARGET_ENV input of its CI/CD pipeline).
 	TargetEnv string
+	// RolloutTimeout, when positive, overrides the deployer's default wait
+	// for the rollout to become available (kubectl only).
+	RolloutTimeout time.Duration
 }
 
 // Deployer rolls a version out to a target.

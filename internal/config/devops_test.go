@@ -32,3 +32,22 @@ func TestSecretScanningValidation(t *testing.T) {
 		t.Fatalf("gitlab: %+v %v", cfg.SecretScanning, err)
 	}
 }
+
+// rollout_timeout is per app, and must leave room inside operation_timeout.
+func TestRolloutTimeout(t *testing.T) {
+	t.Setenv("RP_API_TOKEN", "tok")
+	app := func(rt string) string {
+		return "operation_timeout: 10m\n" + strings.Replace(baseApps, "    rings:", "    rollout_timeout: "+rt+"\n    rings:", 1)
+	}
+	cfg, err := Load(writeConfig(t, app("5m")))
+	if err != nil || cfg.Apps[0].RolloutTimeout.Std() != 5*time.Minute {
+		t.Fatalf("5m: %+v %v", cfg.Apps[0].RolloutTimeout, err)
+	}
+	if _, err := Load(writeConfig(t, app("10m"))); err == nil || !strings.Contains(err.Error(), "shorter than operation_timeout") {
+		t.Fatalf("10m must not fit a 10m operation_timeout: %v", err)
+	}
+	cfg, err = Load(writeConfig(t, baseApps))
+	if err != nil || cfg.Apps[0].RolloutTimeout != 0 {
+		t.Fatalf("unset: %+v %v", cfg.Apps[0].RolloutTimeout, err)
+	}
+}

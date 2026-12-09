@@ -146,3 +146,26 @@ func TestExecDeployerRestart_RunsRestartSpec(t *testing.T) {
 		t.Fatalf("expected ErrInvalidDeployments, got %v", err)
 	}
 }
+
+// An app's rollout_timeout replaces the deployer's default wait, for deploys
+// and restarts alike; without one the default stands.
+func TestKubectlDeploy_RolloutTimeoutPerApp(t *testing.T) {
+	d, logPath := fakeKubectl(t)
+	slow := kubectlTarget
+	slow.RolloutTimeout = 5 * time.Minute
+	if err := d.Deploy(context.Background(), slow, "v2"); err != nil {
+		t.Fatalf("deploy: %v", err)
+	}
+	if err := d.Deploy(context.Background(), kubectlTarget, "v3"); err != nil {
+		t.Fatalf("deploy: %v", err)
+	}
+	want := []string{
+		"-n ns-int set image deployment/web web=repo/web:v2",
+		"-n ns-int rollout status deployment/web --timeout=5m0s",
+		"-n ns-int set image deployment/web web=repo/web:v3",
+		"-n ns-int rollout status deployment/web --timeout=45s",
+	}
+	if got := kubectlCalls(t, logPath); strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Fatalf("kubectl calls = %q, want %q", got, want)
+	}
+}
