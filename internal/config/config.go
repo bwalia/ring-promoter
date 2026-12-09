@@ -210,6 +210,12 @@ type AppConfig struct {
 	// FlightMode is pilot, copilot or autopilot (see config.FlightModes):
 	// how much of a promotion the AI crew decides. Empty = ai.default_flight_mode.
 	FlightMode string `yaml:"flight_mode"`
+	// RolloutTimeout bounds how long the kubectl deployer waits for this
+	// app's rollout to become available (kubectl rollout status). Empty =
+	// 2m. Raise it for services that start slowly or roll several replicas
+	// one at a time (a JVM service behind a startup probe, for example);
+	// it must fit inside operation_timeout.
+	RolloutTimeout Duration `yaml:"rollout_timeout"`
 	// SecretScanning picks the secrets scanner for this app (builtin, github
 	// or gitlab); it overrides the top-level setting.
 	SecretScanning *SecretScanConfig `yaml:"secret_scanning"`
@@ -799,6 +805,9 @@ func (c *Config) Validate() error {
 		seen[a.Name] = true
 		if len(a.Rings) == 0 {
 			return fmt.Errorf("application %q has no rings configured", a.Name)
+		}
+		if a.RolloutTimeout.Std() < 0 || (a.RolloutTimeout.Std() > 0 && a.RolloutTimeout.Std() >= c.OperationTimeout.Std()) {
+			return fmt.Errorf("application %q rollout_timeout %s must be positive and shorter than operation_timeout %s", a.Name, a.RolloutTimeout.Std(), c.OperationTimeout.Std())
 		}
 		if loc := a.Location; loc != nil {
 			if loc.Lat < -90 || loc.Lat > 90 {

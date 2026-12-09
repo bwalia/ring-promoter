@@ -241,6 +241,9 @@ apps:
     iac: { tool: helm, repo: "https://github.com/bwalia/workflow-examples", path: hello-java/helm }
     slo: { target: 99.5, window: 30d, rings: [acc, prod], latency_ms: 800, enforce: true }
     flight_mode: copilot
+    # Spring Boot behind a startup probe, two replicas rolled one at a time:
+    # a rollout takes a little over two minutes, the deployer's default wait.
+    rollout_timeout: 5m
     # The built-in secrets scanner fills the "secrets" slot from the repo at
     # each version's tag, scoped to this app's folder of the monorepo.
     secret_scanning: { scanner: builtin, paths: ["hello-java/**"] }

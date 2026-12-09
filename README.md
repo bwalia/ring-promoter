@@ -1032,7 +1032,13 @@ apps:
     iac: { tool: terraform, repo: https://github.com/example/infra, path: envs/checkout, state_backend: s3 }
     slo: { target: 99.9, window: 720h, enforce: true }   # ~43m budget a month
     flight_mode: copilot
+    rollout_timeout: 5m   # kubectl rollout wait (default 2m); < operation_timeout
 ```
+
+**Rollout timeout.** The kubectl deployer waits `rollout_timeout` for the new
+pods to become available, 2m by default. Raise it for an app that starts slowly
+or rolls several replicas one at a time (a JVM service behind a startup probe,
+say); otherwise a rollout that is merely slow is recorded as a failed deploy.
 
 **Error budget checkpoint.** With `slo.enforce: true`, a version may not enter a
 ring the SLO covers (default: the last ring) while its budget is exhausted

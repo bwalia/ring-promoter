@@ -36,6 +36,15 @@ func NewKubectlDeployer(log *slog.Logger, rolloutTimeout time.Duration) *Kubectl
 	return &KubectlDeployer{log: log, bin: "kubectl", rollout: rolloutTimeout}
 }
 
+// rolloutFor is the rollout wait for a target: its app's rollout_timeout
+// when set, the deployer's default otherwise.
+func (d *KubectlDeployer) rolloutFor(t Target) time.Duration {
+	if t.RolloutTimeout > 0 {
+		return t.RolloutTimeout
+	}
+	return d.rollout
+}
+
 // Deploy implements Deployer: it sets the container image and waits for the
 // rollout to complete.
 func (d *KubectlDeployer) Deploy(ctx context.Context, t Target, version string) error {
@@ -74,10 +83,11 @@ func (d *KubectlDeployer) Deploy(ctx context.Context, t Target, version string) 
 	}
 
 	// Wait for the new ReplicaSet to become available.
-	if _, err := d.run(ctx, d.rollout,
+	wait := d.rolloutFor(t)
+	if _, err := d.run(ctx, wait,
 		"-n", t.Namespace, "rollout", "status",
 		"deployment/"+t.Deployment,
-		fmt.Sprintf("--timeout=%s", d.rollout),
+		fmt.Sprintf("--timeout=%s", wait),
 	); err != nil {
 		return fmt.Errorf("rollout status: %w", err)
 	}
@@ -111,11 +121,12 @@ func (d *KubectlDeployer) Restart(ctx context.Context, t Target, req RestartRequ
 	}
 
 	// Wait for each restarted ReplicaSet to become available.
+	wait := d.rolloutFor(t)
 	for _, name := range names {
-		if _, err := d.run(ctx, d.rollout,
+		if _, err := d.run(ctx, wait,
 			"-n", t.Namespace, "rollout", "status",
 			"deployment/"+name,
-			fmt.Sprintf("--timeout=%s", d.rollout),
+			fmt.Sprintf("--timeout=%s", wait),
 		); err != nil {
 			return fmt.Errorf("rollout status: %w", err)
 		}

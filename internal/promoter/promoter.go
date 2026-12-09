@@ -1231,7 +1231,16 @@ func (p *Promoter) target(app, ringName string, rc config.RingConfig) deployer.T
 		Container:  rc.Container,
 		Image:      rc.Image,
 		TargetEnv:  rc.TargetEnv,
+		// An app's rollout_timeout (kubectl rollout status); 0 = the default.
+		RolloutTimeout: p.rolloutTimeout(app),
 	}
+}
+
+func (p *Promoter) rolloutTimeout(app string) time.Duration {
+	if ac, ok := p.cfg.App(app); ok {
+		return ac.RolloutTimeout.Std()
+	}
+	return 0
 }
 
 // deployVersion returns the version to actually deploy to a ring. When a ring
