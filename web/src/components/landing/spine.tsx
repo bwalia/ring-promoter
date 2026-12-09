@@ -101,16 +101,17 @@ export function Spine() {
         <>
           {/* track + scroll-drawn progress */}
           <div
-            className="absolute w-px bg-white/[0.07]"
+            className="absolute w-px bg-mk-ink/[0.07]"
             style={{ left: 3, top: ys[0], height: ys[ys.length - 1] - ys[0] }}
           />
           <div
             ref={lineRef}
-            className="absolute w-px origin-top bg-emerald-500/60"
+            className="absolute w-px origin-top bg-mk-accent/60"
             style={{ left: 3, top: ys[0], height: ys[ys.length - 1] - ys[0] }}
           />
           {STOPS.map((s, i) => {
             const lit = reached > i;
+            const isNext = reached === i;
             const isProd = i === STOPS.length - 1;
             return (
               <div
@@ -122,16 +123,19 @@ export function Spine() {
                   className={cn(
                     "size-[7px] rounded-full border transition-all duration-300",
                     lit
-                      ? "border-emerald-400 bg-emerald-500 shadow-[0_0_6px_rgba(34,197,94,0.6)]"
-                      : "border-neutral-700 bg-[#090909]",
+                      ? "border-mk-accent bg-mk-accent shadow-[0_0_6px_var(--mk-accent)]"
+                      : "border-mk-line bg-mk-paper",
                   )}
                 />
                 <span
                   className={cn(
                     "font-mono text-[10px] tracking-widest transition-colors duration-300",
-                    lit ? (isProd ? "text-emerald-400" : "text-neutral-300") : "text-neutral-600",
+                    lit ? (isProd ? "text-mk-accent-text" : "text-mk-ink-2") : "text-mk-subtle",
+                    // KeyNudge-style "next stop" tag on the stop you are heading for
+                    isNext && "rounded border border-mk-accent/40 bg-mk-paper px-1.5 py-1 leading-tight text-mk-ink",
                   )}
                 >
+                  {isNext && <span className="block text-[8px] text-mk-accent-text">NEXT STOP</span>}
                   {s.label}
                 </span>
               </div>

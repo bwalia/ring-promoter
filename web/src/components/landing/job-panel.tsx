@@ -105,11 +105,11 @@ export function JobPanel() {
   return (
     <div
       ref={rootRef}
-      className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b0b0c] shadow-[0_30px_80px_-40px_rgba(0,0,0,0.9)]"
+      className="overflow-hidden rounded-2xl border border-mk-ink/10 bg-mk-card shadow-[var(--mk-shadow)]"
     >
-      <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-2.5 font-mono text-xs text-neutral-500">
+      <div className="flex items-center justify-between border-b border-mk-ink/[0.07] px-4 py-2.5 font-mono text-xs text-mk-subtle">
         <span>
-          <span className="text-neutral-300">PROMOTE</span> payments-api · int → test
+          <span className="text-mk-ink-2">PROMOTE</span> payments-api · int → test
         </span>
         <span>job 8f3a…c2</span>
       </div>
@@ -119,7 +119,7 @@ export function JobPanel() {
           return (
             <li key={s.label} className="flex h-7 items-center gap-3">
               {state === "done" ? (
-                <span className="flex size-4 items-center justify-center rounded-full bg-emerald-500/15 text-[10px] text-emerald-400">
+                <span className="flex size-4 items-center justify-center rounded-full bg-mk-accent/15 text-[10px] text-mk-accent-text">
                   ✓
                 </span>
               ) : state === "run" ? (
@@ -129,38 +129,38 @@ export function JobPanel() {
                 </span>
               ) : (
                 <span className="flex size-4 items-center justify-center">
-                  <span className="size-2 rounded-full border border-neutral-700" />
+                  <span className="size-2 rounded-full border border-mk-line" />
                 </span>
               )}
               <span
                 className={cn(
                   "flex-1 transition-colors duration-300",
                   state === "todo"
-                    ? "text-neutral-600"
+                    ? "text-mk-subtle"
                     : state === "run"
                       ? "text-sky-300"
-                      : "text-neutral-300",
+                      : "text-mk-ink-2",
                 )}
               >
                 {s.label}
               </span>
-              <span className="text-neutral-600 tabular-nums">
+              <span className="text-mk-subtle tabular-nums">
                 {state === "done" ? s.final : state === "run" ? runningDur(i) : "—"}
               </span>
             </li>
           );
         })}
       </ul>
-      <div className="h-[104px] border-t border-white/[0.07] bg-black/40 px-4 py-3.5 font-mono text-[11px] leading-relaxed">
+      <div className="h-[104px] border-t border-mk-ink/[0.07] bg-mk-well px-4 py-3.5 font-mono text-[11px] leading-relaxed">
         {LOGS.slice(0, logCount).map((l) => (
           <p
             key={l.text}
             className={cn(
               l.bright
                 ? l.text.startsWith("✓")
-                  ? "text-emerald-400"
-                  : "text-neutral-400"
-                : "text-neutral-500",
+                  ? "text-mk-accent-text"
+                  : "text-mk-muted"
+                : "text-mk-subtle",
             )}
           >
             {l.text}

@@ -16,11 +16,11 @@ const CARDS = [
     body: (
       <>
         The kubectl deployer runs{" "}
-        <code className="rounded bg-white/[0.06] px-1 py-0.5 font-mono text-xs text-neutral-300">
+        <code className="rounded bg-mk-ink/[0.06] px-1 py-0.5 font-mono text-xs text-mk-ink-2">
           set image
         </code>{" "}
         +{" "}
-        <code className="rounded bg-white/[0.06] px-1 py-0.5 font-mono text-xs text-neutral-300">
+        <code className="rounded bg-mk-ink/[0.06] px-1 py-0.5 font-mono text-xs text-mk-ink-2">
           rollout status
         </code>
         , authenticated in-cluster via the pod&rsquo;s ServiceAccount.
@@ -88,10 +88,10 @@ export function DeployerPaths() {
 
   return (
     <div ref={scope} className="mt-12">
-      <div className="dp-node mx-auto flex w-fit items-center gap-2 rounded-full border border-white/15 bg-[#0b0b0c] px-3 py-1.5 font-mono text-xs text-neutral-300">
+      <div className="dp-node mx-auto flex w-fit items-center gap-2 rounded-full border border-mk-ink/15 bg-mk-card px-3 py-1.5 font-mono text-xs text-mk-ink-2">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden className="size-3.5">
-          <circle cx="12" cy="12" r="10" stroke="#22c55e" strokeWidth="1.5" strokeDasharray="2 3.2" />
-          <circle cx="12" cy="12" r="5.5" stroke="#e5e5e5" strokeWidth="1.5" />
+          <circle cx="12" cy="12" r="10" stroke="var(--color-emerald-500)" strokeWidth="1.5" strokeDasharray="2 3.2" />
+          <circle cx="12" cy="12" r="5.5" stroke="var(--color-neutral-200)" strokeWidth="1.5" />
         </svg>
         ring-promoter
       </div>
@@ -107,7 +107,7 @@ export function DeployerPaths() {
             className="dp-path"
             d={d}
             fill="none"
-            stroke="#ffffff"
+            stroke="var(--color-white)"
             strokeOpacity="0.15"
             strokeWidth="1.2"
             vectorEffect="non-scaling-stroke"
@@ -120,7 +120,7 @@ export function DeployerPaths() {
             className={`dp-pulse-${i}`}
             d={d}
             fill="none"
-            stroke="#22c55e"
+            stroke="var(--color-emerald-500)"
             strokeWidth="1.6"
             vectorEffect="non-scaling-stroke"
             pathLength={100}
@@ -134,17 +134,17 @@ export function DeployerPaths() {
         {CARDS.map(({ icon: Icon, title, body }, i) => (
           <div
             key={title}
-            className="dp-card h-full rounded-xl border border-white/[0.07] bg-[#0b0b0c] p-6 transition-colors hover:border-white/[0.14]"
+            className="dp-card h-full rounded-xl border border-mk-ink/[0.07] bg-mk-card p-6 transition-colors hover:border-mk-ink/[0.14]"
             onMouseEnter={() => pulse(i)}
           >
             <div className="flex items-center gap-3">
-              <span className="flex size-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04]">
-                <Icon aria-hidden className="size-4 text-neutral-300" />
+              <span className="flex size-9 items-center justify-center rounded-lg border border-mk-ink/10 bg-mk-ink/[0.04]">
+                <Icon aria-hidden className="size-4 text-mk-ink-2" />
               </span>
-              <h3 className="font-semibold text-neutral-100">{title}</h3>
+              <h3 className="font-semibold text-mk-ink">{title}</h3>
             </div>
-            <p className="mt-4 text-sm leading-relaxed text-neutral-500">{body}</p>
-            <p className="dp-row mt-4 border-t border-white/[0.07] pt-3 font-mono text-[11px] text-emerald-400">
+            <p className="mt-4 text-sm leading-relaxed text-mk-subtle">{body}</p>
+            <p className="dp-row mt-4 border-t border-mk-ink/[0.07] pt-3 font-mono text-[11px] text-mk-accent-text">
               ✓ deployed v2.14.0 · healthy — result recorded
             </p>
           </div>

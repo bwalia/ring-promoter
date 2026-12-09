@@ -47,17 +47,17 @@ export function ReleasesSection() {
   return (
     <section
       id="releases"
-      className="scroll-mt-20 border-b border-white/[0.07] bg-[#0b0b0c]"
+      className="scroll-mt-20 border-b border-mk-ink/[0.07] bg-mk-card"
     >
       <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
         <Reveal variant="mask" className="mx-auto max-w-2xl text-center">
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-emerald-500/90">
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-mk-accent-text/90">
             Happy Friday — Ring Promoter v1.0.2
           </p>
-          <h2 className="mt-3 font-display text-balance text-[length:var(--rp-font-h2)] font-bold tracking-[-0.02em] text-neutral-50">
+          <h2 className="mt-3 font-display text-balance text-[length:var(--rp-font-h2)] font-bold tracking-[-0.02em] text-mk-ink">
             CI/CD Orbit and Lanes, side by side.
           </h2>
-          <p className="mt-4 text-pretty text-[length:var(--rp-font-lead)] leading-[1.7] text-neutral-400">
+          <p className="mt-4 text-pretty text-[length:var(--rp-font-lead)] leading-[1.7] text-mk-muted">
             Two views of the same promotion truth: where versions sit across
             int → test → acc → prod, and how far the newest build has earned.
             Use this as the companion to the walkthrough — pause on Orbit for
@@ -68,7 +68,7 @@ export function ReleasesSection() {
               href={RELEASE_URL}
               target="_blank"
               rel="noreferrer"
-              className="rounded-md bg-neutral-100 px-3.5 py-2 text-[13px] font-medium text-neutral-900 transition-colors hover:bg-white"
+              className="mk-cta px-3.5 py-2 text-[13px]"
             >
               Read v1.0.2 on GitHub
             </a>
@@ -76,12 +76,12 @@ export function ReleasesSection() {
               href={RELEASES_INDEX}
               target="_blank"
               rel="noreferrer"
-              className="rounded-md border border-white/15 px-3.5 py-2 text-[13px] text-neutral-300 transition-colors hover:border-white/25 hover:text-neutral-100"
+              className="rounded-md border border-mk-ink/15 px-3.5 py-2 text-[13px] text-mk-ink-2 transition-colors hover:border-mk-ink/25 hover:text-mk-ink"
             >
               All releases ↗
             </a>
           </div>
-          <p className="mt-3 font-mono text-[11px] text-neutral-600">
+          <p className="mt-3 font-mono text-[11px] text-mk-subtle">
             Friday 25 Sep 2026
           </p>
         </Reveal>
@@ -90,10 +90,10 @@ export function ReleasesSection() {
           {SHOTS.map((shot, i) => (
             <Reveal key={shot.src} delay={0.08 + i * 0.06}>
               <figure>
-                <div className="overflow-hidden rounded-xl border border-white/[0.08] bg-[#090909] shadow-[0_0_0_1px_rgba(34,197,94,0.06),0_24px_80px_-36px_rgba(0,0,0,0.9)]">
-                  <div className="flex items-center gap-2 border-b border-white/[0.06] px-3 py-2">
-                    <span className="size-1.5 rounded-full bg-emerald-500/80" />
-                    <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-neutral-500">
+                <div className="overflow-hidden rounded-xl border border-mk-ink/[0.08] bg-mk-paper shadow-[var(--mk-shadow)]">
+                  <div className="flex items-center gap-2 border-b border-mk-ink/[0.06] px-3 py-2">
+                    <span className="size-1.5 rounded-full bg-mk-accent/80" />
+                    <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-mk-subtle">
                       {shot.label}
                     </span>
                   </div>
@@ -108,7 +108,7 @@ export function ReleasesSection() {
                     decoding="async"
                   />
                 </div>
-                <figcaption className="mt-3 text-[13px] leading-relaxed text-neutral-500">
+                <figcaption className="mt-3 text-[13px] leading-relaxed text-mk-subtle">
                   {shot.caption}
                 </figcaption>
               </figure>
@@ -117,14 +117,14 @@ export function ReleasesSection() {
         </div>
 
         <Reveal delay={0.12} className="mx-auto mt-14 max-w-3xl">
-          <h3 className="font-display text-[length:var(--rp-font-h3)] font-bold tracking-[-0.02em] text-neutral-100">
+          <h3 className="font-display text-[length:var(--rp-font-h3)] font-bold tracking-[-0.02em] text-mk-ink">
             What shipped
           </h3>
           <ul className="mt-6 space-y-5">
             {NOTES.map((note) => (
-              <li key={note.title} className="border-l border-emerald-500/35 pl-4">
-                <h4 className="text-sm font-semibold text-neutral-100">{note.title}</h4>
-                <p className="mt-1.5 text-[13px] leading-relaxed text-neutral-500">
+              <li key={note.title} className="border-l border-mk-accent/35 pl-4">
+                <h4 className="text-sm font-semibold text-mk-ink">{note.title}</h4>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-mk-subtle">
                   {note.body}
                 </p>
               </li>

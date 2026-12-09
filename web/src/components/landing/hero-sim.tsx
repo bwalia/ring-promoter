@@ -31,12 +31,13 @@ type Step = {
   tone?: Tone;
 };
 
+// Site status tokens (globals.css `.mk`), so the rail reads in both modes.
 const STATE_HEX: Record<RingState, string> = {
-  ok: "#22c55e",
-  deploy: "#3b82f6",
-  verify: "#3b82f6",
-  fail: "#ef4444",
-  locked: "#f59e0b",
+  ok: "var(--mk-ok)",
+  deploy: "var(--mk-run)",
+  verify: "var(--mk-run)",
+  fail: "var(--mk-fail)",
+  locked: "var(--mk-warn)",
 };
 
 const N = "v2.14.0"; // the release being promoted
@@ -81,8 +82,8 @@ const FAIL: Step[] = [
 type Line = { id: number; time: string; text: string; tone: Tone };
 
 const TONE_TEXT: Record<Tone, string> = {
-  ok: "text-emerald-400",
-  info: "text-neutral-400",
+  ok: "text-mk-accent-text",
+  info: "text-mk-muted",
   warn: "text-amber-400",
   err: "text-red-400",
 };
@@ -179,17 +180,17 @@ export function HeroSim() {
   return (
     <div
       ref={rootRef}
-      className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b0b0c] shadow-[0_30px_80px_-40px_rgba(0,0,0,0.9)]"
+      className="overflow-hidden rounded-2xl border border-mk-ink/10 bg-mk-card shadow-[var(--mk-shadow)]"
     >
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 border-b border-white/[0.07] px-4 py-2.5 sm:px-5">
-        <div className="flex min-w-0 items-center gap-2.5 font-mono text-xs text-neutral-500">
+      <div className="flex items-center justify-between gap-3 border-b border-mk-ink/[0.07] px-4 py-2.5 sm:px-5">
+        <div className="flex min-w-0 items-center gap-2.5 font-mono text-xs text-mk-subtle">
           <span className="relative flex size-2">
-            <span className="absolute inset-0 animate-ping rounded-full bg-emerald-500/60" />
-            <span className="relative size-2 rounded-full bg-emerald-500" />
+            <span className="absolute inset-0 animate-ping rounded-full bg-mk-accent/60" />
+            <span className="relative size-2 rounded-full bg-mk-accent" />
           </span>
           <span className="truncate">release-control · payments-api</span>
-          <span className="hidden rounded border border-white/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-neutral-500 sm:inline">
+          <span className="hidden rounded border border-mk-ink/10 px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-mk-subtle sm:inline">
             simulated
           </span>
         </div>
@@ -217,15 +218,15 @@ export function HeroSim() {
           className="pointer-events-none absolute inset-0"
           style={{
             backgroundImage:
-              "linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px)",
+              "linear-gradient(var(--color-mk-grid,rgba(255,255,255,0.025)) 1px, transparent 1px), linear-gradient(90deg, var(--color-mk-grid,rgba(255,255,255,0.025)) 1px, transparent 1px)",
             backgroundSize: "32px 32px",
           }}
         />
         <div className="relative mx-4 h-[104px] sm:mx-6">
           {/* the line + progress — the rail draws itself on first paint */}
-          <div className="ls-rail-draw absolute left-0 right-0 top-[28px] h-px bg-white/10" />
+          <div className="ls-rail-draw absolute left-0 right-0 top-[28px] h-px bg-mk-ink/10" />
           <motion.div
-            className="absolute left-0 top-[28px] h-px bg-emerald-500/50"
+            className="absolute left-0 top-[28px] h-px bg-mk-accent/50"
             animate={{ width: `${chipPct}%` }}
             transition={spring}
           />
@@ -250,7 +251,7 @@ export function HeroSim() {
                 <div className="relative size-14">
                   {/* guide ring */}
                   <svg viewBox="0 0 56 56" className="absolute inset-0">
-                    <circle cx="28" cy="28" r="26" fill="none" stroke="#ffffff" strokeOpacity="0.08" strokeWidth="1" strokeDasharray="1 5" />
+                    <circle cx="28" cy="28" r="26" fill="none" stroke="var(--mk-ink)" strokeOpacity="0.12" strokeWidth="1" strokeDasharray="1 5" />
                   </svg>
                   {/* status ring */}
                   <svg viewBox="0 0 56 56" className={cn("absolute inset-0", state === "verify" && "animate-pulse")}>
@@ -258,11 +259,11 @@ export function HeroSim() {
                       cx="28"
                       cy="28"
                       r="19"
-                      fill="#0b0b0c"
+                      fill="var(--color-mk-card)"
                       stroke={hex}
                       strokeWidth="1.5"
                       strokeDasharray={state === "locked" ? "3 4" : undefined}
-                      style={{ filter: state === "fail" || state === "ok" ? `drop-shadow(0 0 6px ${hex}55)` : undefined }}
+                      style={{ filter: state === "fail" || state === "ok" ? `drop-shadow(0 0 6px color-mix(in srgb, ${hex} 35%, transparent))` : undefined }}
                     />
                     <circle cx="28" cy="28" r="3.5" fill={hex} />
                   </svg>
@@ -273,17 +274,17 @@ export function HeroSim() {
                     </svg>
                   )}
                   {state === "locked" && (
-                    <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full border border-amber-500/40 bg-[#0b0b0c]">
+                    <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full border border-amber-500/40 bg-mk-card">
                       <Lock aria-hidden className="size-2.5 text-amber-400" />
                     </span>
                   )}
                 </div>
-                <p className="mt-2 font-mono text-xs font-medium text-neutral-200">{r.key}</p>
-                <p className="text-[10px] text-neutral-600">{r.name}</p>
+                <p className="mt-2 font-mono text-xs font-medium text-mk-ink-2">{r.key}</p>
+                <p className="text-[10px] text-mk-subtle">{r.name}</p>
                 <p
                   className={cn(
                     "mt-1 font-mono text-[10px]",
-                    state === "deploy" ? "text-sky-400" : state === "fail" ? "text-red-400" : "text-neutral-500",
+                    state === "deploy" ? "text-sky-400" : state === "fail" ? "text-red-400" : "text-mk-subtle",
                   )}
                 >
                   {version}
@@ -305,11 +306,11 @@ export function HeroSim() {
               opacity: { duration: reduce ? 0 : 0.45, delay: reduce ? 0 : chipDelay },
             }}
           >
-            <span className="absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md border border-white/15 bg-white/[0.07] px-1.5 py-0.5 font-mono text-[10px] text-neutral-100 shadow-lg backdrop-blur-sm">
+            <span className="absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md border border-mk-ink/15 bg-mk-ink/[0.07] px-1.5 py-0.5 font-mono text-[10px] text-mk-ink shadow-lg backdrop-blur-sm">
               {N}
             </span>
-            <span className="absolute -top-[13px] left-1/2 h-[7px] w-px -translate-x-1/2 bg-white/25" />
-            <span className="block size-2.5 rounded-full bg-neutral-100 shadow-[0_0_8px_rgba(255,255,255,0.7)]" />
+            <span className="absolute -top-[13px] left-1/2 h-[7px] w-px -translate-x-1/2 bg-mk-ink/25" />
+            <span className="block size-2.5 rounded-full bg-mk-ink shadow-[0_0_8px_var(--color-mk-accent)]" />
           </motion.div>
         </div>
 
@@ -321,14 +322,14 @@ export function HeroSim() {
             TONE_TEXT[step.capTone ?? "info"],
           )}
         >
-          <span className="text-neutral-600">▸ </span>
+          <span className="text-mk-subtle">▸ </span>
           {step.caption}
         </p>
       </div>
 
       {/* Ledger */}
-      <div className="border-t border-white/[0.07] bg-black/40 px-4 py-3 sm:px-5">
-        <p className="mb-1.5 font-mono text-[10px] uppercase tracking-widest text-neutral-600">
+      <div className="border-t border-mk-ink/[0.07] bg-mk-well px-4 py-3 sm:px-5">
+        <p className="mb-1.5 font-mono text-[10px] uppercase tracking-widest text-mk-subtle">
           audit history
         </p>
         <ul className="h-[95px] space-y-[3px] overflow-hidden font-mono text-[11px] leading-[19px]">
@@ -341,7 +342,7 @@ export function HeroSim() {
                 transition={{ duration: 0.3 }}
                 className="flex gap-3 whitespace-nowrap"
               >
-                <span className="text-neutral-600">{l.time}</span>
+                <span className="text-mk-subtle">{l.time}</span>
                 <span className={cn("truncate", TONE_TEXT[l.tone])}>{l.text}</span>
               </motion.li>
             ))}

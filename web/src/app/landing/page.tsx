@@ -43,11 +43,11 @@ export const metadata: Metadata = {
 
 const GITHUB = "https://github.com/bwalia/ring-promoter";
 
-// The landing page commits to the product's dark control-room look
-// (explicit colors, independent of the console's theme toggle).
+// Public-site theme (`.mk` in globals.css): KeyNudge-family tokens with a
+// light/dark toggle in the header. Use only the mk-* colour utilities here.
 export default function LandingPage() {
   return (
-    <div className="relative min-h-screen overflow-x-clip bg-[#090909] text-[length:var(--rp-font-body)] text-neutral-300 antialiased selection:bg-emerald-500/25 selection:text-white">
+    <div className="mk relative min-h-screen overflow-x-clip bg-mk-paper text-[length:var(--rp-font-body)] text-mk-ink-2 antialiased selection:bg-mk-accent/25 selection:text-mk-ink">
       <ScrollRefresh />
       <Spine />
       <SiteHeader current="home" />
@@ -93,39 +93,39 @@ export default function LandingPage() {
 
 function Footer() {
   return (
-    <footer className="border-t border-white/[0.07]">
+    <footer className="border-t border-mk-ink/[0.07]">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2.5">
             <RingMark className="size-4" />
-            <span className="text-sm text-neutral-400">
+            <span className="text-sm text-mk-muted">
               Ring Promoter — a control plane for release promotion
             </span>
           </div>
           <AppStoreBadge size="sm" className="self-start" />
         </div>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-neutral-500">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-mk-subtle">
           <span className="font-mono text-xs">int → test → acc → prod</span>
           {/* Linked from the App Store listing and from inside the iOS app. */}
-          <Link href={publicSitePage("/support")} className="transition-colors hover:text-neutral-200">
+          <Link href={publicSitePage("/support")} className="transition-colors hover:text-mk-ink-2">
             Support
           </Link>
-          <Link href={publicSitePage("/privacy")} className="transition-colors hover:text-neutral-200">
+          <Link href={publicSitePage("/privacy")} className="transition-colors hover:text-mk-ink-2">
             Privacy
           </Link>
-          <Link href={publicSitePage("/terms")} className="transition-colors hover:text-neutral-200">
+          <Link href={publicSitePage("/terms")} className="transition-colors hover:text-mk-ink-2">
             Terms
           </Link>
-          <a href={GITHUB} target="_blank" rel="noreferrer" className="transition-colors hover:text-neutral-200">
+          <a href={GITHUB} target="_blank" rel="noreferrer" className="transition-colors hover:text-mk-ink-2">
             GitHub ↗
           </a>
-          <a href={CONSOLE_URL} className="transition-colors hover:text-neutral-200">
+          <a href={CONSOLE_URL} className="transition-colors hover:text-mk-ink-2">
             Console
           </a>
         </div>
       </div>
       <div className="mx-auto max-w-6xl px-4 pb-8 sm:px-6">
-        <SponsoredBy className="text-neutral-500" linkClassName="text-neutral-300 hover:text-neutral-100" />
+        <SponsoredBy className="text-mk-subtle" linkClassName="text-mk-ink-2 hover:text-mk-ink" />
       </div>
     </footer>
   );
@@ -140,12 +140,12 @@ function Why() {
     <section id="why" className="scroll-mt-20">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 pb-14 pt-8 sm:px-6 lg:grid-cols-[1.1fr_1fr]">
         <Reveal variant="mask">
-          <h2 className="text-balance font-display text-[length:var(--rp-font-h2)] font-bold tracking-[-0.02em] text-neutral-50">
+          <h2 className="text-balance font-display text-[length:var(--rp-font-h2)] font-bold tracking-[-0.02em] text-mk-ink">
             Earn production. Don&rsquo;t bet on it.
           </h2>
         </Reveal>
         <Reveal delay={0.08}>
-          <p className="text-pretty text-[length:var(--rp-font-lead)] leading-[1.7] text-neutral-400">
+          <p className="text-pretty text-[length:var(--rp-font-lead)] leading-[1.7] text-mk-muted">
             Code now arrives faster than people can review it, and a big-bang deploy bets everything on one push. Ring
             Promoter makes each version earn the next ring: int, then test, then acc, then prod. It checks the evidence
             at every step, rolls back on its own when a ring turns unhealthy, and keeps the record of every move.
@@ -164,78 +164,73 @@ function Hero() {
         className="pointer-events-none absolute inset-0"
         style={{
           backgroundImage:
-            "linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px)",
+            "linear-gradient(var(--color-mk-grid,rgba(255,255,255,0.03)) 1px, transparent 1px), linear-gradient(90deg, var(--color-mk-grid,rgba(255,255,255,0.03)) 1px, transparent 1px)",
           backgroundSize: "44px 44px",
-          maskImage: "radial-gradient(ellipse 90% 70% at 50% 0%, black 45%, transparent 100%)",
+          maskImage: "radial-gradient(ellipse 100% 80% at 70% 0%, black 40%, transparent 100%)",
         }}
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute left-1/2 top-0 h-[28rem] w-[44rem] -translate-x-1/2 rounded-full bg-emerald-500/[0.07] blur-3xl"
+        className="pointer-events-none absolute -right-40 -top-40 h-[36rem] w-[36rem] rounded-full bg-mk-glow blur-3xl"
       />
-      <div className="relative mx-auto max-w-6xl px-4 pb-20 pt-16 sm:px-6 sm:pt-24">
-        <div className="mx-auto max-w-3xl text-center">
-          <div
-            className="ls-rise flex flex-col items-center gap-4"
-            style={{ "--d": "0.08s" } as React.CSSProperties}
-          >
-            <RingMark className="size-10 sm:size-12" />
-            <p className="font-display text-[length:var(--rp-font-h2)] font-bold tracking-[-0.02em] text-neutral-50">
-              Ring Promoter
+      <div className="relative mx-auto max-w-6xl px-4 pb-20 pt-14 sm:px-6 sm:pt-20">
+        <div className="grid items-end gap-10 lg:grid-cols-[1.35fr_1fr] lg:gap-14">
+          <div>
+            <div
+              className="ls-rise flex items-center gap-3"
+              style={{ "--d": "0.08s" } as React.CSSProperties}
+            >
+              <RingMark className="size-9" />
+              <p className="font-display text-xl text-mk-ink">Ring Promoter</p>
+            </div>
+            <p className="ls-rise mk-eyebrow mt-8" style={{ "--d": "0.2s" } as React.CSSProperties}>
+              Release control plane · int → test → acc → prod
             </p>
+            <h1 className="mt-5 font-display text-[clamp(2.75rem,1.4rem+4.6vw,5.5rem)] text-mk-ink">
+              <span className="ls-mask-line">
+                <span>Every release</span>
+              </span>
+              <span className="ls-mask-line" style={{ "--d": "0.12s" } as React.CSSProperties}>
+                <span>
+                  earns <span className="mk-accent">production.</span>
+                </span>
+              </span>
+            </h1>
           </div>
-          <p
-            className="ls-rise mt-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 font-mono text-xs text-neutral-400"
-            style={{ "--d": "0.28s" } as React.CSSProperties}
-          >
-            <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
-            int → test → acc → prod
-          </p>
-          <h1 className="mt-6 font-display text-[length:var(--rp-font-hero)] font-bold leading-[1.08] tracking-[-0.02em] text-neutral-50">
-            <span className="ls-mask-line">
-              <span>Every release</span>
-            </span>
-            <span className="ls-mask-line" style={{ "--d": "0.12s" } as React.CSSProperties}>
-              <span>earns production.</span>
-            </span>
-          </h1>
-          <p
-            className="ls-rise mx-auto mt-6 max-w-2xl text-pretty text-[length:var(--rp-font-lead)] leading-[1.7] text-neutral-400"
-            style={{ "--d": "0.4s" } as React.CSSProperties}
-          >
-            A small control plane that moves application versions through deployment
-            rings — health-gated at every hop, rolled back automatically on failure,
-            and written to history every time. Kubernetes and VM apps, one Go binary.
-          </p>
-          <div
-            className="ls-rise mt-8 flex flex-wrap items-center justify-center gap-3"
-            style={{ "--d": "0.52s" } as React.CSSProperties}
-          >
-            <a
-              href={CONSOLE_URL}
-              className="rounded-md bg-neutral-100 px-5 py-2.5 text-sm font-medium text-neutral-900 transition-colors hover:bg-white"
-            >
-              Open the console
-            </a>
-            <a
-              href="/technotes/conveyor-belts/"
-              className="rounded-md border border-white/15 px-5 py-2.5 text-sm font-medium text-neutral-200 transition-colors hover:bg-white/[0.06]"
-            >
-              See how it works
-            </a>
-          </div>
-          <div
-            className="ls-rise mt-5 flex flex-wrap items-center justify-center gap-3"
-            style={{ "--d": "0.6s" } as React.CSSProperties}
-          >
-            <AppStoreBadge size="sm" />
-            <span className="text-[12px] text-neutral-500">Now on iPhone and iPad</span>
+          <div className="ls-rise lg:pb-2" style={{ "--d": "0.4s" } as React.CSSProperties}>
+            <p className="text-pretty text-[length:var(--rp-font-lead)] leading-[1.65] text-mk-muted">
+              A small control plane that moves each version through deployment rings,{" "}
+              <strong className="font-semibold text-mk-ink">health-gated at every hop</strong>, rolled back on
+              its own when a ring turns unhealthy, and written to history every time.
+            </p>
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <a href={CONSOLE_URL} className="mk-cta px-5 py-2.5 text-sm">
+                Open the console →
+              </a>
+              <a href="/technotes/conveyor-belts/" className="mk-ghost px-5 py-2.5 text-sm">
+                See how it works
+              </a>
+            </div>
+            <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-mk-muted">
+              {["One Go binary", "Kubernetes and VMs", "Auto-rollback", "Full audit trail"].map((t) => (
+                <li key={t} className="flex items-center gap-1.5">
+                  <span aria-hidden className="mk-accent">✓</span>
+                  {t}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <AppStoreBadge size="sm" />
+              <span className="text-[12px] text-mk-subtle">Now on iPhone and iPad</span>
+            </div>
           </div>
         </div>
-        <div className="mx-auto mt-14 max-w-4xl sm:mt-16">
-          <HeroSim />
+        <div className="mx-auto mt-16 max-w-5xl [perspective:1600px] sm:mt-20">
+          <div className="rounded-[22px] shadow-[var(--mk-shadow)] [transform:rotateX(6deg)] transition-transform duration-700 hover:[transform:rotateX(0deg)] motion-reduce:[transform:none]">
+            <HeroSim />
+          </div>
           <p
-            className="ls-rise mt-3 text-center font-mono text-[11px] text-neutral-600"
+            className="ls-rise mt-3 text-center font-mono text-[11px] text-mk-subtle"
             style={{ "--d": "0.8s" } as React.CSSProperties}
           >
             A scripted simulation of the real promotion protocol — try failing a health check.
@@ -261,14 +256,14 @@ function SectionHead({
 }) {
   return (
     <Reveal variant="mask" className={cn("max-w-2xl", center && "mx-auto text-center")}>
-      <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-emerald-500/90">
+      <p className="mk-eyebrow">
         {eyebrow}
       </p>
-      <h2 className="mt-3 font-display text-balance text-[length:var(--rp-font-h2)] font-bold tracking-[-0.02em] text-neutral-50">
+      <h2 className="mt-3 font-display text-balance text-[length:var(--rp-font-h2)] font-bold tracking-[-0.02em] text-mk-ink">
         {title}
       </h2>
       {lede && (
-        <p className="mt-4 text-pretty text-[length:var(--rp-font-lead)] leading-[1.7] text-neutral-400">{lede}</p>
+        <p className="mt-4 text-pretty text-[length:var(--rp-font-lead)] leading-[1.7] text-mk-muted">{lede}</p>
       )}
     </Reveal>
   );
@@ -284,13 +279,13 @@ function Protocol() {
 
 function AutoPromote() {
   return (
-    <section className="border-y border-white/[0.07] bg-[#0b0b0c]">
+    <section className="mk-band">
       <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2">
         <Reveal>
-          <h2 className="text-balance font-display text-[length:var(--rp-font-h2)] font-bold tracking-[-0.02em] text-neutral-50">
+          <h2 className="text-balance font-display text-[length:var(--rp-font-h2)] font-bold tracking-[-0.02em] text-mk-ink">
             Flow while it&rsquo;s safe. Stop where it matters.
           </h2>
-          <p className="mt-4 text-pretty text-[length:var(--rp-font-lead)] leading-[1.7] text-neutral-400">
+          <p className="mt-4 text-pretty text-[length:var(--rp-font-lead)] leading-[1.7] text-mk-muted">
             Flag a ring for auto-promote and a healthy landing continues onward in
             the same operation — hop by hop, under the same lock, with the same
             gates and the same auto-rollback. The chain stops at the first ring
@@ -325,12 +320,12 @@ function LiveOps() {
                 ] as const
               ).map(([Icon, title, body]) => (
                 <li key={title} className="flex gap-3.5">
-                  <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04]">
-                    <Icon aria-hidden className="size-4 text-neutral-300" />
+                  <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-mk-ink/10 bg-mk-ink/[0.04]">
+                    <Icon aria-hidden className="size-4 text-mk-ink-2" />
                   </span>
                   <div>
-                    <h3 className="text-sm font-semibold text-neutral-100">{title}</h3>
-                    <p className="mt-1 text-[13px] leading-relaxed text-neutral-500">{body}</p>
+                    <h3 className="text-sm font-semibold text-mk-ink">{title}</h3>
+                    <p className="mt-1 text-[13px] leading-relaxed text-mk-subtle">{body}</p>
                   </div>
                 </li>
               ))}
@@ -347,7 +342,7 @@ function LiveOps() {
 
 function ProdGate() {
   return (
-    <section id="gate" className="scroll-mt-20 border-y border-white/[0.07] bg-[#0b0b0c]">
+    <section id="gate" className="scroll-mt-20 mk-band">
       <div className="mx-auto max-w-6xl px-4 py-24 sm:px-6">
         <SectionHead
           center
@@ -382,7 +377,7 @@ function Deployers() {
 
 function Config() {
   return (
-    <section id="config" className="scroll-mt-20 border-y border-white/[0.07] bg-[#0b0b0c]">
+    <section id="config" className="scroll-mt-20 mk-band">
       <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 py-24 sm:px-6 lg:grid-cols-2">
         <div>
           <SectionHead
@@ -422,29 +417,29 @@ function Roadmap() {
               {/* exploring stays dashed — the future is visibly uncommitted */}
               <div
                 className={cn(
-                  "h-full rounded-xl border bg-[#0b0b0c] p-5",
+                  "h-full rounded-xl border bg-mk-card p-5",
                   stage === "exploring"
-                    ? "border-dashed border-white/[0.13]"
-                    : "border-white/[0.07]",
+                    ? "border-dashed border-mk-ink/[0.13]"
+                    : "border-mk-ink/[0.07]",
                 )}
               >
                 <div className="flex items-center justify-between">
-                  <span className="flex size-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04]">
-                    <Icon aria-hidden className="size-4 text-neutral-300" />
+                  <span className="flex size-9 items-center justify-center rounded-lg border border-mk-ink/10 bg-mk-ink/[0.04]">
+                    <Icon aria-hidden className="size-4 text-mk-ink-2" />
                   </span>
                   <span
                     className={cn(
                       "rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider",
                       stage === "planned"
-                        ? "border-emerald-500/25 text-emerald-400/90"
-                        : "border-white/15 text-neutral-500",
+                        ? "border-mk-accent/25 text-mk-accent-text/90"
+                        : "border-mk-ink/15 text-mk-subtle",
                     )}
                   >
                     {stage}
                   </span>
                 </div>
-                <h3 className="mt-4 text-sm font-semibold text-neutral-100">{title}</h3>
-                <p className="mt-2 text-[13px] leading-relaxed text-neutral-500">{body}</p>
+                <h3 className="mt-4 text-sm font-semibold text-mk-ink">{title}</h3>
+                <p className="mt-2 text-[13px] leading-relaxed text-mk-subtle">{body}</p>
               </div>
             </Reveal>
           ))}
@@ -480,23 +475,23 @@ function Faq() {
     ],
   ] as const;
   return (
-    <section id="faq" className="scroll-mt-20 border-t border-white/[0.07]">
+    <section id="faq" className="scroll-mt-20 border-t border-mk-ink/[0.07]">
       <div className="mx-auto max-w-3xl px-4 py-24 sm:px-6">
         <SectionHead center eyebrow="FAQ" title="Fair questions." />
         <Reveal delay={0.1}>
-          <div className="mt-10 divide-y divide-white/[0.07] rounded-xl border border-white/[0.07] bg-[#0b0b0c]">
+          <div className="mt-10 divide-y divide-mk-ink/[0.07] rounded-xl border border-mk-ink/[0.07] bg-mk-card">
             {qas.map(([q, a]) => (
               <details key={q} className="ls-faq group px-5 py-4 open:pb-5">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium text-neutral-200 [&::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium text-mk-ink-2 [&::-webkit-details-marker]:hidden">
                   {q}
                   <span
                     aria-hidden
-                    className="text-neutral-600 transition-transform duration-200 group-open:rotate-45"
+                    className="text-mk-subtle transition-transform duration-200 group-open:rotate-45"
                   >
                     +
                   </span>
                 </summary>
-                <p className="mt-3 text-sm leading-relaxed text-neutral-500">{a}</p>
+                <p className="mt-3 text-sm leading-relaxed text-mk-subtle">{a}</p>
               </details>
             ))}
           </div>
@@ -510,23 +505,23 @@ function Faq() {
 
 function ClosingCta() {
   return (
-    <section id="cta" className="relative overflow-hidden border-t border-white/[0.07]">
+    <section id="cta" className="relative overflow-hidden border-t border-mk-ink/[0.07]">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0"
         style={{
           backgroundImage:
-            "linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px)",
+            "linear-gradient(var(--color-mk-grid,rgba(255,255,255,0.03)) 1px, transparent 1px), linear-gradient(90deg, var(--color-mk-grid,rgba(255,255,255,0.03)) 1px, transparent 1px)",
           backgroundSize: "44px 44px",
           maskImage: "radial-gradient(ellipse 80% 90% at 50% 100%, black 40%, transparent 100%)",
         }}
       />
       <div className="relative mx-auto max-w-3xl px-4 py-24 text-center sm:px-6">
         <Reveal>
-          <h2 className="text-balance font-display text-[length:var(--rp-font-h2)] font-bold tracking-[-0.02em] text-neutral-50">
+          <h2 className="text-balance font-display text-[length:var(--rp-font-h2)] font-bold tracking-[-0.02em] text-mk-ink">
             Bring release discipline to your cluster.
           </h2>
-          <p className="mx-auto mt-4 max-w-xl text-pretty text-[length:var(--rp-font-lead)] leading-[1.7] text-neutral-400">
+          <p className="mx-auto mt-4 max-w-xl text-pretty text-[length:var(--rp-font-lead)] leading-[1.7] text-mk-muted">
             Try it in one command — the defaults use an in-memory store and a
             no-op deployer, so there is nothing to install and nothing to break.
           </p>

@@ -32,7 +32,7 @@ export default function TermsPage() {
       <Section id="what" heading="1. What this app is">
         <p>
           {APP_NAME} is a client. It displays and operates a Ring Promoter
-          control plane that <strong className="font-medium text-neutral-100">you</strong>{" "}
+          control plane that <strong className="font-medium text-mk-ink">you</strong>{" "}
           run on your own infrastructure. We host nothing on your behalf, hold
           no account for you, and have no access to your systems or your data.
           Without a control plane of your own the app is useful only in its
@@ -154,7 +154,7 @@ export default function TermsPage() {
         <Bullets
           items={[
             <>
-              <strong className="font-medium text-neutral-100">
+              <strong className="font-medium text-mk-ink">
                 Acknowledgement.
               </strong>{" "}
               This agreement is between you and {PUBLISHER} only, and not with
@@ -164,7 +164,7 @@ export default function TermsPage() {
               Terms and Conditions.
             </>,
             <>
-              <strong className="font-medium text-neutral-100">
+              <strong className="font-medium text-mk-ink">
                 Scope of licence.
               </strong>{" "}
               The licence granted to you is limited to a non-transferable
@@ -172,7 +172,7 @@ export default function TermsPage() {
               or control, as permitted by those Usage Rules.
             </>,
             <>
-              <strong className="font-medium text-neutral-100">
+              <strong className="font-medium text-mk-ink">
                 Maintenance and support.
               </strong>{" "}
               {PUBLISHER} is solely responsible for providing any maintenance
@@ -181,7 +181,7 @@ export default function TermsPage() {
               furnish any maintenance or support for the app.
             </>,
             <>
-              <strong className="font-medium text-neutral-100">Warranty.</strong>{" "}
+              <strong className="font-medium text-mk-ink">Warranty.</strong>{" "}
               {PUBLISHER} is solely responsible for any product warranties,
               whether express or implied by law, to the extent not effectively
               disclaimed. If the app fails to conform to any applicable
@@ -191,7 +191,7 @@ export default function TermsPage() {
               whatsoever with respect to the app.
             </>,
             <>
-              <strong className="font-medium text-neutral-100">
+              <strong className="font-medium text-mk-ink">
                 Product claims.
               </strong>{" "}
               {PUBLISHER}, not Apple, is responsible for addressing any claims
@@ -202,7 +202,7 @@ export default function TermsPage() {
               privacy or similar legislation.
             </>,
             <>
-              <strong className="font-medium text-neutral-100">
+              <strong className="font-medium text-mk-ink">
                 Intellectual property rights.
               </strong>{" "}
               In the event of any third-party claim that the app or your
@@ -212,7 +212,7 @@ export default function TermsPage() {
               discharge of that claim.
             </>,
             <>
-              <strong className="font-medium text-neutral-100">
+              <strong className="font-medium text-mk-ink">
                 Legal compliance.
               </strong>{" "}
               You represent and warrant that you are not located in a country
@@ -222,7 +222,7 @@ export default function TermsPage() {
               parties.
             </>,
             <>
-              <strong className="font-medium text-neutral-100">
+              <strong className="font-medium text-mk-ink">
                 Developer name and address.
               </strong>{" "}
               Questions, complaints and claims about the app should be directed
@@ -230,14 +230,14 @@ export default function TermsPage() {
               <MailLink email={CONTACT_EMAIL} />.
             </>,
             <>
-              <strong className="font-medium text-neutral-100">
+              <strong className="font-medium text-mk-ink">
                 Third-party terms.
               </strong>{" "}
               You must comply with any applicable third-party terms when using
               the app.
             </>,
             <>
-              <strong className="font-medium text-neutral-100">
+              <strong className="font-medium text-mk-ink">
                 Third-party beneficiary.
               </strong>{" "}
               Apple and its subsidiaries are third-party beneficiaries of this

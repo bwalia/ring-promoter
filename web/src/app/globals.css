@@ -1,14 +1,16 @@
 /*
  * ============================ THEME LOCK ============================
- * DO NOT CHANGE THE THEME. The look of this product — neutral near-black
- * console tokens below and the dark/emerald landing page — is a
- * deliberate choice by the repo owner. A blue-violet redesign was
- * explicitly reverted (see ring-promoter PR #31).
+ * DO NOT CHANGE THE THEME without the repo owner asking. Two looks, both
+ * the owner's deliberate choice:
  *
- * UI improvements are welcome: layout, spacing, components, UX — even
- * fonts may change. But the THEME — the color tokens below and the
- * overall dark/emerald look — stays exactly as-is unless the repo owner
- * explicitly asks for a theme change.
+ *  - Console: the neutral near-black tokens below. A blue-violet redesign
+ *    was explicitly reverted (see ring-promoter PR #31).
+ *  - Public site (`.mk`, at the end of this file): the KeyNudge family,
+ *    dark teal + mint and warm paper + deep green, with a light/dark
+ *    toggle. Chosen by the owner in Dec 2026.
+ *
+ * UI improvements are welcome: layout, spacing, components, UX. Colour
+ * tokens and the overall look stay as they are unless the owner asks.
  * ====================================================================
  */
 @import "tailwindcss";
@@ -421,4 +423,200 @@
   .rp-flap {
     animation: none;
   }
+}
+
+/* ===================== Marketing site theme (`.mk`) =====================
+ * The public site (ringpromoter.com: landing, videos, legal) follows the
+ * KeyNudge family the repo owner chose in Dec 2026: Bricolage Grotesque
+ * display, Inter body, JetBrains Mono data; deep teal + mint in dark mode,
+ * warm paper + deep green in light mode. Visitors switch with the header
+ * toggle (next-themes; defaults to the system setting).
+ *
+ * Marketing components use ONLY these semantic utilities, never raw
+ * neutral / emerald / white:  bg-mk-paper, bg-mk-card, bg-mk-well,
+ * text-mk-ink, text-mk-ink-2, text-mk-muted, text-mk-subtle, border-mk-line,
+ * bg-mk-accent / text-mk-accent-text / text-mk-on-accent. Hairlines and
+ * washes are ink at low alpha (border-mk-ink/10, bg-mk-ink/[0.04]).
+ * The static technotes and /compare/ pages mirror these values in
+ * public/technotes/technotes.css and public/compare/index.html.
+ * ======================================================================== */
+@theme inline {
+  --color-mk-paper: var(--mk-paper);
+  --color-mk-card: var(--mk-card);
+  --color-mk-well: var(--mk-well);
+  --color-mk-ink: var(--mk-ink);
+  --color-mk-ink-2: var(--mk-ink-2);
+  --color-mk-muted: var(--mk-muted);
+  --color-mk-subtle: var(--mk-subtle);
+  --color-mk-line: var(--mk-line);
+  --color-mk-accent: var(--mk-accent);
+  --color-mk-accent-text: var(--mk-accent-text);
+  --color-mk-on-accent: var(--mk-on-accent);
+  --color-mk-glow: var(--mk-glow);
+  --color-mk-grid: var(--mk-grid);
+}
+
+.mk {
+  --mk-paper: #0b1416;
+  --mk-card: #122125;
+  --mk-well: rgba(0, 0, 0, 0.32);
+  --mk-ink: #e8f0ee;
+  --mk-ink-2: #c3d3cf;
+  --mk-muted: #93a9a6;
+  --mk-subtle: #7a908c;
+  --mk-line: #21363a;
+  --mk-accent: #3ee6b8;
+  --mk-accent-text: #3ee6b8;
+  --mk-on-accent: #04241c;
+  --mk-glow: rgba(62, 230, 184, 0.14);
+  --mk-grid: rgba(232, 240, 238, 0.035);
+  --mk-shadow: 0 40px 90px -40px rgba(0, 0, 0, 0.85);
+  /* status hues, tuned per mode (always paired with a label or icon) */
+  --mk-ok: #3ee6b8;
+  --mk-run: #60a5fa;
+  --mk-warn: #fbbf24;
+  --mk-fail: #f87171;
+  --mk-idle: #4b5f61;
+  --mk-idle-ring: #33474a;
+
+  --font-display: var(--font-mk-display);
+  --font-body: var(--font-mk-body);
+  font-family: var(--font-mk-body), system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+html:not(.dark) .mk {
+  --mk-paper: #f4f1ea;
+  --mk-card: #fffdf8;
+  --mk-well: #efeadf;
+  --mk-ink: #0e1a1c;
+  --mk-ink-2: #26363a;
+  --mk-muted: #4e5b59;
+  --mk-subtle: #5f6b68;
+  --mk-line: #e2ddd1;
+  --mk-accent: #0b7a5e;
+  --mk-accent-text: #0b7a5e;
+  --mk-on-accent: #f4fbf8;
+  --mk-glow: rgba(11, 122, 94, 0.1);
+  --mk-grid: rgba(14, 26, 28, 0.045);
+  --mk-shadow: 0 40px 80px -45px rgba(14, 26, 28, 0.35);
+  --mk-ok: #0b7a5e;
+  --mk-run: #1d4ed8;
+  --mk-warn: #b45309;
+  --mk-fail: #b91c1c;
+  --mk-idle: #a8a293;
+  --mk-idle-ring: #c9c3b4;
+  color-scheme: light;
+}
+
+/* Status colours used by Tailwind classes inside marketing pages follow the
+   mode too, so amber / red / sky text stays readable on warm paper. */
+html:not(.dark) .mk {
+  --color-amber-300: #b45309;
+  --color-amber-400: #b45309;
+  --color-amber-500: #b45309;
+  --color-red-300: #b91c1c;
+  --color-red-400: #b91c1c;
+  --color-red-500: #b91c1c;
+  --color-sky-300: #0369a1;
+  --color-sky-400: #0369a1;
+  --color-blue-400: #1d4ed8;
+  --color-blue-500: #1d4ed8;
+}
+
+/* Display type: KeyNudge sets Bricolage heavy and tight. */
+.mk .font-display {
+  font-weight: 760;
+  letter-spacing: -0.03em;
+}
+.mk :is(h1, h2).font-display {
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+/* Component classes sit in the components layer so Tailwind utilities
+   (hidden, sm:block, padding) still win over them. */
+@layer components {
+/* Primary call to action: accent pill. Secondary: outlined pill. */
+.mk .mk-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--mk-accent);
+  color: var(--mk-on-accent);
+  font-weight: 650;
+  box-shadow: 0 10px 30px -14px var(--mk-accent);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.mk .mk-cta:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.mk .mk-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--mk-ink) 18%, transparent);
+  color: var(--mk-ink);
+  font-weight: 600;
+  transition: background 0.15s ease;
+}
+.mk .mk-ghost:hover {
+  background: color-mix(in srgb, var(--mk-ink) 6%, transparent);
+}
+/* Eyebrow: mono with a leading rule. */
+.mk .mk-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mk-accent-text);
+}
+.mk .mk-eyebrow::before {
+  content: "";
+  width: 1.1rem;
+  height: 1px;
+  background: currentColor;
+}
+.mk .mk-accent {
+  color: var(--mk-accent-text);
+}
+}
+
+/* Visible keyboard focus everywhere on the public site. */
+.mk :is(a, button, input, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--mk-accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.mk .mk-cta:focus-visible,
+.mk .mk-ghost:focus-visible {
+  border-radius: 999px;
+}
+
+@layer components {
+/* Alternate band: a lifted surface between paper sections, with a soft
+   wave on its top edge (KeyNudge's section seam). */
+.mk .mk-band {
+  position: relative;
+  background: var(--mk-card);
+}
+.mk .mk-band::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -23px;
+  height: 24px;
+  background: var(--mk-card);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 24' preserveAspectRatio='none'%3E%3Cpath d='M0 24V12C240 2 480 0 720 8s480 14 720 4v12z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 24' preserveAspectRatio='none'%3E%3Cpath d='M0 24V12C240 2 480 0 720 8s480 14 720 4v12z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
 }

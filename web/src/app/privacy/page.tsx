@@ -38,7 +38,7 @@ export default function PrivacyPage() {
           servers that the app contacts, we receive no analytics, no crash
           reports and no telemetry from it, and it contains no third-party SDK
           that could add any. In App Store Connect the app is declared as{" "}
-          <strong className="font-medium text-neutral-100">
+          <strong className="font-medium text-mk-ink">
             Data Not Collected
           </strong>
           , and that declaration is accurate.
@@ -78,7 +78,7 @@ export default function PrivacyPage() {
               "Control plane API token",
               <>
                 The iOS Keychain, with accessibility{" "}
-                <code className="font-mono text-[13px] text-neutral-300">
+                <code className="font-mono text-[13px] text-mk-ink-2">
                   WhenUnlockedThisDeviceOnly
                 </code>
                 . It is unreadable while the device is locked, and is excluded
@@ -90,7 +90,7 @@ export default function PrivacyPage() {
             [
               "Server address, display name and colour",
               <>
-                Standard app preferences (<code className="font-mono text-[13px] text-neutral-300">UserDefaults</code>), kept
+                Standard app preferences (<code className="font-mono text-[13px] text-mk-ink-2">UserDefaults</code>), kept
                 out of the Keychain so the boundary between secret and
                 not-secret is obvious. Covered by your device backup.
               </>,
@@ -132,13 +132,13 @@ export default function PrivacyPage() {
         <p>
           Only requests to the control plane address you entered. Those
           requests carry three headers and nothing else of note:{" "}
-          <code className="font-mono text-[13px] text-neutral-300">Accept</code>
+          <code className="font-mono text-[13px] text-mk-ink-2">Accept</code>
           ,{" "}
-          <code className="font-mono text-[13px] text-neutral-300">
+          <code className="font-mono text-[13px] text-mk-ink-2">
             Content-Type
           </code>{" "}
           and{" "}
-          <code className="font-mono text-[13px] text-neutral-300">
+          <code className="font-mono text-[13px] text-mk-ink-2">
             Authorization
           </code>{" "}
           carrying your bearer token. The app adds no device identifier, no
@@ -148,7 +148,7 @@ export default function PrivacyPage() {
         <Bullets
           items={[
             <>
-              <strong className="font-medium text-neutral-100">
+              <strong className="font-medium text-mk-ink">
                 That server is yours, not ours.
               </strong>{" "}
               What it logs about a promotion — who promoted what, and when — is
@@ -156,7 +156,7 @@ export default function PrivacyPage() {
               it.
             </>,
             <>
-              <strong className="font-medium text-neutral-100">
+              <strong className="font-medium text-mk-ink">
                 No analytics or crash reporting.
               </strong>{" "}
               The app has no analytics SDK, no crash reporter and no logging of
@@ -164,14 +164,14 @@ export default function PrivacyPage() {
               password appear in no log and no crash report.
             </>,
             <>
-              <strong className="font-medium text-neutral-100">
+              <strong className="font-medium text-mk-ink">
                 Demo mode is entirely offline.
               </strong>{" "}
               It runs from data bundled inside the app and opens no network
               connection at all.
             </>,
             <>
-              <strong className="font-medium text-neutral-100">
+              <strong className="font-medium text-mk-ink">
                 Apple may give us aggregate statistics.
               </strong>{" "}
               If you have opted in to sharing analytics with developers, Apple
@@ -187,14 +187,14 @@ export default function PrivacyPage() {
       <Section id="transport" heading="How it is protected in transit">
         <p>
           The app sets no App Transport Security exceptions, so every{" "}
-          <code className="font-mono text-[13px] text-neutral-300">https://</code>{" "}
+          <code className="font-mono text-[13px] text-mk-ink-2">https://</code>{" "}
           connection gets the iOS default: TLS 1.2 or better, forward secrecy
           and full certificate validation. There is no way to disable
           certificate checking.
         </p>
         <p>
           A plain{" "}
-          <code className="font-mono text-[13px] text-neutral-300">http://</code>{" "}
+          <code className="font-mono text-[13px] text-mk-ink-2">http://</code>{" "}
           address is accepted, because a local development control plane is a
           legitimate target — but the app warns you when you add one, and marks
           it in the instance list, because your token crosses the network in
@@ -288,7 +288,7 @@ export default function PrivacyPage() {
         <Bullets
           items={[
             <>
-              <strong className="font-medium text-neutral-100">Apple</strong> —
+              <strong className="font-medium text-mk-ink">Apple</strong> —
               distributes the app and processes your purchase, download and any
               diagnostics you choose to share, under{" "}
               <Out href="https://www.apple.com/legal/privacy/">
@@ -297,11 +297,11 @@ export default function PrivacyPage() {
               .
             </>,
             <>
-              <strong className="font-medium text-neutral-100">Google</strong> —
+              <strong className="font-medium text-mk-ink">Google</strong> —
               analytics for this website only, as described above.
             </>,
             <>
-              <strong className="font-medium text-neutral-100">
+              <strong className="font-medium text-mk-ink">
                 Your own infrastructure
               </strong>{" "}
               — the control plane you point the app at, and whoever hosts it.
