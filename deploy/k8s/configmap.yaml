@@ -585,6 +585,51 @@ data:
           acc:  { target_env: acc,  auto_promote: false, health_url: "https://acc-demo.daybook.co.uk/login",  links: [ { label: "Daybook demo acc", url: "https://acc-demo.daybook.co.uk/" } ] }
           prod: { target_env: prod, health_url: "https://demo.daybook.co.uk/login", links: [ { label: "Daybook demo", url: "https://demo.daybook.co.uk/" } ] }
 
+      # ── mha-ai + mha-ai-ui — the Major Housing AI demo (mha-ai.fictionally.org) ──
+      #
+      # A client demo of OpsAPI's housing module (PROJECT_CODE=social_housing), synthetic data, reset nightly.
+      # Same shape as daybook-demo (+ -ui): GITHUB deployer, because helm is not the whole deploy (DNS, wslproxy
+      # vhost, Postgres + ExternalSecrets, migrations, seeding, the reset CronJob, checks). Two rings: a merge to
+      # main seeds int (deploy-k3s.yml); int → prod is by hand. Promote the API first, then the UI.
+      # Secrets: WSLVault mha-ai/<ring>/{config,login} (bwalia/opsapi devops/mha-ai/seed-vault-mha.sh).
+      - name: mha-ai
+        display_name: "Major Housing AI demo (API)"
+        location: { lat: 51.5074, lng: -0.1278, city: London, region: GB }
+        deployer: github
+        github:
+          owner: bwalia
+          repo: opsapi
+          workflow: deploy-mha-ai.yml
+          ref: main
+          env_input: TARGET_ENV
+          version_input: IMAGE_TAG
+          mode_input: "-"
+          token_env: RP_GITHUB_TOKEN
+          poll_interval: 20s
+          run_lookup_timeout: 90s
+        rings:
+          int:  { target_env: int,  auto_promote: false, health_url: "https://int-mha-ai-api.fictionally.org/ready", health_version_field: version, links: [ { label: "MHA demo int", url: "https://int-mha-ai.fictionally.org/" }, { label: "API", url: "https://int-mha-ai-api.fictionally.org/", kind: api } ] }
+          prod: { target_env: prod, health_url: "https://mha-ai-api.fictionally.org/ready", health_version_field: version, links: [ { label: "MHA demo", url: "https://mha-ai.fictionally.org/" }, { label: "API", url: "https://mha-ai-api.fictionally.org/", kind: api } ] }
+
+      - name: mha-ai-ui
+        display_name: "Major Housing AI demo (dashboard)"
+        location: { lat: 51.5074, lng: -0.1278, city: London, region: GB }
+        deployer: github
+        github:
+          owner: bwalia
+          repo: opsapi
+          workflow: deploy-mha-ai-dashboard.yml
+          ref: main
+          env_input: TARGET_ENV
+          version_input: VERSION
+          mode_input: "-"
+          token_env: RP_GITHUB_TOKEN
+          poll_interval: 20s
+          run_lookup_timeout: 90s
+        rings:
+          int:  { target_env: int,  auto_promote: false, health_url: "https://int-mha-ai.fictionally.org/login", links: [ { label: "MHA demo int", url: "https://int-mha-ai.fictionally.org/" } ] }
+          prod: { target_env: prod, health_url: "https://mha-ai.fictionally.org/login", links: [ { label: "MHA demo", url: "https://mha-ai.fictionally.org/" } ] }
+
       # ── daybook-website — daybook.co.uk (bwalia/daybook-website, private) ──
       #
       # The Daybook marketing site: a static Next.js export served by nginx in a pod
