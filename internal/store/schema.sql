@@ -201,3 +201,13 @@ CREATE TABLE IF NOT EXISTS security_waiver (
 );
 
 CREATE INDEX IF NOT EXISTS idx_security_waiver_app ON security_waiver (app, created_at DESC);
+
+-- Missions (standing goals) created from the console. Config missions live in
+-- the config file. spec is the mission as JSON.
+CREATE TABLE IF NOT EXISTS mission (
+    app        TEXT        NOT NULL,
+    id         TEXT        NOT NULL,
+    spec       TEXT        NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (app, id)
+);

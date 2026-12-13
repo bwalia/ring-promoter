@@ -196,6 +196,15 @@ func (s *Server) Handler() http.Handler {
 	api.HandleFunc("PUT /api/apps/{app}/flight-mode", s.handleFlightMode)
 	api.HandleFunc("POST /api/apps/{app}/copilot/review", s.handleCrewReview)
 	api.HandleFunc("POST /api/apps/{app}/blockers/{id}/fix", s.handleRequestFix)
+	// Missions: standing goals the crew works toward (see promoter/missions.go).
+	api.HandleFunc("GET /api/missions", s.handleMissionFleet)
+	api.HandleFunc("GET /api/apps/{app}/missions", s.handleMissions)
+	api.HandleFunc("POST /api/apps/{app}/missions", s.handleCreateMission)
+	api.HandleFunc("POST /api/apps/{app}/missions/draft", s.handleDraftMission)
+	api.HandleFunc("DELETE /api/apps/{app}/missions/{id}", s.handleDeleteMission)
+	api.HandleFunc("POST /api/apps/{app}/missions/{id}/evaluate", s.handleEvaluateMission)
+	api.HandleFunc("POST /api/apps/{app}/missions/{id}/suggest", s.handleSuggestMission)
+	api.HandleFunc("POST /api/apps/{app}/missions/{id}/suggestions/{n}/dismiss", s.handleDismissSuggestion)
 
 	api.HandleFunc("GET /api/pipelines", s.handleListPipelines)
 	api.HandleFunc("POST /api/pipelines/{name}/runs", s.handleStartPipeline)
@@ -782,7 +791,8 @@ func statusForErr(err error) int {
 		return http.StatusNotFound
 	case errors.Is(err, promoter.ErrGroupNotFound), errors.Is(err, store.ErrNotFound),
 		errors.Is(err, promoter.ErrWindowNotFound), errors.Is(err, promoter.ErrEdgeNotFound),
-		errors.Is(err, promoter.ErrBlockerNotFound):
+		errors.Is(err, promoter.ErrBlockerNotFound), errors.Is(err, promoter.ErrMissionNotFound),
+		errors.Is(err, promoter.ErrNoSuggestion):
 		return http.StatusNotFound
 	case errors.Is(err, promoter.ErrNoNextRing), errors.Is(err, promoter.ErrEmptyVersion),
 		errors.Is(err, promoter.ErrVersionNotFound), errors.Is(err, promoter.ErrEmptyGroupName),
@@ -792,7 +802,7 @@ func statusForErr(err error) int {
 		errors.Is(err, promoter.ErrGrafanaOverrideReason), errors.Is(err, promoter.ErrInvalidDeployments),
 		errors.Is(err, promoter.ErrInvalidWindow), errors.Is(err, promoter.ErrInvalidSignoff),
 		errors.Is(err, promoter.ErrAIOverrideReason), errors.Is(err, promoter.ErrInvalidFlightMode),
-		errors.Is(err, promoter.ErrNoFixer):
+		errors.Is(err, promoter.ErrNoFixer), errors.Is(err, promoter.ErrInvalidMission):
 		return http.StatusBadRequest
 	case errors.Is(err, promoter.ErrNothingToPromote), errors.Is(err, promoter.ErrNothingToRollback),
 		errors.Is(err, promoter.ErrNothingToRestart), errors.Is(err, promoter.ErrRestartUnsupported),
@@ -800,7 +810,7 @@ func statusForErr(err error) int {
 		errors.Is(err, promoter.ErrSignoffNoGo), errors.Is(err, promoter.ErrGrafanaNoGo),
 		errors.Is(err, promoter.ErrSecurityNoGo), errors.Is(err, promoter.ErrSecurityScanMissing),
 		errors.Is(err, promoter.ErrCustomGate), errors.Is(err, promoter.ErrErrorBudgetExhausted),
-		errors.Is(err, promoter.ErrAICheckpoint),
+		errors.Is(err, promoter.ErrAICheckpoint), errors.Is(err, promoter.ErrMissionReadOnly),
 		errors.Is(err, promoter.ErrAutoPromoteConfigOwned), errors.Is(err, promoter.ErrNoVersion):
 		return http.StatusConflict
 	default:

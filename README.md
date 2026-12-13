@@ -27,6 +27,7 @@ full history **per (application, ring)**.
 - [Connect a QA agent](#connect-a-qa-agent)
 - [Pipelines (multi-app releases)](#pipelines-multi-app-releases)
 - [Seven levels of DevOps, observability and the AI crew](#seven-levels-of-devops-observability-and-the-ai-crew)
+- [Missions (standing goals)](#missions-standing-goals)
 - [Postgres schema](#postgres-schema)
 - [Configuration reference](#configuration-reference)
 - [Testing](#testing)
@@ -1090,6 +1091,83 @@ metrics (deploys/week, lead time, change failure rate, time to restore).
 
 New metrics: `ringpromoter_ring_up`, `ringpromoter_ring_probe_latency_seconds`,
 `ringpromoter_ring_probes_total`, `ringpromoter_slo_error_budget_remaining_ratio`.
+
+## Missions (standing goals)
+
+A mission is a goal the AI crew keeps working toward: a metric, a ring and a
+target. Ring Promoter measures every mission on an interval, marks it **met**,
+**at risk** or **missed**, keeps a trend, and works out how each release into
+the ring moved it. When a mission that was met slips to missed, the crew is
+asked for suggestions on its own. You can also ask by hand at any time. Each
+suggestion cites its evidence and offers two or three options, each with
+trade-offs and an impact, scope and risk rating. Nothing is changed for you:
+people choose.
+
+Every app gets three built-in missions where they can be measured:
+
+- **Harden security:** no critical vulnerabilities in the version running in
+  the last ring.
+- **Keep it fast:** p95 of at most `slo.latency_ms`, or 800 ms when that is
+  not set.
+- **Accessible to everyone:** no critical or serious WCAG problems on the
+  ring's page.
+
+The accessibility check reads the page's served HTML against the WCAG 2.2
+rules that need no browser:
+
+- alt text
+- form labels
+- link and button names
+- page language and title
+- zoom not disabled
+- heading order
+- frame titles
+- duplicate ARIA ids
+
+Content drawn only in the browser is not seen, so treat it as a floor, not a
+full audit.
+
+```yaml
+missions:                 # global settings (all optional)
+  defaults: true          # built-in security / speed / accessibility missions
+  interval: 5m            # how often every mission is measured
+  auto_suggest: true      # ask the crew when a met mission is missed (at most every 6h)
+
+apps:
+  - name: checkout
+    missions:
+      - { name: Fast checkout, metric: latency_p95_ms, ring: prod, target: 300 }
+      - { name: Ship weekly, metric: deploys_per_week, target: 3 }
+      - { id: accessibility, name: A11y, metric: a11y_issues, target: 0, url: "https://shop.example.com/checkout" }
+```
+
+A config mission whose `id` matches a built-in one replaces it. Missions can
+also be created from the console. Type the goal in plain words ("checkout
+should feel instant") and the crew drafts the metric, ring and target for you
+to adjust. Console missions are stored in the database.
+
+| Metric | Better | Measured from |
+|---|---|---|
+| `latency_p95_ms` | lower | prober, last hour |
+| `uptime_pct` | higher | prober, last 24h |
+| `error_budget_pct` | higher | the `slo` budget left |
+| `security_critical` / `security_high` | lower | scans of the version in the ring, after waivers |
+| `a11y_issues` | lower | critical + serious WCAG problems on the page |
+| `deploys_per_week`, `lead_time_hours`, `change_failure_pct`, `mttr_minutes` | DORA | 30 days of history |
+
+| Method | Path | |
+|---|---|---|
+| GET | `/api/missions` | every app's missions, compact |
+| GET | `/api/apps/{app}/missions` | missions, trend, release impact, advice, metric catalogue |
+| POST | `/api/apps/{app}/missions` | create a console mission (`201`) |
+| POST | `/api/apps/{app}/missions/draft` | `{goal}` → a proposed mission (not saved) |
+| DELETE | `/api/apps/{app}/missions/{id}` | console missions only (`409` for config) |
+| POST | `/api/apps/{app}/missions/{id}/evaluate` | measure now |
+| POST | `/api/apps/{app}/missions/{id}/suggest` | ask the crew (`202`; poll the mission) |
+| POST | `/api/apps/{app}/missions/{id}/suggestions/{n}/dismiss` | hide a suggestion |
+
+New metrics: `ringpromoter_mission_value` and `ringpromoter_mission_met` (1 met,
+0.5 at risk, 0 missed).
 
 ## Postgres schema
 

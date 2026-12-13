@@ -14,6 +14,11 @@ export const APP_TABS = [
     question: "How mature is the delivery path, from save to budget, and what is on the departure board?",
   },
   {
+    id: "missions",
+    label: "Missions",
+    question: "Which standing goals does this app have, and is it meeting them? The AI crew works toward each one.",
+  },
+  {
     id: "gates",
     label: "Gates",
     question: "Which checks must pass before a hop, and what did the security scans find?",

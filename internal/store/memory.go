@@ -13,6 +13,7 @@ type Memory struct {
 	states               map[string]RingState // key: app + "\x00" + ring
 	history              []HistoryEntry
 	groups               map[string]Group
+	missions             map[string]MissionRecord
 	topologyEdges        map[string]TopologyEdge
 	topologySuppressions map[string]TopologyEdge
 	windows              map[string]MaintenanceWindow // key: id
@@ -47,6 +48,7 @@ func NewMemoryWithClock(clock func() time.Time) *Memory {
 	return &Memory{
 		states:               make(map[string]RingState),
 		groups:               make(map[string]Group),
+		missions:             make(map[string]MissionRecord),
 		topologyEdges:        make(map[string]TopologyEdge),
 		topologySuppressions: make(map[string]TopologyEdge),
 		windows:              make(map[string]MaintenanceWindow),

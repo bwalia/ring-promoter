@@ -11,6 +11,7 @@ import { ControlsPanel } from "@/components/dashboard/controls-panel";
 import { SecurityPanel } from "@/components/security/security-panel";
 import { CopilotPanel } from "@/components/devops/copilot-panel";
 import { DevOpsSection } from "@/components/devops/devops-section";
+import { MissionsPanel } from "@/components/devops/missions-panel";
 import { ObservabilityPanel } from "@/components/devops/observability-panel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useHistory, useRings } from "@/lib/queries";
@@ -84,6 +85,7 @@ export function Dashboard({ app }: { app: string }) {
               <Pipeline app={app} rings={rings.data} isPending={rings.isPending} />
             )}
             {t.id === "delivery" && <DevOpsSection app={app} />}
+            {t.id === "missions" && <MissionsPanel app={app} />}
             {t.id === "gates" && (
               <>
                 <ControlsPanel app={app} />

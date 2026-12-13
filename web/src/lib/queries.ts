@@ -12,6 +12,7 @@ import { api, ApiError } from "@/lib/api";
 import { useNow } from "@/lib/use-now";
 import { useAuthStore, useJobsStore, usePrefsStore } from "@/lib/stores";
 import type {
+  MissionSpec,
   AppLocation,
   HistoryEntry,
   Job,
@@ -1043,5 +1044,79 @@ export function useRequestFix(app: string | null) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["copilot", app] }),
     onError: (err: Error) =>
       toast.error("The AI fixer could not start", { description: err.message }),
+  });
+}
+
+// ---- missions ----
+
+/** An app's missions; polls faster while the crew is writing suggestions. */
+export function useMissions(app: string | null) {
+  const token = useAuthStore((s) => s.token);
+  const autoRefresh = usePrefsStore((s) => s.autoRefresh);
+  return useQuery({
+    queryKey: ["missions", app],
+    queryFn: () => api.missions(app!),
+    enabled: !!token && !!app,
+    refetchInterval: (q) =>
+      q.state.data?.missions.some((m) => m.advice?.status === "running")
+        ? 3_000
+        : autoRefresh
+          ? 30_000
+          : false,
+    retry: notOn404,
+  });
+}
+
+function useMissionMutation<T, R>(
+  app: string | null,
+  fn: (app: string, arg: T) => Promise<R>,
+  failure: string,
+  success?: string,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (arg: T) => {
+      if (!app) throw new Error("no application selected");
+      return fn(app, arg);
+    },
+    onSuccess: () => {
+      if (success) toast.success(success);
+      return queryClient.invalidateQueries({ queryKey: ["missions", app] });
+    },
+    onError: (err: Error) => toast.error(failure, { description: err.message }),
+  });
+}
+
+export function useCreateMission(app: string | null) {
+  return useMissionMutation(app, (a, spec: MissionSpec) => api.createMission(a, spec), "Could not create the mission", "Mission created — measuring now");
+}
+
+export function useDeleteMission(app: string | null) {
+  return useMissionMutation(app, (a, id: string) => api.deleteMission(a, id), "Could not delete the mission", "Mission deleted");
+}
+
+export function useEvaluateMission(app: string | null) {
+  return useMissionMutation(app, (a, id: string) => api.evaluateMission(a, id), "Could not measure the mission");
+}
+
+export function useSuggestMission(app: string | null) {
+  return useMissionMutation(app, (a, id: string) => api.suggestMission(a, id), "The crew could not start");
+}
+
+export function useDismissSuggestion(app: string | null) {
+  return useMissionMutation(
+    app,
+    (a, v: { id: string; n: number }) => api.dismissSuggestion(a, v.id, v.n),
+    "Could not dismiss the suggestion",
+  );
+}
+
+export function useDraftMission(app: string | null) {
+  return useMutation({
+    mutationFn: (goal: string) => {
+      if (!app) throw new Error("no application selected");
+      return api.draftMission(app, goal);
+    },
+    onError: (err: Error) => toast.error("The crew could not draft a mission", { description: err.message }),
   });
 }

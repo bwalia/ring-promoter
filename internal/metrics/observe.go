@@ -43,6 +43,46 @@ var (
 	)
 )
 
+var (
+	missionValue = factory.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Namespace: namespace,
+			Subsystem: "mission",
+			Name:      "value",
+			Help:      "Latest measured value of a mission's metric.",
+		},
+		[]string{"application", "mission"},
+	)
+	missionMet = factory.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Namespace: namespace,
+			Subsystem: "mission",
+			Name:      "met",
+			Help:      "1 when the mission meets its target, 0.5 at risk, 0 missed (absent: no data).",
+		},
+		[]string{"application", "mission"},
+	)
+)
+
+// SetMission publishes a mission's latest measurement. With no value the
+// series are removed rather than reporting a misleading zero.
+func SetMission(app, mission string, value *float64, status string) {
+	if value == nil {
+		missionValue.DeleteLabelValues(app, mission)
+		missionMet.DeleteLabelValues(app, mission)
+		return
+	}
+	missionValue.WithLabelValues(app, mission).Set(*value)
+	met := 0.0
+	switch status {
+	case "met":
+		met = 1
+	case "at_risk":
+		met = 0.5
+	}
+	missionMet.WithLabelValues(app, mission).Set(met)
+}
+
 // ObserveProbe records one prober sample.
 func ObserveProbe(app, ring string, up bool, latencySeconds float64) {
 	v, res := 0.0, "down"

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"math"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -104,17 +105,17 @@ func TestDownsampleKeepsDowns(t *testing.T) {
 func TestWatcherRecords(t *testing.T) {
 	st := NewStore(10)
 	ctx, cancel := context.WithCancel(context.Background())
-	got := 0
+	var got atomic.Int32 // OnSample runs on each probe's goroutine
 	w := &Watcher{Store: st, Interval: time.Hour, Targets: func() []Target {
 		return []Target{
 			{App: "a", Ring: "int", Probe: func(context.Context) (time.Duration, error) { return 5 * time.Millisecond, nil }},
 			{App: "a", Ring: "prod", Probe: func(context.Context) (time.Duration, error) { return 0, errors.New("503") }},
 		}
-	}, OnSample: func(string, string, Sample) { got++ }}
+	}, OnSample: func(string, string, Sample) { got.Add(1) }}
 	w.round(ctx, time.Hour)
 	cancel()
-	if got != 2 {
-		t.Fatalf("OnSample called %d times", got)
+	if got.Load() != 2 {
+		t.Fatalf("OnSample called %d times", got.Load())
 	}
 	if s := st.Series("a", "prod"); len(s) != 1 || s[0].Up || s[0].Error != "503" {
 		t.Fatalf("prod series %+v", s)
