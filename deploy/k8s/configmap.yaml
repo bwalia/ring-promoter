@@ -770,6 +770,34 @@ data:
           acc:  { deployer: k8sjob, target_env: acc,  health_url: "https://acc-shop.workstation.co.uk/api/health", health_version_field: version, links: [ { label: "Shop acc", url: "https://acc-shop.workstation.co.uk/" }, { label: "Shop admin", url: "https://acc-opsapi-ui.workstation.co.uk/dashboard/shop" } ] }
           prod: { target_env: prod, health_url: "https://shop.workstation.co.uk/api/health", health_version_field: version, links: [ { label: "Shop", url: "https://shop.workstation.co.uk/" }, { label: "Shop admin", url: "https://opsapi-ui.workstation.co.uk/dashboard/shop" } ] }
 
+      # ── workstation-shop-ios — Workstation AI Shop for iPhone and iPad (bwalia/workstation-website ios/) ──
+      #
+      # GITHUB deployer: .github/workflows/ios-app.yml, dispatched with TARGET_ENV=<ring> and VERSION=<version>.
+      # The version is a git tag (ios-vX.Y.Z); pushing one seeds acc (the workflow's seed-ring-promoter job).
+      #   acc  = TestFlight: archive the App Store build of VERSION and upload it (internal testers install it).
+      #   prod = App Store: submit that same build for review, manual release (prod password).
+      # The build number is the commit count of VERSION, so prod submits exactly what acc uploaded.
+      # No health URL: an iOS build has nothing to probe, so the run succeeding is the signal. A run takes
+      # 10-25 min (Xcode archive and upload), inside operation_timeout.
+      - name: workstation-shop-ios
+        display_name: "Workstation AI Shop · iOS"
+        location: { lat: 51.5074, lng: -0.1278, city: London, region: GB }
+        deployer: github
+        github:
+          owner: bwalia
+          repo: workstation-website
+          workflow: ios-app.yml
+          ref: main
+          env_input: TARGET_ENV
+          version_input: VERSION
+          mode_input: "-"
+          token_env: RP_GITHUB_TOKEN
+          poll_interval: 30s
+          run_lookup_timeout: 90s
+        rings:
+          acc:  { target_env: acc,  links: [ { label: "TestFlight", url: "https://appstoreconnect.apple.com/apps", kind: ios }, { label: "Release runs", url: "https://github.com/bwalia/workstation-website/actions/workflows/ios-app.yml" } ] }
+          prod: { target_env: prod, links: [ { label: "App Store Connect", url: "https://appstoreconnect.apple.com/apps", kind: ios }, { label: "Release runs", url: "https://github.com/bwalia/workstation-website/actions/workflows/ios-app.yml" } ] }
+
       # ── workstation-website — www.workstation.co.uk (bwalia/workstation-website) ──
       #
       # GITHUB deployer: the website's build-and-deploy.yaml does more than
