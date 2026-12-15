@@ -630,6 +630,49 @@ data:
           int:  { target_env: int,  auto_promote: false, health_url: "https://int-mha-ai.fictionally.org/login", links: [ { label: "MHA demo int", url: "https://int-mha-ai.fictionally.org/" } ] }
           prod: { target_env: prod, health_url: "https://mha-ai.fictionally.org/login", links: [ { label: "MHA demo", url: "https://mha-ai.fictionally.org/" } ] }
 
+      # ── pulse + pulse-ui — Pulse, the platform for UK cleaning companies (int-pulse.fictionally.org) ──
+      #
+      # OpsAPI with PROJECT_CODE=pulse: companies sign in with Google, set up in the setup chat and get
+      # <slug>.int-pulse.fictionally.org. Same shape as mha-ai (+ -ui): GITHUB deployer, because helm is not the
+      # whole deploy (DNS incl. the *.int-pulse wildcard, wslproxy vhost, Postgres + ExternalSecrets, migrations,
+      # checks). int only for now: a merge to main seeds int (deploy-k3s.yml). Promote the API first, then the UI.
+      # Secrets: WSLVault pulse/<ring>/config (bwalia/opsapi devops/pulse/seed-vault-pulse.sh).
+      - name: pulse
+        display_name: "Pulse (API)"
+        location: { lat: 51.5074, lng: -0.1278, city: London, region: GB }
+        deployer: github
+        github:
+          owner: bwalia
+          repo: opsapi
+          workflow: deploy-pulse.yml
+          ref: main
+          env_input: TARGET_ENV
+          version_input: IMAGE_TAG
+          mode_input: "-"
+          token_env: RP_GITHUB_TOKEN
+          poll_interval: 20s
+          run_lookup_timeout: 90s
+        rings:
+          int:  { target_env: int,  auto_promote: false, health_url: "https://int-pulse-api.fictionally.org/ready", health_version_field: version, links: [ { label: "Pulse int", url: "https://int-pulse.fictionally.org/" }, { label: "API", url: "https://int-pulse-api.fictionally.org/", kind: api } ] }
+
+      - name: pulse-ui
+        display_name: "Pulse (dashboard)"
+        location: { lat: 51.5074, lng: -0.1278, city: London, region: GB }
+        deployer: github
+        github:
+          owner: bwalia
+          repo: opsapi
+          workflow: deploy-pulse-dashboard.yml
+          ref: main
+          env_input: TARGET_ENV
+          version_input: VERSION
+          mode_input: "-"
+          token_env: RP_GITHUB_TOKEN
+          poll_interval: 20s
+          run_lookup_timeout: 90s
+        rings:
+          int:  { target_env: int,  auto_promote: false, health_url: "https://int-pulse.fictionally.org/login", links: [ { label: "Pulse int", url: "https://int-pulse.fictionally.org/" } ] }
+
       # ── daybook-website — daybook.co.uk (bwalia/daybook-website, private) ──
       #
       # The Daybook marketing site: a static Next.js export served by nginx in a pod
