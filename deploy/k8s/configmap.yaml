@@ -234,12 +234,13 @@ data:
               set -eu
               ver="${RP_VERSION}"
               # Only a release tag cut by CI: `git clone --branch` needs one.
+              case "$ver" in ''|*[!v0-9.]*) echo "not a release tag: '${ver}'" >&2; exit 2 ;; esac
               printf '%s\n' "$ver" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' ||
                 { echo "not a release tag: '${ver}'" >&2; exit 2; }
-              # Releases before v1.0.60 predate migrations 040-053. Every
-              # environment's database has them, and an older replication-agent
-              # breaks replication against it, so never deploy one (a rollback
-              # included).
+              # v1.0.60 is the oldest release any environment runs, and nothing
+              # older is deployed again: a replication-agent from before v1.0.40
+              # breaks replication once migration 040 is applied. Newer releases
+              # are held to each namespace's schema by the check further down.
               IFS=. read -r ma mi pa <<EOF
               ${ver#v}
               EOF
@@ -265,42 +266,78 @@ data:
                 sleep $((n*5))
               done
               cd /src
+              # The values pin per-service tags; these override every one of them,
+              # plus global.imageTag for lease-manager and sync-scheduler.
+              sets="--set global.imageTag=${ver} --set ui.image.tag=${ver} \
+                --set identityService.image.tag=${ver} --set regionHealth.image.tag=${ver} \
+                --set secretEngine.image.tag=${ver} --set policyEngine.image.tag=${ver} \
+                --set transitEngine.image.tag=${ver} --set auditService.image.tag=${ver} \
+                --set pkiEngine.image.tag=${ver} --set mcpServer.image.tag=${ver} \
+                --set cryptoService.image.tag=${ver} --set replicationAgent.image.tag=${ver}"
+              # Never run code older than the database it talks to: refuse a
+              # release that lacks a migration a namespace has already applied, a
+              # rollback included. A namespace's wslvault-migrations-* ConfigMap
+              # lists what its release applied. Every namespace is checked before
+              # any is touched.
               for pair in "$@"; do
                 ns=${pair%%:*} values=${pair#*:}
                 [ -f "$values" ] ||
                   { echo "release ${ver} has no ${values}: promote a newer release" >&2; exit 1; }
+                cms=$(kubectl -n "${ns}" get configmap -o name)
+                for cm in $(printf '%s\n' "$cms" | grep '/wslvault-migrations-' || true); do
+                  keys=$(kubectl -n "${ns}" get "$cm" -o go-template='{{range $k, $v := .data}}{{$k}}{{"\n"}}{{end}}')
+                  for f in $(printf '%s\n' "$keys" | grep -E '^[0-9]{3}_[a-z0-9_]+\.sql$' || true); do
+                    [ -f "deploy/helm/wslvault/files/migrations/$f" ] ||
+                      { echo "refusing ${ver}: ns ${ns} has migration ${f}, which ${ver} lacks; roll forward instead" >&2; exit 2; }
+                  done
+                done
+              done
+              for pair in "$@"; do
+                ns=${pair%%:*} values=${pair#*:}
                 echo "deploy wslvault ${ver} -> ns ${ns} (ring ${RP_RING})"
-                # The values pin per-service tags; --set overrides every one of
-                # them, plus global.imageTag for lease-manager and sync-scheduler.
+                # Run the release's migrations before the upgrade. Its new pods wait
+                # for them, and on a node short of CPU those pods can take the room
+                # the migrations Job's own pod needs: `helm upgrade --wait` would
+                # then hang until it times out. The ConfigMap and Job are created
+                # exactly as the chart renders them (same name), marked as the
+                # release's, and the upgrade adopts them. `create`, not `apply`:
+                # apply would copy the ConfigMap (every migration's SQL) into an
+                # annotation, which is over the size limit.
+                rm -rf /tmp/mig && mkdir /tmp/mig
+                helm template wslvault ./deploy/helm/wslvault --namespace "${ns}" -f "${values}" ${sets} \
+                  --show-only templates/migrations.yaml > /tmp/mig/all.yaml
+                awk '/^---/ { n++; next } { print > ("/tmp/mig/doc" n ".yaml") }' /tmp/mig/all.yaml
+                job=$(sed -n 's/^  name: \(wslvault-migrations-[0-9a-f]*\)$/\1/p' /tmp/mig/all.yaml | sort -u)
+                [ -n "$job" ] && [ "$(printf '%s\n' "$job" | wc -l)" -eq 1 ] ||
+                  { echo "cannot find the release's migrations Job in the chart" >&2; exit 1; }
+                if ! kubectl -n "${ns}" get job "${job}" >/dev/null 2>&1; then
+                  for kind in ConfigMap Job; do
+                    f=$(grep -l "^kind: ${kind}\$" /tmp/mig/doc*.yaml)
+                    kubectl -n "${ns}" get "${kind}" "${job}" >/dev/null 2>&1 || kubectl -n "${ns}" create -f "$f"
+                    kubectl -n "${ns}" annotate --overwrite "${kind}" "${job}" \
+                      meta.helm.sh/release-name=wslvault meta.helm.sh/release-namespace="${ns}"
+                    kubectl -n "${ns}" label --overwrite "${kind}" "${job}" app.kubernetes.io/managed-by=Helm
+                  done
+                fi
+                kubectl -n "${ns}" wait --for=condition=complete "job/${job}" --timeout=10m
                 # No --create-namespace: ring-deploy-job has no cluster-scoped rights.
                 helm upgrade --install wslvault ./deploy/helm/wslvault \
-                  --namespace "${ns}" \
-                  -f "${values}" \
-                  --set global.imageTag="${ver}" \
-                  --set ui.image.tag="${ver}" \
-                  --set identityService.image.tag="${ver}" \
-                  --set regionHealth.image.tag="${ver}" \
-                  --set secretEngine.image.tag="${ver}" \
-                  --set policyEngine.image.tag="${ver}" \
-                  --set transitEngine.image.tag="${ver}" \
-                  --set auditService.image.tag="${ver}" \
-                  --set pkiEngine.image.tag="${ver}" \
-                  --set mcpServer.image.tag="${ver}" \
-                  --set cryptoService.image.tag="${ver}" \
-                  --set replicationAgent.image.tag="${ver}" \
-                  --wait --timeout 15m
-                # Every WSLVault image in the namespace must now be this tag,
-                # before the next region is touched.
-                stale=$(kubectl -n "${ns}" get deploy,statefulset \
-                  -o jsonpath='{range .items[*]}{range .spec.template.spec.containers[*]}{.image}{"\n"}{end}{end}' |
-                  grep 'wslvault' | grep -v ":${ver}\$" || true)
+                  --namespace "${ns}" -f "${values}" ${sets} --wait --timeout 15m
+                # Every WSLVault image in the namespace must now be this tag, before
+                # the next region is touched. A failed or empty lookup fails too.
+                imgs=$(kubectl -n "${ns}" get deploy,statefulset \
+                  -o jsonpath='{range .items[*]}{range .spec.template.spec.containers[*]}{.image}{"\n"}{end}{end}')
+                printf '%s\n' "$imgs" | grep -q 'wslvault' ||
+                  { echo "ns ${ns}: no WSLVault images found after the upgrade" >&2; exit 1; }
+                stale=$(printf '%s\n' "$imgs" | grep 'wslvault' | grep -v ":${ver}\$" || true)
                 [ -z "$stale" ] ||
                   { echo "ns ${ns} still runs other images after the upgrade:" >&2; echo "$stale" >&2; exit 1; }
                 echo "wslvault ${ver} live in ${ns}"
               done
           resources: { cpu_request: 100m, memory_limit: 512Mi }
-          # prod upgrades two regions, up to 15m each.
-          timeout: 40m
+          # prod: per region, migrations (up to 10m) then the upgrade (up to 15m);
+          # under Ring Promoter's 60m operation_timeout.
+          timeout: 55m
           retries: 0
           ttl_after_finished: 1h
         rings:
