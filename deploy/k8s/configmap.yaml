@@ -275,10 +275,10 @@ data:
                 --set pkiEngine.image.tag=${ver} --set mcpServer.image.tag=${ver} \
                 --set cryptoService.image.tag=${ver} --set replicationAgent.image.tag=${ver}"
               # Never run code older than the database it talks to: refuse a
-              # release that lacks a migration a namespace has already applied, a
-              # rollback included. A namespace's wslvault-migrations-* ConfigMap
-              # lists what its release applied. Every namespace is checked before
-              # any is touched.
+              # release that lacks a migration a namespace has applied, a rollback
+              # included. A namespace's wslvault-migrations-* ConfigMaps list what
+              # its releases applied, or tried to. Every namespace is checked
+              # before any is touched.
               for pair in "$@"; do
                 ns=${pair%%:*} values=${pair#*:}
                 [ -f "$values" ] ||
@@ -288,7 +288,7 @@ data:
                   keys=$(kubectl -n "${ns}" get "$cm" -o go-template='{{range $k, $v := .data}}{{$k}}{{"\n"}}{{end}}')
                   for f in $(printf '%s\n' "$keys" | grep -E '^[0-9]{3}_[a-z0-9_]+\.sql$' || true); do
                     [ -f "deploy/helm/wslvault/files/migrations/$f" ] ||
-                      { echo "refusing ${ver}: ns ${ns} has migration ${f}, which ${ver} lacks; roll forward instead" >&2; exit 2; }
+                      { echo "refusing ${ver}: ns ${ns} has migration ${f} (${cm#*/}), which ${ver} lacks; roll forward instead" >&2; exit 2; }
                   done
                 done
               done
@@ -319,6 +319,10 @@ data:
                     kubectl -n "${ns}" label --overwrite "${kind}" "${job}" app.kubernetes.io/managed-by=Helm
                   done
                 fi
+                # `wait` cannot stop on failure: a Job that already failed would
+                # cost the whole timeout.
+                [ "$(kubectl -n "${ns}" get job "${job}" -o jsonpath='{.status.conditions[?(@.type=="Failed")].status}')" != True ] ||
+                  { echo "ns ${ns}: migrations Job ${job} has failed; see its logs" >&2; exit 1; }
                 kubectl -n "${ns}" wait --for=condition=complete "job/${job}" --timeout=10m
                 # No --create-namespace: ring-deploy-job has no cluster-scoped rights.
                 helm upgrade --install wslvault ./deploy/helm/wslvault \
