@@ -67,6 +67,15 @@ type Group struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
+// MissionRecord is a mission created from the console (config missions live
+// in the config file). Spec is the mission as JSON (config.MissionConfig).
+type MissionRecord struct {
+	App       string    `json:"app"`
+	ID        string    `json:"id"`
+	Spec      string    `json:"spec"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 // TopologyEdge is a directed relationship between two managed applications.
 type TopologyEdge struct {
 	From string `json:"from"`
@@ -348,6 +357,12 @@ type Store interface {
 	UpdateGroup(ctx context.Context, g Group) error
 	// DeleteGroup removes a group. It returns ErrNotFound when absent.
 	DeleteGroup(ctx context.Context, id string) error
+	// ListMissions returns the missions created from the console, oldest first.
+	ListMissions(ctx context.Context) ([]MissionRecord, error)
+	// SaveMission creates or replaces the mission (m.App, m.ID).
+	SaveMission(ctx context.Context, m MissionRecord) error
+	// DeleteMission removes a mission. It returns ErrNotFound when absent.
+	DeleteMission(ctx context.Context, app, id string) error
 	// ListTopologyEdges returns user-defined topology edges.
 	ListTopologyEdges(ctx context.Context) ([]TopologyEdge, error)
 	// AddTopologyEdge creates a user-defined topology edge. Duplicate additions

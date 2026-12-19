@@ -1,6 +1,11 @@
 import { toast } from "sonner";
 import { activeCluster, useAuthStore } from "@/lib/stores";
 import type {
+  Mission,
+  MissionAdvice,
+  MissionDraft,
+  MissionSpec,
+  MissionsView,
   AppGroup,
   AppsResponse,
   BuildInfo,
@@ -501,4 +506,31 @@ export const api = {
       `${app(name)}/blockers/${encodeURIComponent(blocker)}/fix`,
       { method: "POST" },
     ),
+
+  // ---- missions ----
+
+  missions: (name: string) => request<MissionsView>(`${app(name)}/missions`),
+
+  createMission: (name: string, spec: MissionSpec) =>
+    request<Mission>(`${app(name)}/missions`, { method: "POST", body: JSON.stringify(spec) }),
+
+  deleteMission: (name: string, id: string) =>
+    request<void>(`${app(name)}/missions/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+  draftMission: (name: string, goal: string) =>
+    request<MissionDraft>(`${app(name)}/missions/draft`, {
+      method: "POST",
+      body: JSON.stringify({ goal }),
+    }),
+
+  evaluateMission: (name: string, id: string) =>
+    request<Mission>(`${app(name)}/missions/${encodeURIComponent(id)}/evaluate`, { method: "POST" }),
+
+  suggestMission: (name: string, id: string) =>
+    request<MissionAdvice>(`${app(name)}/missions/${encodeURIComponent(id)}/suggest`, { method: "POST" }),
+
+  dismissSuggestion: (name: string, id: string, n: number) =>
+    request<Mission>(`${app(name)}/missions/${encodeURIComponent(id)}/suggestions/${n}/dismiss`, {
+      method: "POST",
+    }),
 };

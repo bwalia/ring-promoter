@@ -87,6 +87,8 @@ type Config struct {
 	Observability ObservabilityConfig `yaml:"observability"`
 	// AI declares the LLM providers and agents that staff the checkpoints.
 	AI AIConfig `yaml:"ai"`
+	// Missions holds the global settings for standing goals (see missions.go).
+	Missions MissionsConfig `yaml:"missions"`
 	// SecretScanning, when set, scans every app with a source_repo for
 	// leaked credentials (apps may override or disable it).
 	SecretScanning *SecretScanConfig `yaml:"secret_scanning"`
@@ -210,6 +212,8 @@ type AppConfig struct {
 	// FlightMode is pilot, copilot or autopilot (see config.FlightModes):
 	// how much of a promotion the AI crew decides. Empty = ai.default_flight_mode.
 	FlightMode string `yaml:"flight_mode"`
+	// Missions are standing goals the AI crew works toward (see missions.go).
+	Missions []MissionConfig `yaml:"missions"`
 	// RolloutTimeout bounds how long the kubectl deployer waits for this
 	// app's rollout to become available (kubectl rollout status). Empty =
 	// 2m. Raise it for services that start slowly or roll several replicas
@@ -844,6 +848,9 @@ func (c *Config) Validate() error {
 			return err
 		}
 		if err := validateDevOps(a); err != nil {
+			return err
+		}
+		if err := validateMissions(a); err != nil {
 			return err
 		}
 		if err := validatePromotionPolicy(a); err != nil {

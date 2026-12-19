@@ -155,6 +155,12 @@ func run(configPath string, logger *slog.Logger) error {
 		logger.Info("ai crew ready", "agents", len(crew), "default_flight_mode", cfg.AI.DefaultFlightMode)
 	}
 
+	// Missions: measure every standing goal on an interval; the crew is
+	// asked for suggestions when one slips.
+	prom.OnMission = metrics.SetMission
+	go prom.RunMissions(ctx, 45*time.Second)
+	logger.Info("missions started", "interval", cfg.Missions.IntervalOr(), "auto_suggest", cfg.Missions.AutoSuggestOn())
+
 	srv := api.NewServer(prom, cfg.APIToken, cfg.ProdPassword, web.Handler(), cfg.OperationTimeout.Std(), logger,
 		api.BuildInfo{Version: version, Commit: commit, BuildTime: buildTime}, diag)
 	// Lets a console served by another Ring Promoter switch to this one.

@@ -24,6 +24,7 @@ const TERMS: [string, string][] = [
   ["Maintenance window", "The hours when a ring may change. Outside them, hops wait."],
   ["Group", "Your own collection of apps, such as one team's services, shown together."],
   ["Pipeline", "Several services released together, stage by stage, as one run."],
+  ["Mission", "A standing goal for one ring, such as a latency, uptime or accessibility target. It is checked on a timer and marked met, at risk or missed."],
   ["AI crew", "AI agents that review a release and say go or no-go. They advise; people decide."],
   ["The Radar", "The fleet view: every app as a ring of rings, with live health. Switch to Lanes for a list."],
 ];

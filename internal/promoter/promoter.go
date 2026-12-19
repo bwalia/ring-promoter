@@ -213,6 +213,12 @@ type Promoter struct {
 	// crewState is the AI crew, runtime flight modes, review cache and
 	// fixer results (see copilot.go).
 	crewState
+	// missionsState holds each mission's measurements and crew advice (see
+	// missions.go).
+	missionsState
+	// OnMission, when set, is called after each mission measurement
+	// (Prometheus gauges).
+	OnMission func(app, id string, value *float64, status string)
 }
 
 // New constructs a Promoter. deployers maps an application name to its deployer;

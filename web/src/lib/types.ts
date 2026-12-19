@@ -810,3 +810,121 @@ export interface CopilotView {
   delivery: Delivery;
   reviews: CrewReview[];
 }
+
+// ---- missions (standing goals the AI crew works toward) ----
+
+export type MissionStatus = "met" | "at_risk" | "missed" | "no_data";
+export type MissionSource = "builtin" | "config" | "console";
+
+export interface MissionMetric {
+  id: string;
+  label: string;
+  unit: string;
+  better: "lower" | "higher";
+  per_ring: boolean;
+  default: number;
+  help: string;
+}
+
+export interface MissionSpec {
+  id?: string;
+  name: string;
+  objective: string;
+  metric: string;
+  ring?: string;
+  target: number;
+  url?: string;
+}
+
+export interface MissionPoint {
+  at: string;
+  value: number;
+}
+
+export interface ReleaseImpact {
+  at: string;
+  action: string;
+  version: string;
+  ring: string;
+  before: number;
+  after: number;
+  effect: "improved" | "regressed" | "flat";
+}
+
+export interface MissionSolution {
+  title: string;
+  approach: string;
+  tradeoffs: string;
+  impact: "low" | "medium" | "high";
+  scope: "small" | "medium" | "large";
+  risk: "low" | "medium" | "high";
+}
+
+export interface MissionSuggestion {
+  title: string;
+  evidence: string;
+  solutions: MissionSolution[];
+  dismissed: boolean;
+}
+
+export interface MissionAdvice {
+  status: "running" | "done" | "failed";
+  trigger: "manual" | "auto";
+  agent?: string;
+  provider?: string;
+  summary?: string;
+  suggestions: MissionSuggestion[];
+  error?: string;
+  requested_at: string;
+  finished_at?: string;
+}
+
+export interface A11yIssue {
+  rule: string;
+  impact: "critical" | "serious" | "moderate" | "minor";
+  wcag: string;
+  help: string;
+  count: number;
+  examples: string[];
+}
+
+export interface A11yReport {
+  url: string;
+  checked_at: string;
+  status: number;
+  elements: number;
+  issues: A11yIssue[];
+  blocking: number;
+  total: number;
+  error?: string;
+}
+
+export interface Mission extends MissionSpec {
+  id: string;
+  app: string;
+  source: MissionSource;
+  metric_info: MissionMetric;
+  value: number | null;
+  status: MissionStatus;
+  detail: string;
+  status_since?: string;
+  evaluated_at?: string;
+  series: MissionPoint[];
+  releases: ReleaseImpact[];
+  accessibility?: A11yReport;
+  advice?: MissionAdvice;
+}
+
+/** GET /api/apps/{app}/missions */
+export interface MissionsView {
+  missions: Mission[];
+  metrics: MissionMetric[];
+  interval_seconds: number;
+  auto_suggest: boolean;
+  crew: boolean;
+}
+
+export interface MissionDraft {
+  mission: MissionSpec;
+  why: string;
+}
