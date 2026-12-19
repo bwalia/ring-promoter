@@ -1169,6 +1169,49 @@ to adjust. Console missions are stored in the database.
 New metrics: `ringpromoter_mission_value` and `ringpromoter_mission_met` (1 met,
 0.5 at risk, 0 missed).
 
+## Go-around (retry failed deploys)
+
+When a seed or a promotion fails to deploy, or deploys but never becomes
+healthy, Ring Promoter can **go around**: wait, choose a remedy, and try that
+step again, up to a limit per app. A failed promotion is still rolled back
+first, so between attempts the ring runs its previous version.
+
+Only deploy, health and timeout failures go around. A closed gate, a security
+block, an AI no-go or a version that does not exist never does, because
+another try cannot change the outcome.
+
+```yaml
+go_around:            # global default (off unless max_attempts > 0)
+  max_attempts: 2     # extra tries after the first failure (0-10)
+  backoff: 30s        # wait before the first go-around; doubles each time
+  max_backoff: 5m     # cap on any single wait
+  ai: true            # the AI crew picks the remedy (needs an AI crew)
+  auto_fix: true      # the fixer agent drafts a permanent fix if every try fails
+
+apps:
+  - name: billing
+    go_around:
+      max_attempts: 4 # this app tries harder
+```
+
+Before each go-around, a remedy is picked from a fixed menu:
+
+| Remedy | When | What happens |
+|---|---|---|
+| `retry` | No known cause | Wait the normal backoff and try again. |
+| `wait` | Looks transient: a rate limit, timeout or busy registry | Wait longer (up to `max_backoff`), then try again. |
+| `patient` | The deploy probably landed but was slow to start | Try again with twice the health-check patience. |
+| `stop` | A missing image, refused credentials, or a gate | Stop going around. |
+
+Known issues are matched first: built-in rules, then the app's **learned
+blockers** (and any fix the fixer agent already wrote for them). With an AI
+crew and `ai: true`, the crew picks the remedy within those rules. It cannot
+turn a hard stop into another try, and it can never act outside the menu. The
+application lock is released while a go-around waits, so a person can still
+roll back. Every go-around is written to the audit log
+(`go_around.<remedy>`), every attempt is in History, and each one shows as its
+own step in the job's progress.
+
 ## Postgres schema
 
 Applied automatically on start-up (idempotent). Source of truth:

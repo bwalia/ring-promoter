@@ -18,6 +18,7 @@ const TERMS: [string, string][] = [
   ["Gate", "A check that must pass before a hop: tests, a security scan, a soak, a sign-off or a change window."],
   ["Soak", "Time a version must run in a ring, with health watched, before it may move on."],
   ["Roll back", "Put a ring back on its previous version. Rollbacks are never blocked by gates."],
+  ["Go-around", "When a deploy fails, Ring Promoter waits and tries again, up to the app's limit. Gates and security blocks never go around."],
   ["Auto-promote", "The ring takes each new version by itself once every gate passes."],
   ["Sign-off", "A person (often QA) records a go for one exact version and ring."],
   ["Change request", "An approved change ticket that a regulated ring needs before it accepts a version."],

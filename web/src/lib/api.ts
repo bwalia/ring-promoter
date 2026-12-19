@@ -1,6 +1,7 @@
 import { toast } from "sonner";
 import { activeCluster, useAuthStore } from "@/lib/stores";
 import type {
+  GoAroundPolicy,
   Mission,
   MissionAdvice,
   MissionDraft,
@@ -219,7 +220,7 @@ export const api = {
   apps: () => request<AppsResponse>("/api/apps"),
 
   rings: (name: string) =>
-    request<{ rings: RingView[] }>(`${app(name)}/rings`),
+    request<{ rings: RingView[]; go_around?: GoAroundPolicy }>(`${app(name)}/rings`),
 
   history: (name: string) =>
     request<{ history: HistoryEntry[] }>(`${app(name)}/history`),

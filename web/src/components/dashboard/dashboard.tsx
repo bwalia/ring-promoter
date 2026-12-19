@@ -1,6 +1,7 @@
 "use client";
 
 import { ActionDialogs } from "@/components/dashboard/action-dialogs";
+import { GoAroundNote } from "@/components/dashboard/go-around-note";
 import { HistoryPanel } from "@/components/dashboard/history-panel";
 import { JobProgress } from "@/components/dashboard/job-progress";
 import { OverviewCards } from "@/components/dashboard/overview-cards";
@@ -82,7 +83,10 @@ export function Dashboard({ app }: { app: string }) {
           <TabsContent key={t.id} value={t.id} className="space-y-6">
             <p className="text-sm text-muted-foreground">{t.question}</p>
             {t.id === "rings" && (
-              <Pipeline app={app} rings={rings.data} isPending={rings.isPending} />
+              <>
+                <Pipeline app={app} rings={rings.data} isPending={rings.isPending} />
+                <GoAroundNote app={app} />
+              </>
             )}
             {t.id === "delivery" && <DevOpsSection app={app} />}
             {t.id === "missions" && <MissionsPanel app={app} />}

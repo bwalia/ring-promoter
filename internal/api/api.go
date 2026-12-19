@@ -324,7 +324,21 @@ func (s *Server) handleRings(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusForErr(err), err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"rings": views})
+	writeJSON(w, http.StatusOK, map[string]any{
+		"rings": views,
+		// How a failed deploy of this app goes around (tries again).
+		"go_around": s.prom.GoAroundPolicy(r.PathValue("app")),
+	})
+}
+
+// goAroundTimeout is the job deadline for a seed or promote of app: the
+// operation timeout, plus room for every go-around its policy allows, so the
+// retries are not cut short by the first attempt's deadline.
+func (s *Server) goAroundTimeout(app string) time.Duration {
+	if s.opTimeout <= 0 {
+		return s.opTimeout
+	}
+	return s.opTimeout + s.prom.GoAroundPolicy(app).Budget(s.opTimeout)
 }
 
 func (s *Server) handleHistory(w http.ResponseWriter, r *http.Request) {
@@ -395,7 +409,7 @@ func (s *Server) handleSeed(w http.ResponseWriter, r *http.Request) {
 			writeError(w, statusForErr(err), err)
 			return
 		}
-		job := s.jobs.runOn(gateCtx, s.opTimeout, app, "seed", body.Ring, func(ctx context.Context) (promoter.Result, error) {
+		job := s.jobs.runOn(gateCtx, s.goAroundTimeout(app), app, "seed", body.Ring, func(ctx context.Context) (promoter.Result, error) {
 			return s.prom.Seed(ctx, app, body.Ring, body.Version)
 		})
 		writeJSON(w, http.StatusAccepted, map[string]string{"job_id": job.id()})
@@ -447,7 +461,7 @@ func (s *Server) handlePromote(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		target, _ := ring.Next(body.FromRing)
-		job := s.jobs.runOn(gateCtx, s.opTimeout, app, "promote", target.Name, func(ctx context.Context) (promoter.Result, error) {
+		job := s.jobs.runOn(gateCtx, s.goAroundTimeout(app), app, "promote", target.Name, func(ctx context.Context) (promoter.Result, error) {
 			return s.prom.Promote(ctx, app, body.FromRing)
 		})
 		writeJSON(w, http.StatusAccepted, map[string]string{"job_id": job.id()})
