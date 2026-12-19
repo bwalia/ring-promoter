@@ -27,11 +27,25 @@ function describe(h: HistoryEntry): string {
  * Recent seeds, promotions and rollbacks — across every application, or only
  * the given ones (e.g. a group's members).
  */
-export function ActivityFeed({ apps: only }: { apps?: string[] } = {}) {
+export function ActivityFeed({
+  apps: only,
+  filter,
+  limit = 30,
+  tall = false,
+}: {
+  apps?: string[];
+  /** Keep only matching entries (e.g. failures). */
+  filter?: (h: HistoryEntry) => boolean;
+  limit?: number;
+  /** Full-page use: no inner scroll box. */
+  tall?: boolean;
+} = {}) {
   const { data } = useApps();
   const title = useAppTitle();
   const apps = only ?? data?.apps ?? [];
-  const { items, isPending } = useActivityFeed(apps);
+  const feed = useActivityFeed(apps);
+  const isPending = feed.isPending;
+  const items = filter ? feed.items.filter(filter) : feed.items;
   const selectApp = usePrefsStore((s) => s.selectApp);
 
   return (
@@ -51,11 +65,11 @@ export function ActivityFeed({ apps: only }: { apps?: string[] } = {}) {
         </div>
       ) : items.length === 0 ? (
         <p className="p-6 text-center text-sm text-muted-foreground">
-          No activity anywhere yet.
+          {filter ? "Nothing matches this filter." : "No activity anywhere yet."}
         </p>
       ) : (
-        <ol className="max-h-[28rem] divide-y overflow-y-auto">
-          {items.slice(0, 30).map((h) => {
+        <ol className={cn("divide-y", !tall && "max-h-[28rem] overflow-y-auto")}>
+          {items.slice(0, limit).map((h) => {
             const meta = ACTION_META[h.action];
             const failed = h.result === "failure";
             return (

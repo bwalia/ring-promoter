@@ -3,12 +3,14 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CircleDot } from "lucide-react";
+import { ActivityView } from "@/components/activity-view";
 import { AppFooter } from "@/components/app-footer";
 import { ClusterDialogs } from "@/components/clusters";
 import { CommandPalette } from "@/components/command-palette";
 import { Dashboard } from "@/components/dashboard/dashboard";
 import { FleetView } from "@/components/fleet-view";
 import { GroupView } from "@/components/group-view";
+import { LearnSheet } from "@/components/learn-sheet";
 import { PipelineView } from "@/components/pipelines/pipeline-view";
 import { ShortcutsDialog } from "@/components/shortcuts-dialog";
 import { Sidebar } from "@/components/sidebar";
@@ -17,6 +19,7 @@ import { TokenGate } from "@/components/token-gate";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { DEFAULT_APP_TAB, isAppTab } from "@/lib/app-tabs";
 import { useGroups, usePipelines } from "@/lib/queries";
 import { LOCAL_CLUSTER_ID, useAuthStore, usePrefsStore } from "@/lib/stores";
 import { useUiStore } from "@/lib/ui-store";
@@ -44,6 +47,10 @@ export function AppShell() {
   const selectedGroup = usePrefsStore((s) => s.selectedGroup);
   const selectedPipeline = usePrefsStore((s) => s.selectedPipeline);
   const selectPipeline = usePrefsStore((s) => s.selectPipeline);
+  const selectedView = usePrefsStore((s) => s.selectedView);
+  const selectView = usePrefsStore((s) => s.selectView);
+  const appTab = useUiStore((s) => s.appTab);
+  const setAppTab = useUiStore((s) => s.setAppTab);
   const pipelinesQuery = usePipelines();
   const activePipeline = selectedPipeline
     ? pipelinesQuery.data?.find((p) => p.name === selectedPipeline)
@@ -89,7 +96,12 @@ export function AppShell() {
     const groupParam = params.get("group");
     const appParam = params.get("app");
     const pipelineParam = params.get("pipeline");
-    if (pipelineParam) {
+    const viewParam = params.get("view");
+    const tabParam = params.get("tab");
+    if (isAppTab(tabParam)) setAppTab(tabParam);
+    if (viewParam === "activity") {
+      selectView("activity");
+    } else if (pipelineParam) {
       selectPipeline(pipelineParam);
     } else if (groupParam) {
       selectGroup(groupParam);
@@ -167,12 +179,17 @@ export function AppShell() {
   // a stale ?group= from localStorage.
   useEffect(() => {
     if (!mounted || !prefsReady) return;
-    const desired = selectedPipeline
+    // The app page's tab rides along (?app=x&tab=gates), except the default.
+    const tabSuffix =
+      appTab !== DEFAULT_APP_TAB ? `&tab=${encodeURIComponent(appTab)}` : "";
+    const desired = selectedView
+      ? `?view=${encodeURIComponent(selectedView)}`
+      : selectedPipeline
       ? `?pipeline=${encodeURIComponent(selectedPipeline)}`
       : selectedGroup
       ? `?group=${encodeURIComponent(selectedGroup)}`
       : selectedApp
-        ? `?app=${encodeURIComponent(selectedApp)}`
+        ? `?app=${encodeURIComponent(selectedApp)}${tabSuffix}`
         : "";
     if (window.location.search === desired) return;
     window.history.replaceState(
@@ -180,7 +197,15 @@ export function AppShell() {
       "",
       desired || window.location.pathname,
     );
-  }, [mounted, prefsReady, selectedApp, selectedGroup, selectedPipeline]);
+  }, [
+    mounted,
+    prefsReady,
+    selectedApp,
+    selectedGroup,
+    selectedPipeline,
+    selectedView,
+    appTab,
+  ]);
 
   // Global keyboard shortcuts.
   useEffect(() => {
@@ -245,12 +270,14 @@ export function AppShell() {
         <Topbar />
         <main
           className={
-            selectedApp || selectedGroup || selectedPipeline
+            selectedApp || selectedGroup || selectedPipeline || selectedView
               ? "min-h-0 flex-1 overflow-y-auto"
               : "flex min-h-0 flex-1 flex-col overflow-hidden"
           }
         >
-          {selectedPipeline ? (
+          {selectedView === "activity" ? (
+            <ActivityView />
+          ) : selectedPipeline ? (
             activePipeline ? (
               <PipelineView key={activePipeline.name} pipeline={activePipeline} />
             ) : (
@@ -287,6 +314,7 @@ export function AppShell() {
 
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       <ShortcutsDialog />
+      <LearnSheet />
       <ClusterDialogs />
     </div>
   );

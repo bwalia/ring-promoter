@@ -1,6 +1,7 @@
 "use client";
 
 import { create } from "zustand";
+import { DEFAULT_APP_TAB, type AppTab } from "@/lib/app-tabs";
 
 // Ephemeral UI state shared across the shell: the command palette, the
 // shortcuts dialog, mobile navigation and the currently requested action.
@@ -40,6 +41,13 @@ interface UiState {
       coming back; deliberately not persisted, so a reload never hides apps. */
   fleetQuery: string;
   setFleetQuery: (query: string) => void;
+  /** The open tab of the app page. Kept across app switches, so you can
+      compare the same tab between apps; mirrored to ?tab= in the URL. */
+  appTab: AppTab;
+  setAppTab: (tab: AppTab) => void;
+  /** The Learn sheet: glossary of Ring Promoter terms, videos and docs. */
+  learnOpen: boolean;
+  setLearnOpen: (open: boolean) => void;
 }
 
 export const useUiStore = create<UiState>()((set) => ({
@@ -57,4 +65,8 @@ export const useUiStore = create<UiState>()((set) => ({
   setPendingAction: (pendingAction) => set({ pendingAction }),
   fleetQuery: "",
   setFleetQuery: (fleetQuery) => set({ fleetQuery }),
+  appTab: DEFAULT_APP_TAB,
+  setAppTab: (appTab) => set({ appTab }),
+  learnOpen: false,
+  setLearnOpen: (learnOpen) => set({ learnOpen }),
 }));
