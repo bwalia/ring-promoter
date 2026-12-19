@@ -6,7 +6,7 @@
 // until someone presses play. Chapters are only listed where the video's own
 // YouTube chapters are correct; times are m:ss from the start.
 
-export type TopicId = "ai" | "gates" | "views" | "getting-started" | "case-study";
+export type TopicId = "use-cases" | "ai" | "gates" | "views" | "getting-started" | "case-study";
 
 export type Video = {
   slug: string;
@@ -31,6 +31,7 @@ export type Video = {
 };
 
 export const topics: { id: TopicId; title: string; lead: string }[] = [
+  { id: "use-cases", title: "Use cases", lead: "Everyday jobs, start to finish: a leaked secret, a rollback, a regulated release, a failed deploy and the morning fleet check." },
   { id: "getting-started", title: "Getting started", lead: "What Ring Promoter is and how a release travels int → test → acc → prod." },
   { id: "ai", title: "AI crew", lead: "The AI crew that reviews each hop, and AI diagnosis when a promotion fails." },
   { id: "gates", title: "Gates & security", lead: "Health gates, QA gates, security checkpoints and the human gate before production." },
@@ -39,6 +40,155 @@ export const topics: { id: TopicId; title: string; lead: string }[] = [
 ];
 
 export const videos: Video[] = [
+  {
+    slug: "leaked-secret-stops-the-release",
+    youtubeId: "g37cQ3_njZM",
+    title: "A leaked secret stops the release: secrets scanning as a promotion gate",
+    tagline: "Gitleaks finds a committed secret in API Gateway 5.2.0, and the hop into test is blocked before anything ships.",
+    summary:
+      "A password is committed to the repository. The build is green and the image is pushed, so GitOps would ship it anyway. On the live training instance, API Gateway 5.2.0 passes its code and dependency scans, but gitleaks finds one critical secret. The app's security policy needs secret scans with zero critical findings into test, so Deployment Controls blocks the hop at 58/100 and the promote dialog reads NO-GO. Asked in CoPilot, the AI crew says NO-GO too, with the right fix: rotate the credential, remove it from the code and the git history, rebuild and re-scan.",
+    points: [
+      "The scans CI posted for 5.2.0: Semgrep and Trivy pass, gitleaks finds one critical",
+      "The app's security policy: required scans, zero critical and high, scans under 30 days old",
+      "Deployment Controls: int → test blocked at 58/100, with the reason",
+      "The promote dialog: the security checkpoint reads NO-GO before anything is deployed",
+      "The AI crew's verdict: rotate the credential first, then clean the history and re-scan",
+    ],
+    duration: "2:41",
+    uploadDate: "2026-12-19",
+    topics: ["use-cases", "gates"],
+    captions: true,
+    chapters: [
+      { t: "0:00", title: "A leaked secret, caught before test" },
+      { t: "0:18", title: "API Gateway's pipeline" },
+      { t: "0:33", title: "The scans for this exact version" },
+      { t: "0:52", title: "The app's security policy" },
+      { t: "1:11", title: "Deployment Controls: blocked" },
+      { t: "1:30", title: "The promote dialog says no-go too" },
+      { t: "1:46", title: "Ask the AI crew" },
+      { t: "2:03", title: "The crew's verdict" },
+      { t: "2:24", title: "Wrap-up" },
+    ],
+    keywords: ["use case", "secrets", "secret scanning", "leaked secret", "gitleaks", "semgrep", "trivy", "sarif", "devsecops", "security policy", "credential rotation", "git history", "no-go", "copilot", "gitops"],
+  },
+  {
+    slug: "undo-a-bad-release",
+    youtubeId: "AOUoupWIbiw",
+    title: "Undo a bad release in one click: rollbacks in Ring Promoter",
+    tagline: "Every ring remembers its previous version, and rollbacks are never blocked by gates.",
+    summary:
+      "A release reaches test, then the numbers look wrong. On the live training instance, Data Pipeline 1.24.0 is promoted into test and health-checked. Then the test ring is rolled back to 1.23.0 from its details sheet, with no rebuild and no tag hunting. The rollback is deployed and health-checked like any change. It is never blocked by a security policy, a missing sign-off or a spent error budget, and history records both steps. A promotion that stays unhealthy is rolled back automatically.",
+    points: [
+      "Promote 1.24.0 into test, with source and target health checks",
+      "The ring details sheet: previous version and Roll back to 1.23.0",
+      "Rollbacks are deployed and health-checked, and never blocked by gates",
+      "History records the promotion and the rollback",
+      "Automatic rollback when a promotion stays unhealthy",
+    ],
+    duration: "2:18",
+    uploadDate: "2026-12-19",
+    topics: ["use-cases", "getting-started"],
+    captions: true,
+    chapters: [
+      { t: "0:00", title: "Undo a bad release" },
+      { t: "0:18", title: "Data Pipeline's rings" },
+      { t: "0:33", title: "Promote 1.24 into test" },
+      { t: "0:51", title: "Something is wrong" },
+      { t: "1:05", title: "The previous version is one click away" },
+      { t: "1:19", title: "Roll back" },
+      { t: "1:40", title: "Recorded in history" },
+      { t: "1:52", title: "Automatic rollback" },
+      { t: "2:06", title: "Wrap-up" },
+    ],
+    keywords: ["use case", "rollback", "roll back", "undo", "incident", "previous version", "health check", "automatic rollback", "history", "audit", "data pipeline"],
+  },
+  {
+    slug: "regulated-releases",
+    youtubeId: "3KL_bzr-PoE",
+    title: "Regulated releases: change requests, maintenance windows and sign-off as gates",
+    tagline: "Bank API needs a Jira ticket, an open window and a named sign-off before production, enforced and audited.",
+    summary:
+      "In a bank, production needs a change ticket, an agreed window and an accountable sign-off. On the live training instance, Bank API shows each one as a gate. Into acceptance, a valid Jira change request is checked at promote time, and Ring Promoter refuses the hop without one, even from a pipeline. Into production, the hop is blocked at 57/100 until a QA or release-engineer sign-off for that exact version and an open maintenance window are in place. The promote dialog collects the window, the sign-off, the change request and the production password, and audits each one. An AI briefing tells the release engineer what to do today.",
+    points: [
+      "Into acceptance: a Jira change request, checked at promote time",
+      "Into production: sign-off for this exact version, an open window and the change request",
+      "Maintenance windows as a freeze for people and pipelines alike",
+      "The promote dialog: window, sign-off, change request and production password, all audited",
+      "An AI briefing for the release engineer",
+    ],
+    duration: "2:10",
+    uploadDate: "2026-12-19",
+    topics: ["use-cases", "gates"],
+    captions: true,
+    chapters: [
+      { t: "0:00", title: "Releases an auditor can follow" },
+      { t: "0:18", title: "Bank API" },
+      { t: "0:30", title: "Into acceptance: a change request" },
+      { t: "0:48", title: "Into production: three gates" },
+      { t: "1:04", title: "Windows and freezes" },
+      { t: "1:16", title: "Everything in one dialog" },
+      { t: "1:36", title: "An AI briefing for the release engineer" },
+      { t: "1:54", title: "Wrap-up" },
+    ],
+    keywords: ["use case", "regulated", "compliance", "audit", "change request", "jira", "change management", "maintenance window", "change freeze", "sign-off", "release engineer", "production approval", "fintech", "bank", "ai briefing"],
+  },
+  {
+    slug: "morning-fleet-check",
+    youtubeId: "SxKMzkyvXYc",
+    title: "The morning fleet check: Radar, Lanes and groups in Ring Promoter",
+    tagline: "Nineteen apps, four rings each: what is where, what is stuck and what is unhealthy, on one screen.",
+    summary:
+      "A Monday-morning check of the whole fleet on the live training instance. The Radar view puts every app on a spoke, with rings from integration to production, Earth (live users) at the centre, and a line showing how far each newest version got. Live health is listed for every app, sorted by time to first byte and probed every 30 seconds, with degraded apps in amber. Filter by keyword or wildcard, switch to Lanes for one row per app, and open a group such as Core Platform to see five services that release together.",
+    points: [
+      "The Radar view: one spoke per app, rings out to in, Earth at the centre",
+      "Reading a spoke: newest version, older version, closed gate",
+      "Live health sorted by time to first byte, with degraded apps in amber",
+      "Filter the fleet by keyword or wildcard",
+      "Lanes, and groups that release together",
+    ],
+    duration: "2:08",
+    uploadDate: "2026-12-19",
+    topics: ["use-cases", "views"],
+    captions: true,
+    chapters: [
+      { t: "0:00", title: "Your whole fleet at a glance" },
+      { t: "0:15", title: "The Radar view" },
+      { t: "0:32", title: "Reading a spoke" },
+      { t: "0:52", title: "Live health, sorted by speed" },
+      { t: "1:08", title: "Filter the fleet" },
+      { t: "1:28", title: "Groups that release together" },
+      { t: "1:42", title: "One click to the app" },
+      { t: "1:55", title: "Wrap-up" },
+    ],
+    keywords: ["use case", "fleet", "radar", "orbit", "lanes", "groups", "on-call", "overview", "health", "ttfb", "filter", "wildcard", "microservices", "core platform"],
+  },
+  {
+    slug: "when-a-deploy-fails",
+    youtubeId: "rSA6saWScYI",
+    title: "When a deploy fails: AI diagnosis and learned blockers",
+    tagline: "A kubectl error becomes a plain-words cause and fix, and the crew remembers it for next time.",
+    summary:
+      "A deploy fails with a wall of kubectl output. On the live training instance, Shopping Cart's first seed into integration failed because the deployment did not exist yet. The AI diagnosis, stored with the run, explains that seeding updates an existing deployment and does not create one. It then lists the fix: apply the manifests first, then check the deployment name, the cluster and namespace, and the container name. Every failed run also becomes a learned blocker that the AI crew checks on the next promotion of that hop. For recurring blockers, the code-fixer agent drafts a permanent fix for a person to review.",
+    points: [
+      "The failed seed in history: deployment not found",
+      "AI diagnosis: why it failed, and how to fix it, in plain words",
+      "Learned blockers: failed runs the crew checks on the next promotion",
+      "The code-fixer agent for recurring blockers",
+    ],
+    duration: "1:44",
+    uploadDate: "2026-12-19",
+    topics: ["use-cases", "ai"],
+    captions: true,
+    chapters: [
+      { t: "0:00", title: "When a deploy fails" },
+      { t: "0:17", title: "The failed run" },
+      { t: "0:29", title: "AI diagnosis" },
+      { t: "0:42", title: "Why it failed, and how to fix it" },
+      { t: "1:06", title: "Learned blockers" },
+      { t: "1:24", title: "Fix it permanently" },
+    ],
+    keywords: ["use case", "failed deploy", "deploy failure", "ai diagnosis", "root cause", "kubectl", "not found", "learned blockers", "code fixer", "troubleshooting", "shopping cart", "kubernetes"],
+  },
   {
     slug: "ai-crew-safe-to-ship",
     youtubeId: "Wdwm3Z0CVCw",
