@@ -2,6 +2,7 @@
 
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import {
+  ChevronRight,
   Keyboard,
   LogOut,
   Menu,
@@ -42,6 +43,13 @@ export function Topbar() {
   const activePipeline = usePipelines().data?.find(
     (p) => p.name === selectedPipeline,
   );
+  const selectedView = usePrefsStore((s) => s.selectedView);
+  const selectGroup = usePrefsStore((s) => s.selectGroup);
+  // The app's group, for the breadcrumb: the first group that lists it.
+  const parentGroup =
+    selectedApp && !selectedGroup
+      ? groups.find((g) => g.apps.includes(selectedApp))
+      : undefined;
   const favorites = usePrefsStore((s) => s.favorites);
   const toggleFavorite = usePrefsStore((s) => s.toggleFavorite);
   const autoRefresh = usePrefsStore((s) => s.autoRefresh);
@@ -71,12 +79,41 @@ export function Topbar() {
       <ClusterSwitcher className="shrink-0" />
 
       <div className="flex min-w-0 items-center gap-1.5">
-        <h1 className="rp-heading-toolbar truncate">
-          {activePipeline
-            ? (activePipeline.display_name ?? activePipeline.name)
-            : (activeGroup?.name ??
-              (selectedApp ? title(selectedApp) : "Dashboard"))}
-        </h1>
+        {/* Breadcrumb: Radar › group › app. Ancestors hide on phones. */}
+        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5">
+          {(selectedApp || activeGroup || activePipeline || selectedView) && (
+            <>
+              <button
+                type="button"
+                onClick={() => selectGroup(null)}
+                className="hidden shrink-0 text-sm text-muted-foreground hover:text-foreground sm:inline"
+              >
+                Radar
+              </button>
+              <ChevronRight aria-hidden className="hidden size-3.5 shrink-0 text-muted-foreground sm:inline" />
+            </>
+          )}
+          {parentGroup && (
+            <>
+              <button
+                type="button"
+                onClick={() => selectGroup(parentGroup.id)}
+                className="hidden max-w-40 shrink truncate text-sm text-muted-foreground hover:text-foreground md:inline"
+              >
+                {parentGroup.name}
+              </button>
+              <ChevronRight aria-hidden className="hidden size-3.5 shrink-0 text-muted-foreground md:inline" />
+            </>
+          )}
+          <h1 className="rp-heading-toolbar truncate" aria-current="page">
+            {selectedView === "activity"
+              ? "Activity"
+              : activePipeline
+                ? (activePipeline.display_name ?? activePipeline.name)
+                : (activeGroup?.name ??
+                  (selectedApp ? title(selectedApp) : "The Radar view"))}
+          </h1>
+        </nav>
         {!activeGroup && selectedApp && (
           <Tooltip>
             <TooltipTrigger asChild>
@@ -109,10 +146,10 @@ export function Topbar() {
         <button
           type="button"
           onClick={() => setPaletteOpen(true)}
-          className="hidden h-8 w-56 items-center gap-2 rounded-md border bg-muted/40 px-2.5 text-sm text-muted-foreground hover:bg-muted md:flex"
+          className="hidden h-8 w-56 items-center lg:w-72 gap-2 rounded-md border bg-muted/40 px-2.5 text-sm text-muted-foreground hover:bg-muted md:flex"
         >
           <Search aria-hidden className="size-4" />
-          <span className="flex-1 text-left">Search…</span>
+          <span className="flex-1 truncate text-left">Search apps, actions, places…</span>
           <kbd className="rounded border bg-background px-1.5 font-mono text-[10px]">
             ⌘K
           </kbd>

@@ -178,12 +178,18 @@ export function activeBaseUrl(): string {
 
 // ---- UI preferences (all persisted) ----
 
+/** Fleet-wide places in the sidebar besides the Radar. */
+export type FleetPlace = "activity";
+
+
 interface PrefsState {
   selectedApp: string | null;
   /** When set, the group page is shown instead of the app dashboard. */
   selectedGroup: string | null;
   /** When set, that multi-service pipeline's page is shown. */
   selectedPipeline: string | null;
+  /** A fleet-wide place other than the Radar (for now only Activity). */
+  selectedView: FleetPlace | null;
   favorites: string[];
   recents: string[];
   /**
@@ -198,6 +204,7 @@ interface PrefsState {
   selectApp: (app: string) => void;
   selectGroup: (id: string | null) => void;
   selectPipeline: (name: string | null) => void;
+  selectView: (view: FleetPlace | null) => void;
   toggleFavorite: (app: string) => void;
   clearGroups: () => void;
   toggleCollapsed: (key: string) => void;
@@ -210,6 +217,7 @@ export const usePrefsStore = create<PrefsState>()(
       selectedApp: null,
       selectedGroup: null,
       selectedPipeline: null,
+      selectedView: null,
       favorites: [],
       recents: [],
       groups: [],
@@ -221,18 +229,22 @@ export const usePrefsStore = create<PrefsState>()(
           selectedApp: app,
           selectedGroup: null,
           selectedPipeline: null,
+          selectedView: null,
           recents: [app, ...s.recents.filter((a) => a !== app)].slice(0, 5),
         })),
 
       selectGroup: (id) =>
         set(
           id
-            ? { selectedGroup: id, selectedApp: null, selectedPipeline: null }
-            : { selectedGroup: null, selectedApp: null, selectedPipeline: null },
+            ? { selectedGroup: id, selectedApp: null, selectedPipeline: null, selectedView: null }
+            : { selectedGroup: null, selectedApp: null, selectedPipeline: null, selectedView: null },
         ),
 
       selectPipeline: (name) =>
-        set({ selectedPipeline: name, selectedGroup: null, selectedApp: null }),
+        set({ selectedPipeline: name, selectedGroup: null, selectedApp: null, selectedView: null }),
+
+      selectView: (view) =>
+        set({ selectedView: view, selectedGroup: null, selectedApp: null, selectedPipeline: null }),
 
       toggleFavorite: (app) =>
         set((s) => ({
@@ -276,6 +288,7 @@ export const usePrefsStore = create<PrefsState>()(
           selectedApp: null,
           selectedGroup: null,
           selectedPipeline: null,
+          selectedView: null,
         };
       },
       // Drop any legacy navigation keys still sitting in older localStorage.
@@ -287,6 +300,7 @@ export const usePrefsStore = create<PrefsState>()(
           selectedApp: null,
           selectedGroup: null,
           selectedPipeline: null,
+          selectedView: null,
         };
       },
     },

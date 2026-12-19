@@ -5,7 +5,10 @@ import {
   ChevronRight,
   CircleDot,
   FolderPlus,
+  GraduationCap,
+  History,
   Layers,
+  type LucideIcon,
   MoreHorizontal,
   Orbit,
   Pencil,
@@ -45,6 +48,7 @@ import {
   useUpdateGroup,
 } from "@/lib/queries";
 import { usePrefsStore } from "@/lib/stores";
+import { useUiStore } from "@/lib/ui-store";
 import type { AppGroup } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -72,7 +76,11 @@ export function Sidebar({
   const selectedPipeline = usePrefsStore((s) => s.selectedPipeline);
   const selectPipeline = usePrefsStore((s) => s.selectPipeline);
   const pipelines = usePipelines().data ?? [];
-  const fleetActive = !selectedApp && !selectedGroup && !selectedPipeline;
+  const selectedView = usePrefsStore((s) => s.selectedView);
+  const selectView = usePrefsStore((s) => s.selectView);
+  const setLearnOpen = useUiStore((s) => s.setLearnOpen);
+  const fleetActive =
+    !selectedApp && !selectedGroup && !selectedPipeline && !selectedView;
 
   const q = filter.trim().toLowerCase();
   const title = useAppTitle();
@@ -145,30 +153,42 @@ export function Sidebar({
             </div>
           )}
 
-          {/* Always visible — do not wait on the apps query or the Rings
-              of Applications nav disappears while loading / on error. */}
-          <div className="space-y-1">
-            <p className="px-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-              Overview
-            </p>
-            <button
-              type="button"
+          {/* Always visible — do not wait on the apps query or the places
+              disappear while loading / on error. Each place says in one line
+              what it is for, so a new starter knows where to go. */}
+          <nav aria-label="Places" className="space-y-0.5">
+            <PlaceButton
+              icon={Orbit}
+              label="The Radar view"
+              hint="Every app and where it is in its rings"
+              active={fleetActive}
+              testId="nav-rings-of-applications"
               onClick={() => {
                 selectGroup(null);
                 onNavigate?.();
               }}
-              className={cn(
-                "flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm transition-colors",
-                fleetActive
-                  ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-                  : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60",
-              )}
-              data-testid="nav-rings-of-applications"
-            >
-              <Orbit aria-hidden className="size-4 shrink-0 opacity-80" />
-              <span className="truncate">The Radar view</span>
-            </button>
-          </div>
+            />
+            <PlaceButton
+              icon={History}
+              label="Activity"
+              hint="What changed, across every app"
+              active={selectedView === "activity"}
+              onClick={() => {
+                selectView("activity");
+                onNavigate?.();
+              }}
+            />
+            <PlaceButton
+              icon={GraduationCap}
+              label="Learn"
+              hint="Words, videos and notes"
+              active={false}
+              onClick={() => {
+                setLearnOpen(true);
+                onNavigate?.();
+              }}
+            />
+          </nav>
 
           {error && (
             <div className="px-1 pt-2 text-sm text-muted-foreground">
@@ -245,7 +265,7 @@ export function Sidebar({
           {groups.length > 0 && shownGroups.length > 0 && (
             <Section
               id="groups"
-              label="Rings"
+              label="Groups"
               action={
                 <Button
                   variant="ghost"
@@ -312,6 +332,47 @@ export function Sidebar({
         />
       )}
     </div>
+  );
+}
+
+function PlaceButton({
+  icon: Icon,
+  label,
+  hint,
+  active,
+  onClick,
+  testId,
+}: {
+  icon: LucideIcon;
+  label: string;
+  hint: string;
+  active: boolean;
+  onClick: () => void;
+  testId?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={active ? "page" : undefined}
+      data-testid={testId}
+      className={cn(
+        "flex w-full items-start gap-2.5 rounded-md px-2 py-2 text-left transition-colors",
+        active
+          ? "bg-sidebar-accent text-sidebar-accent-foreground"
+          : "text-sidebar-foreground/85 hover:bg-sidebar-accent/60",
+      )}
+    >
+      <Icon aria-hidden className="mt-0.5 size-4 shrink-0 opacity-80" />
+      <span className="min-w-0">
+        <span className={cn("block truncate text-sm", active && "font-medium")}>
+          {label}
+        </span>
+        <span className="block truncate text-xs text-muted-foreground">
+          {hint}
+        </span>
+      </span>
+    </button>
   );
 }
 

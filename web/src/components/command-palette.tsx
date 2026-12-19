@@ -6,6 +6,10 @@ import { useTheme } from "next-themes";
 import {
   ArrowUpRight,
   Boxes,
+  CornerDownRight,
+  GraduationCap,
+  History,
+  Orbit,
   Download,
   Keyboard,
   Layers,
@@ -42,6 +46,7 @@ import {
 import { useAuthStore, usePrefsStore } from "@/lib/stores";
 import { useUiStore } from "@/lib/ui-store";
 import type { RingView } from "@/lib/types";
+import { APP_TABS } from "@/lib/app-tabs";
 
 export function CommandPalette({
   open,
@@ -72,6 +77,9 @@ export function CommandPalette({
   const setClustersOpen = useUiStore((s) => s.setClustersOpen);
   const setPendingAction = useUiStore((s) => s.setPendingAction);
   const setShortcutsOpen = useUiStore((s) => s.setShortcutsOpen);
+  const setAppTab = useUiStore((s) => s.setAppTab);
+  const setLearnOpen = useUiStore((s) => s.setLearnOpen);
+  const selectView = usePrefsStore((s) => s.selectView);
   const { setTheme } = useTheme();
   const queryClient = useQueryClient();
   const { data: rings } = useRings(selectedApp);
@@ -118,6 +126,29 @@ export function CommandPalette({
       />
       <CommandList>
         <CommandEmpty>No results.</CommandEmpty>
+
+        <CommandGroup heading="Go to">
+          <CommandItem value="go to the radar view fleet overview" onSelect={run(() => selectGroup(null))}>
+            <Orbit aria-hidden className="size-4" /> The Radar view
+          </CommandItem>
+          <CommandItem value="go to activity what changed history all apps" onSelect={run(() => selectView("activity"))}>
+            <History aria-hidden className="size-4" /> Activity across every app
+          </CommandItem>
+          <CommandItem value="learn glossary help what does it mean" onSelect={run(() => setLearnOpen(true))}>
+            <GraduationCap aria-hidden className="size-4" /> Learn: what the words mean
+          </CommandItem>
+          {selectedApp && !selectedGroup &&
+            APP_TABS.map((t) => (
+              <CommandItem
+                key={`tab-${t.id}`}
+                value={`go to tab ${t.label} ${t.id}`}
+                onSelect={run(() => setAppTab(t.id))}
+              >
+                <CornerDownRight aria-hidden className="size-4" />
+                {title(selectedApp)}: {t.label}
+              </CommandItem>
+            ))}
+        </CommandGroup>
 
         <CommandGroup heading="Applications">
           {apps.map((app) => (
