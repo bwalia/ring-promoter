@@ -234,3 +234,11 @@ func TestDraftMission(t *testing.T) {
 		t.Fatalf("invalid draft: %v", err)
 	}
 }
+
+// A mission with no measurements must serialise its series as [], not null:
+// the console reads series.length and crashed on null.
+func TestMissionSparkEmptyIsNotNil(t *testing.T) {
+	if got := missionSpark(nil, 96); got == nil || len(got) != 0 {
+		t.Fatalf("missionSpark(nil) = %#v, want empty non-nil slice", got)
+	}
+}

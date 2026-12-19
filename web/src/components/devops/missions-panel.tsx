@@ -361,17 +361,17 @@ function MissionCard({ app, m, crew }: { app: string; m: Mission; crew: boolean 
           {m.metric_info.label} · target {targetText(m)}
         </span>
       </div>
-      <Trend series={m.series} target={m.target} status={m.status} />
+      <Trend series={m.series ?? []} target={m.target} status={m.status} />
       {m.detail && (
         <p className="truncate text-[11px] text-muted-foreground" title={m.detail}>
           {m.detail}
         </p>
       )}
-      {m.releases.length > 0 && (
+      {(m.releases ?? []).length > 0 && (
         <div className="space-y-1">
           <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">How releases moved it</p>
           <ul className="space-y-1">
-            {m.releases.slice(0, 3).map((r) => (
+            {(m.releases ?? []).slice(0, 3).map((r) => (
               <Effect key={r.at} r={r} unit={m.metric_info.unit} />
             ))}
           </ul>

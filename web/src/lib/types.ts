@@ -909,8 +909,9 @@ export interface Mission extends MissionSpec {
   detail: string;
   status_since?: string;
   evaluated_at?: string;
-  series: MissionPoint[];
-  releases: ReleaseImpact[];
+  /** Older servers sent null when a mission had no measurements yet. */
+  series: MissionPoint[] | null;
+  releases: ReleaseImpact[] | null;
   accessibility?: A11yReport;
   advice?: MissionAdvice;
 }

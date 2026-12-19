@@ -655,6 +655,10 @@ func missionStatus(mm config.MissionMetric, v, target float64) string {
 
 // missionSpark downsamples a trend to at most n points (bucket means).
 func missionSpark(ser []MissionPoint, n int) []MissionPoint {
+	if len(ser) == 0 {
+		// Never nil: the console reads series.length, and JSON null broke it.
+		return []MissionPoint{}
+	}
 	if len(ser) <= n {
 		return slices.Clone(ser)
 	}
