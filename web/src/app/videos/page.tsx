@@ -16,6 +16,8 @@ export const metadata: Metadata = {
   },
 };
 
+const useCases = videos.filter((v) => v.topics.includes("use-cases"));
+
 const totalMinutes = Math.round(
   videos.reduce((n, v) => n + v.duration.split(":").reduce((a, p) => a * 60 + Number(p), 0), 0) / 60,
 );
@@ -72,12 +74,31 @@ export default function VideosPage() {
         </div>
       </section>
 
+      <section aria-labelledby="uses-h" className="border-b border-mk-ink/[0.07]">
+        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+          <h2 id="uses-h" className="font-display text-2xl font-bold tracking-[-0.02em] text-mk-ink">
+            Use cases
+          </h2>
+          <p className="mt-2 max-w-2xl text-mk-muted">
+            Short videos of everyday jobs, start to finish, filmed on the live training instance. Each is about two
+            minutes.
+          </p>
+          <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {useCases.map((v) => (
+              <li key={v.slug}>
+                <VideoCard video={v} isNew={v.uploadDate === newest[0].uploadDate} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       <section aria-labelledby="topics-h" className="border-b border-mk-ink/[0.07] bg-mk-ink/[0.015]">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
           <h2 id="topics-h" className="font-display text-2xl font-bold tracking-[-0.02em] text-mk-ink">
             Browse by topic
           </h2>
-          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {topics.map((t) => {
               const n = videos.filter((v) => v.topics.includes(t.id)).length;
               return (
@@ -85,7 +106,7 @@ export default function VideosPage() {
                   {/* A full page load, so the library reads ?topic= on arrival. */}
                   <a
                     href={`/videos/?topic=${t.id}#all`}
-                    className="flex h-full flex-col rounded-xl border border-mk-ink/[0.08] bg-[#0d0d0e] p-4 transition-colors hover:border-mk-accent/40"
+                    className="flex h-full flex-col rounded-xl border border-mk-ink/[0.08] bg-mk-card p-4 transition-colors hover:border-mk-accent/40"
                   >
                     <span className="text-[15px] font-semibold text-mk-ink">{t.title}</span>
                     <span className="mt-1.5 text-sm leading-relaxed text-mk-muted">{t.lead}</span>

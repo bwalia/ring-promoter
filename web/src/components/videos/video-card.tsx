@@ -5,7 +5,7 @@ export function VideoCard({ video, isNew }: { video: Video; isNew?: boolean }) {
   return (
     <Link
       href={videoHref(video)}
-      className="group flex h-full flex-col overflow-hidden rounded-xl border border-mk-ink/[0.08] bg-[#0d0d0e] transition-colors hover:border-mk-accent/40 focus-visible:outline-2 focus-visible:outline-mk-accent-text"
+      className="group flex h-full flex-col overflow-hidden rounded-xl border border-mk-ink/[0.08] bg-mk-card transition-colors hover:border-mk-accent/40 focus-visible:outline-2 focus-visible:outline-mk-accent-text"
     >
       <div className="relative aspect-video overflow-hidden bg-black">
         {/* eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized local file */}

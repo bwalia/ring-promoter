@@ -82,7 +82,7 @@ export function VideoLibrary({ newSlug }: { newSlug?: string }) {
   };
   const shownTags = allTagsOpen ? allTags : allTags.slice(0, TAGS_SHOWN);
   const select =
-    "h-10 w-full rounded-md border border-mk-ink/[0.12] bg-[#0d0d0e] px-3 text-sm text-mk-ink-2 focus-visible:outline-2 focus-visible:outline-mk-accent-text";
+    "h-10 w-full rounded-md border border-mk-ink/[0.12] bg-mk-card px-3 text-sm text-mk-ink-2 focus-visible:outline-2 focus-visible:outline-mk-accent-text";
   const chip = (on: boolean) =>
     "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[13px] transition-colors " +
     (on
@@ -104,7 +104,7 @@ export function VideoLibrary({ newSlug }: { newSlug?: string }) {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder='Try "grafana", "CVE" or "rollback"'
-              className="h-11 w-full rounded-md border border-mk-ink/[0.12] bg-[#0d0d0e] pl-9 pr-9 text-[15px] text-mk-ink placeholder:text-mk-subtle focus-visible:outline-2 focus-visible:outline-mk-accent-text"
+              className="h-11 w-full rounded-md border border-mk-ink/[0.12] bg-mk-card pl-9 pr-9 text-[15px] text-mk-ink placeholder:text-mk-subtle focus-visible:outline-2 focus-visible:outline-mk-accent-text"
             />
             {q && (
               <button
