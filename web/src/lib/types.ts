@@ -146,6 +146,18 @@ export interface GrafanaCheck {
   error?: string;
 }
 
+/** How a failed deploy of an app goes around (tries again). */
+export interface GoAroundPolicy {
+  /** Extra tries after the first failure; 0 means go-around is off. */
+  max_attempts: number;
+  /** The AI crew picks the remedy between tries. */
+  ai: boolean;
+  /** The fixer agent drafts a permanent fix when every try failed. */
+  auto_fix: boolean;
+  backoff_seconds: number;
+  max_backoff_seconds: number;
+}
+
 export interface RingView {
   ring: Ring;
   configured: boolean;

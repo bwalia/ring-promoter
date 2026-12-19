@@ -69,10 +69,13 @@ type Config struct {
 	// load-balancer idle-timeout cannot abort an in-flight deploy or rollback.
 	OperationTimeout Duration `yaml:"operation_timeout"`
 
-	Retry    RetryConfig    `yaml:"retry"`
-	Database DatabaseConfig `yaml:"database"`
-	Ollama   OllamaConfig   `yaml:"ollama"`
-	Claude   ClaudeConfig   `yaml:"claude"`
+	Retry RetryConfig `yaml:"retry"`
+	// GoAround retries failed deploys for every app (see go_around.go);
+	// apps[].go_around overrides it per app.
+	GoAround *GoAroundConfig `yaml:"go_around"`
+	Database DatabaseConfig  `yaml:"database"`
+	Ollama   OllamaConfig    `yaml:"ollama"`
+	Claude   ClaudeConfig    `yaml:"claude"`
 	// QAAgent registers an optional external QA agent that reports workflow
 	// go/no-go and environment health. Nil / absent = integration off.
 	QAAgent *QAAgentConfig `yaml:"qa_agent"`
@@ -214,6 +217,10 @@ type AppConfig struct {
 	FlightMode string `yaml:"flight_mode"`
 	// Missions are standing goals the AI crew works toward (see missions.go).
 	Missions []MissionConfig `yaml:"missions"`
+
+	// GoAround overrides the global go_around policy for this app: how many
+	// times a failed deploy is tried again, and whether the AI crew helps.
+	GoAround *GoAroundConfig `yaml:"go_around"`
 	// RolloutTimeout bounds how long the kubectl deployer waits for this
 	// app's rollout to become available (kubectl rollout status). Empty =
 	// 2m. Raise it for services that start slowly or roll several replicas
@@ -793,6 +800,14 @@ func (c *Config) Validate() error {
 
 	if err := c.validateQAAgent(); err != nil {
 		return err
+	}
+	if err := c.GoAround.validate("global"); err != nil {
+		return err
+	}
+	for _, a := range c.Apps {
+		if err := a.GoAround.validate("app " + a.Name); err != nil {
+			return err
+		}
 	}
 	if err := c.validateAI(); err != nil {
 		return err

@@ -81,6 +81,17 @@ export function useRings(app: string | null) {
   });
 }
 
+/** The app's go-around policy, read from the same rings query (no extra request). */
+export function useGoAround(app: string | null) {
+  const token = useAuthStore((s) => s.token);
+  return useQuery({
+    queryKey: ["rings", app],
+    queryFn: () => api.rings(app!),
+    enabled: !!token && !!app,
+    select: (data) => data.go_around,
+  });
+}
+
 export function useHistory(app: string | null) {
   const token = useAuthStore((s) => s.token);
   const autoRefresh = usePrefsStore((s) => s.autoRefresh);

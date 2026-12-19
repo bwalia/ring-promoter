@@ -447,9 +447,9 @@ func (p *Promoter) validateVersion(ctx context.Context, app, version string) err
 	return nil
 }
 
-// Seed sets an initial version for one ring, deploys it and health-checks it.
-// It does not roll back on failure (there is no baseline to return to).
-func (p *Promoter) Seed(ctx context.Context, app, ringName, version string) (outcome Result, outErr error) {
+// seedOnce is one attempt of Seed: it sets an initial version for one ring,
+// deploys it and health-checks it. It does not roll back on failure (there is no baseline to return to).
+func (p *Promoter) seedOnce(ctx context.Context, app, ringName, version string) (outcome Result, outErr error) {
 	start := time.Now()
 	defer func() {
 		metrics.ObservePromotion(app, ringName, metrics.ActionSeed, outcome.Success, time.Since(start).Seconds())
@@ -674,12 +674,13 @@ func (p *Promoter) autoChain(ctx context.Context, app string, res Result) (Resul
 	return res, nil
 }
 
-// Promote copies the source ring's current version to the next ring, then
+// promoteOnce is one attempt of Promote: it copies the source ring's current
+// version to the next ring, then
 // health-checks the target and auto-rolls-back on failure. If the target ring
 // has auto-promote enabled, the promotion continues ring by ring — in the same
 // operation, under the same application lock — until a ring with the setting
 // off, the end of the pipeline, or a failure.
-func (p *Promoter) Promote(ctx context.Context, app, fromRing string) (outcome Result, outErr error) {
+func (p *Promoter) promoteOnce(ctx context.Context, app, fromRing string) (outcome Result, outErr error) {
 	start := time.Now()
 	// ring resolves lazily from the result — the target ring isn't known until
 	// the source ring is read; falls back to "unknown" on an early failure.
@@ -1101,6 +1102,8 @@ func (p *Promoter) checkWithRetries(ctx context.Context, pr health.Probe) error 
 	if attempts < 1 {
 		attempts = 1
 	}
+	// A go-around with the "patient" remedy multiplies the attempts.
+	attempts *= healthPatience(ctx)
 	var err error
 	for i := 0; i < attempts; i++ {
 		if i > 0 {
