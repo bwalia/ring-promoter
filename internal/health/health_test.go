@@ -2,9 +2,11 @@ package health
 
 import (
 	"context"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -213,5 +215,33 @@ func TestHTTPChecker_RedirectLoop(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "redirect") {
 		t.Fatalf("error should mention redirect, got: %v", err)
+	}
+}
+
+// Each check opens its own connection. A reused connection would keep
+// reaching the server a host resolved to when it was opened, after the
+// host's DNS has moved elsewhere.
+func TestHTTPCheckerOpensAConnectionPerCheck(t *testing.T) {
+	var conns atomic.Int32
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"version":"v1"}`))
+	}))
+	srv.Config.ConnState = func(_ net.Conn, s http.ConnState) {
+		if s == http.StateNew {
+			conns.Add(1)
+		}
+	}
+	srv.Start()
+	defer srv.Close()
+
+	c := NewHTTPChecker(2 * time.Second)
+	p := Probe{URL: srv.URL, WantVersion: "v1", VersionField: "version"}
+	for i := 0; i < 3; i++ {
+		if err := c.Check(context.Background(), p); err != nil {
+			t.Fatalf("check %d: %v", i, err)
+		}
+	}
+	if got := conns.Load(); got != 3 {
+		t.Fatalf("3 checks opened %d connections, want 3 (one each)", got)
 	}
 }

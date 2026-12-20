@@ -117,8 +117,18 @@ func NewHTTPChecker(timeout time.Duration) *HTTPChecker {
 	if timeout <= 0 {
 		timeout = 5 * time.Second
 	}
+	// Every check opens a new connection, so it looks the host up again. With
+	// keep-alives the default transport keeps a connection idle for 90 s, and
+	// rings are probed more often than that, so a connection opened before a
+	// host's DNS moved was reused for good: probes kept reaching the old
+	// server (bwalia/wslvault's www.wslvault.org moved from GitHub Pages to
+	// its own edge and stayed "status 404" here until a restart). A health
+	// check must see what a new visitor sees.
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.DisableKeepAlives = true
 	return &HTTPChecker{client: &http.Client{
-		Timeout: timeout,
+		Transport: transport,
+		Timeout:   timeout,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= maxHealthRedirects {
 				return fmt.Errorf("stopped after %d redirects (last %s)", len(via), req.URL)
