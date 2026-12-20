@@ -18,7 +18,18 @@ var schemaSQL string
 // Postgres is a Store backed by PostgreSQL.
 type Postgres struct {
 	db *sql.DB
+	// locks holds the connections that carry advisory locks (see Lock). It is a
+	// pool of its own so a held lock never takes a connection from db: an
+	// operation that holds its lock always gets a db connection to do its work,
+	// finishes, and lets the next one in. With one shared pool, ten operations
+	// on ten apps (a restart recovering its pending operations) took every
+	// connection for their locks, none could run a query, and nothing moved.
+	locks *sql.DB
 }
+
+// maxLockConns bounds the lock pool. Waiting for a lock connection is safe:
+// holders need only db connections to finish and release theirs.
+const maxLockConns = 20
 
 // NewPostgres opens a connection pool, verifies it, and applies the schema.
 func NewPostgres(ctx context.Context, dsn string) (*Postgres, error) {
@@ -37,9 +48,17 @@ func NewPostgres(ctx context.Context, dsn string) (*Postgres, error) {
 		return nil, fmt.Errorf("ping postgres: %w", err)
 	}
 
-	p := &Postgres{db: db}
-	if err := p.migrate(ctx); err != nil {
+	locks, err := sql.Open("postgres", dsn)
+	if err != nil {
 		_ = db.Close()
+		return nil, fmt.Errorf("open postgres lock pool: %w", err)
+	}
+	locks.SetMaxOpenConns(maxLockConns)
+	locks.SetMaxIdleConns(2)
+
+	p := &Postgres{db: db, locks: locks}
+	if err := p.migrate(ctx); err != nil {
+		_ = p.Close()
 		return nil, err
 	}
 	return p, nil
@@ -578,12 +597,13 @@ func (p *Postgres) ListAudit(ctx context.Context, f AuditFilter) ([]AuditEvent, 
 }
 
 // Lock implements Store using a PostgreSQL session-level advisory lock, held on
-// a dedicated connection. This serializes operations for a key across ALL
+// a dedicated connection from the lock pool (never the query pool; see
+// Postgres.locks). This serializes operations for a key across ALL
 // service replicas — not just within one process — so an accidental scale-up
 // cannot run two concurrent promotions on the same application. If the process
 // dies, the session ends and Postgres releases the lock automatically.
 func (p *Postgres) Lock(ctx context.Context, key string) (func(), error) {
-	conn, err := p.db.Conn(ctx)
+	conn, err := p.locks.Conn(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("acquire lock connection: %w", err)
 	}
@@ -603,7 +623,9 @@ func (p *Postgres) Lock(ctx context.Context, key string) (func(), error) {
 }
 
 // Close implements Store.
-func (p *Postgres) Close() error { return p.db.Close() }
+func (p *Postgres) Close() error {
+	return errors.Join(p.locks.Close(), p.db.Close())
+}
 
 // SaveTestKit implements Store.
 func (p *Postgres) SaveTestKit(ctx context.Context, k TestKit) error {
