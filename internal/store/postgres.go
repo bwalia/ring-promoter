@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"database/sql/driver"
 	_ "embed"
 	"encoding/json"
 	"errors"
@@ -596,6 +597,18 @@ func (p *Postgres) ListAudit(ctx context.Context, f AuditFilter) ([]AuditEvent, 
 	return out, rows.Err()
 }
 
+// lockKeyNS namespaces Ring Promoter's advisory lock keys;
+// hashtextextended maps the namespaced key to the bigint pg_advisory_lock wants.
+const lockKeyNS = "ringpromoter:"
+
+// advisoryUnlockSQL releases a lock taken by Lock. A variable so a test can make
+// the unlock fail.
+var advisoryUnlockSQL = "SELECT pg_advisory_unlock(hashtextextended($1, 0))"
+
+// unlockTimeout bounds the release, so a hung database cannot hang it: past it,
+// the connection is discarded, which releases the lock anyway.
+const unlockTimeout = 10 * time.Second
+
 // Lock implements Store using a PostgreSQL session-level advisory lock, held on
 // a dedicated connection from the lock pool (never the query pool; see
 // Postgres.locks). This serializes operations for a key across ALL
@@ -607,19 +620,34 @@ func (p *Postgres) Lock(ctx context.Context, key string) (func(), error) {
 	if err != nil {
 		return nil, fmt.Errorf("acquire lock connection: %w", err)
 	}
-	// hashtextextended maps the namespaced key to the bigint pg_advisory_lock wants.
-	const ns = "ringpromoter:"
-	if _, err := conn.ExecContext(ctx, "SELECT pg_advisory_lock(hashtextextended($1, 0))", ns+key); err != nil {
-		_ = conn.Close()
+	if _, err := conn.ExecContext(ctx, "SELECT pg_advisory_lock(hashtextextended($1, 0))", lockKeyNS+key); err != nil {
+		// A cancelled pg_advisory_lock can race with the grant, so the session
+		// may hold the lock after all: end it rather than pool it.
+		discardConn(conn)
 		return nil, fmt.Errorf("acquire advisory lock: %w", err)
 	}
 	return func() {
-		// Best effort: explicitly unlock, then close. Closing the connection ends
-		// the session, which releases the advisory lock regardless. Use a fresh
-		// context so shutdown cancellation cannot strand the lock.
-		_, _ = conn.ExecContext(context.Background(), "SELECT pg_advisory_unlock(hashtextextended($1, 0))", ns+key)
+		// A fresh context, so shutdown cancellation cannot strand the lock.
+		ctx, cancel := context.WithTimeout(context.Background(), unlockTimeout)
+		defer cancel()
+		var released bool
+		if err := conn.QueryRowContext(ctx, advisoryUnlockSQL, lockKeyNS+key).Scan(&released); err != nil || !released {
+			// conn.Close would return the connection, lock and all, to the
+			// pool, and every later Lock on this key would wait for good.
+			discardConn(conn)
+			return
+		}
 		_ = conn.Close()
 	}, nil
+}
+
+// discardConn ends conn's database session instead of returning it to its
+// pool, releasing any advisory lock the session holds. (*sql.Conn).Close only
+// returns a connection to the pool; database/sql closes one whose Raw callback
+// reports driver.ErrBadConn.
+func discardConn(conn *sql.Conn) {
+	_ = conn.Raw(func(any) error { return driver.ErrBadConn })
+	_ = conn.Close()
 }
 
 // Close implements Store.
