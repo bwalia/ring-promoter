@@ -1288,6 +1288,36 @@ data:
         rings:
           test: { target_env: test, health_url: "https://testportfoliolab.fictionally.org/healthz", health_version_field: version, links: [ { label: "Test site", url: "https://testportfoliolab.fictionally.org/" }, { label: "Live site", url: "https://portfoliolab.co.uk/" } ] }
 
+      # KeyNudge — tracks property sales in England and Wales (bwalia/keynudge,
+      # PRIVATE). GITHUB deployer: helm is not the whole deploy. deploy.yaml
+      # upserts the Cloudflare record and the wslproxy vhost, runs the helm
+      # upgrade (migrations first, as a hook) into keynudge-<ring> and smoke-tests
+      # through the edge, on the repo's self-hosted runner. A merge to main
+      # builds the images, cuts the next v* tag and seeds int here
+      # (release.yaml). Two rings, like mha-ai: RP never skips a ring, so prod is
+      # released by seeding prod with the version int runs; prod deploys int's
+      # images and never rebuilds. Secrets: WSLVault keynudge/<ring> through the
+      # wslvault-backend ClusterSecretStore. Health is public /health, the API
+      # through the edge. RP_GITHUB_TOKEN needs actions:write on bwalia/keynudge.
+      - name: keynudge
+        display_name: "KeyNudge"
+        location: { lat: 51.5074, lng: -0.1278, city: London, region: GB }
+        deployer: github
+        github:
+          owner: bwalia
+          repo: keynudge
+          workflow: deploy.yaml
+          ref: main
+          env_input: TARGET_ENV
+          version_input: IMAGE_TAG
+          mode_input: "-"
+          token_env: RP_GITHUB_TOKEN
+          poll_interval: 20s
+          run_lookup_timeout: 90s
+        rings:
+          int:  { target_env: int,  health_url: "https://int-app.keynudge.co.uk/health", links: [ { label: "KeyNudge int", url: "https://int-app.keynudge.co.uk/" } ] }
+          prod: { target_env: prod, health_url: "https://app.keynudge.co.uk/health",     links: [ { label: "KeyNudge", url: "https://app.keynudge.co.uk/" } ] }
+
       # CloseKnitty — peer-to-peer chit funds (opsapi + Rust API + Next.js).
       # GITHUB deployer, not k8sjob: bwalia/closeknitty is PRIVATE, so the
       # unauthenticated clone a k8sjob does would 401. RP dispatches the repo's
