@@ -29,6 +29,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useAppTitle, useGroups, usePipelines } from "@/lib/queries";
+import { signOut } from "@/lib/session";
 import { activeCluster, useAuthStore, usePrefsStore } from "@/lib/stores";
 import { useUiStore } from "@/lib/ui-store";
 import { cn } from "@/lib/utils";
@@ -54,7 +55,6 @@ export function Topbar() {
   const toggleFavorite = usePrefsStore((s) => s.toggleFavorite);
   const autoRefresh = usePrefsStore((s) => s.autoRefresh);
   const setAutoRefresh = usePrefsStore((s) => s.setAutoRefresh);
-  const signOut = useAuthStore((s) => s.signOut);
   const clusterName = useAuthStore((s) => activeCluster(s).name);
   const setPaletteOpen = useUiStore((s) => s.setPaletteOpen);
   const setShortcutsOpen = useUiStore((s) => s.setShortcutsOpen);

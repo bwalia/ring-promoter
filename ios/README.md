@@ -97,7 +97,17 @@ Push Notifications capabilities on both App IDs on the Developer Portal.
 
 ## Pointing the app at an instance
 
-You need a **server URL** and an **API token**.
+You need a **server URL** and a way to sign in: **Login with OpsAPI** when the
+server offers it, otherwise an **API token**.
+
+### Login with OpsAPI
+
+Once a URL is entered, the app asks the server which sign-in it offers
+(`GET /auth/session`). If OpsAPI login is on, **Login with OpsAPI** opens the
+system sign-in sheet, and the resulting session goes to the Keychain like a token
+would. When it ends (12 hours by default) the app asks to sign in again. Actions
+are recorded in the audit ledger under the OpsAPI email. The URL must be the
+server's `public_url`, because OpsAPI only returns sign-ins there.
 
 ### Getting a token
 
@@ -121,7 +131,7 @@ Tap the instance banner at the top of any screen, then **Add a cluster**
 
 1. **URL** — `https://ring-promoter.example.com`. A bare hostname gets
    `https://` added; a trailing slash is trimmed.
-2. **Token** — pasted; it goes to the Keychain only after the server accepts it.
+2. **Login with OpsAPI**, or a **token** — pasted; it goes to the Keychain only after the server accepts it.
 
 Two more are filled in for you and can be changed:
 

@@ -13,6 +13,17 @@ import type { AppGroup } from "@/lib/types";
 
 export const LOCAL_CLUSTER_ID = "local";
 
+/**
+ * Stands in for the token when this server's OpsAPI session is in use. The real
+ * session is an HttpOnly cookie the console cannot read; the browser sends it.
+ */
+export const SESSION_TOKEN = "@opsapi-session";
+
+/** The Authorization header for a saved token (none for a cookie session). */
+export function authHeaders(token: string | null): Record<string, string> {
+  return token && token !== SESSION_TOKEN ? { Authorization: `Bearer ${token}` } : {};
+}
+
 export const CLUSTER_COLORS = [
   "chart-1",
   "chart-2",

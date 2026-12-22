@@ -129,6 +129,32 @@ spec:
                   name: ring-promoter
                   key: RP_CLAUDE_API_KEY
                   optional: true
+            # "Login with OpsAPI": who may sign in (any one is enough; none = off),
+            # and the key that signs sessions (unset = a restart signs people out).
+            - name: RP_OPSAPI_ALLOWED_EMAILS
+              valueFrom:
+                secretKeyRef:
+                  name: ring-promoter
+                  key: RP_OPSAPI_ALLOWED_EMAILS
+                  optional: true
+            - name: RP_OPSAPI_ALLOWED_NAMESPACES
+              valueFrom:
+                secretKeyRef:
+                  name: ring-promoter
+                  key: RP_OPSAPI_ALLOWED_NAMESPACES
+                  optional: true
+            - name: RP_OPSAPI_ALLOWED_ROLES
+              valueFrom:
+                secretKeyRef:
+                  name: ring-promoter
+                  key: RP_OPSAPI_ALLOWED_ROLES
+                  optional: true
+            - name: RP_SESSION_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: ring-promoter
+                  key: RP_SESSION_SECRET
+                  optional: true
           readinessProbe:
             httpGet:
               path: /healthz

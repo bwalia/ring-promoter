@@ -43,6 +43,7 @@ import {
   usePipelines,
   useRings,
 } from "@/lib/queries";
+import { signOut } from "@/lib/session";
 import { useAuthStore, usePrefsStore } from "@/lib/stores";
 import { useUiStore } from "@/lib/ui-store";
 import type { RingView } from "@/lib/types";
@@ -69,7 +70,6 @@ export function CommandPalette({
   const favorites = usePrefsStore((s) => s.favorites);
   const autoRefresh = usePrefsStore((s) => s.autoRefresh);
   const setAutoRefresh = usePrefsStore((s) => s.setAutoRefresh);
-  const signOut = useAuthStore((s) => s.signOut);
   const clusters = useAuthStore((s) => s.clusters);
   const activeId = useAuthStore((s) => s.activeId);
   const switchCluster = useSwitchCluster();

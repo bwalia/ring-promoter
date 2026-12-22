@@ -74,6 +74,18 @@ Do this once by hand; CI takes over afterwards.
    curl -s -H "Authorization: Bearer $RP_API_TOKEN" https://rp.workstation.co.uk/api/apps | jq .prod_protected
    ```
 
+   **Turning on "Login with OpsAPI":** `deploy/k8s/configmap.yaml` already names
+   OpsAPI; the login stays off until the Secret says who may sign in. Set at least
+   one of `RP_OPSAPI_ALLOWED_EMAILS`, `RP_OPSAPI_ALLOWED_NAMESPACES` or
+   `RP_OPSAPI_ALLOWED_ROLES` (comma-separated), and a session key:
+   ```bash
+   kubectl --kubeconfig ~/.kube/k3s1.yaml -n workstation-ring-promoter patch secret ring-promoter \
+     --type merge -p '{"stringData":{"RP_OPSAPI_ALLOWED_EMAILS":"<you@example.com>","RP_SESSION_SECRET":"'"$(openssl rand -hex 32)"'"}}'
+   kubectl --kubeconfig ~/.kube/k3s1.yaml -n workstation-ring-promoter rollout restart deploy/ring-promoter
+   # Verify: login_enabled must be true.
+   curl -s https://rp.workstation.co.uk/auth/session
+   ```
+
 3. **GitHub repo secrets** (Settings → Secrets and variables → Actions):
    - `DOCKER_USER`, `DOCKER_PASSWD` — Docker Hub push creds (org already uses these).
    - `KUBE_CONFIG_DATA_K3S1` — base64 of the public-endpoint kubeconfig:

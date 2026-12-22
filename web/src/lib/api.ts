@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { activeCluster, useAuthStore } from "@/lib/stores";
+import { activeCluster, authHeaders, SESSION_TOKEN, useAuthStore } from "@/lib/stores";
 import type {
   GoAroundPolicy,
   Mission,
@@ -106,7 +106,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       signal: timeout.signal,
       headers: {
         ...(init?.body ? { "Content-Type": "application/json" } : {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...authHeaders(token),
         ...init?.headers,
       },
     });
@@ -147,7 +147,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       toast.error("Signed out", {
         id: "signed-out",
         description:
-          "The server rejected this browser's access token (it may have been rotated). Paste the current token to continue.",
+          token === SESSION_TOKEN
+            ? "Your OpsAPI session has ended. Sign in again to continue."
+            : "The server rejected this browser's access token (it may have been rotated). Sign in again to continue.",
       });
     }
     const message =
@@ -199,7 +201,7 @@ export const api = {
     let res: Response;
     try {
       res = await fetch(`${baseUrl}/api/apps`, {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: authHeaders(token),
       });
     } catch {
       throw new ApiError(0, unreachableMessage(baseUrl));

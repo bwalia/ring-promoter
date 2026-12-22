@@ -20,9 +20,8 @@
 #      so with HTTP 200, which is why the deploy workflow's health gate asserts
 #      the response BODY and not just the status code.
 #
-# NOTE: the API is protected by the bearer token (RP_API_TOKEN), but the UI
-# itself has no auth of its own. If you want to gate the UI, put a basic-auth
-# (or SSO) layer in front.
+# NOTE: the API needs an OpsAPI sign-in (opsapi_login) or the bearer token
+# (RP_API_TOKEN). The UI's static files are public; they hold no data.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

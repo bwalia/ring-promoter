@@ -29,6 +29,7 @@ import (
 	"github.com/example/ring-promoter/internal/llm/ollama"
 	"github.com/example/ring-promoter/internal/metrics"
 	"github.com/example/ring-promoter/internal/observe"
+	"github.com/example/ring-promoter/internal/opsauth"
 	"github.com/example/ring-promoter/internal/promoter"
 	"github.com/example/ring-promoter/internal/ring"
 	"github.com/example/ring-promoter/internal/store"
@@ -165,6 +166,24 @@ func run(configPath string, logger *slog.Logger) error {
 		api.BuildInfo{Version: version, Commit: commit, BuildTime: buildTime}, diag)
 	// Lets a console served by another Ring Promoter switch to this one.
 	srv.SetCORSOrigins(api.ParseCORSOrigins(os.Getenv("RP_CORS_ORIGINS")))
+
+	// "Login with OpsAPI" for the console and the app. An incomplete setup
+	// leaves it off instead of failing: the API token still gets people in.
+	switch login := cfg.OpsAPILogin; {
+	case login.Enabled():
+		signIn, err := opsauth.New(login)
+		if err != nil {
+			return err
+		}
+		srv.SetSignIn(signIn)
+		logger.Info("opsapi login enabled", "url", login.URL, "public_url", login.PublicURL,
+			"allowed_emails", len(login.AllowedEmails), "allowed_namespaces", login.AllowedNamespaces, "allowed_roles", login.AllowedRoles)
+		if login.SessionSecret == "" {
+			logger.Warn("RP_SESSION_SECRET is not set: every restart signs people out")
+		}
+	case login.URL != "":
+		logger.Warn("opsapi login is off: nobody is allowed to sign in; set RP_OPSAPI_ALLOWED_EMAILS, RP_OPSAPI_ALLOWED_NAMESPACES or RP_OPSAPI_ALLOWED_ROLES")
+	}
 
 	// Resolve operations a previous process left mid-deploy (it was restarted
 	// while a seed/promote/rollback was in flight) so their outcomes land in
