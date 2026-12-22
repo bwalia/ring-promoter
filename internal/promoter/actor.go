@@ -15,8 +15,8 @@ import (
 type Actor struct {
 	// Type is one of store.ActorHuman, store.ActorAgent, store.ActorSystem.
 	Type string
-	// Name is the self-declared identity (e.g. the X-Actor header). There is no
-	// authenticated per-user identity yet, so this is attribution, not proof.
+	// Name is the OpsAPI email of a signed-in person. For callers using the
+	// shared API token it is only what they declared (the X-Actor header).
 	Name string
 }
 

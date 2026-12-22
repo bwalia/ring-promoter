@@ -121,24 +121,35 @@ struct LockScreen: View {
     }
 }
 
-/// Shown when the server rejects the stored token mid-session.
+/// Shown when the server rejects the stored token or OpsAPI session mid-session.
 struct ReauthenticationView: View {
     @Environment(AppSession.self) private var session
     @Environment(\.dismiss) private var dismiss
     @State private var token = ""
     @State private var isSaving = false
     @State private var error: String?
+    @State private var offersOpsAPILogin = false
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
                     Text(
-                        "\(session.instanceName) rejected the saved API token. Paste a current one to carry on."
+                        offersOpsAPILogin
+                            ? "Your sign-in to \(session.instanceName) has ended. Sign in again to carry on."
+                            : "\(session.instanceName) rejected the saved API token. Paste a current one to carry on."
                     )
                     .font(.subheadline)
+                    if offersOpsAPILogin, let instance = session.activeInstance {
+                        OpsAPILoginButton(baseURL: instance.baseURL) { token in
+                            await save(token)
+                        } onFailure: { message in
+                            error = message
+                        }
+                        .disabled(isSaving)
+                    }
                 }
-                Section("API token") {
+                Section(offersOpsAPILogin ? "Or use an API token" : "API token") {
                     SecureField("Bearer token", text: $token)
                         // Not .textContentType(.password) — see the same field
                         // in AddInstanceView. A bearer token is not a password,
@@ -156,7 +167,7 @@ struct ReauthenticationView: View {
                 }
             }
             .rpSheetForm(width: 480, height: 380)
-            .navigationTitle("Token expired")
+            .navigationTitle("Sign in again")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -166,15 +177,19 @@ struct ReauthenticationView: View {
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { Task { await save() } }
+                    Button("Save") { Task { await save(token) } }
                         .disabled(token.trimmingCharacters(in: .whitespaces).isEmpty || isSaving)
                 }
             }
         }
         .interactiveDismissDisabled()
+        .task {
+            guard let instance = session.activeInstance else { return }
+            offersOpsAPILogin = await OpsAPISignIn.isOffered(by: instance.baseURL)
+        }
     }
 
-    private func save() async {
+    private func save(_ token: String) async {
         guard let instance = session.activeInstance else { return }
         isSaving = true
         defer { isSaving = false }

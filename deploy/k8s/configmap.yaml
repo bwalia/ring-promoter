@@ -30,6 +30,11 @@ data:
     # 120m: tenthmatrix-website's prod promotion rolls tm-prod and then runs
     # the full S3 static export, which has taken 42-84 min (Nov 2026).
     operation_timeout: 120m
+    # "Login with OpsAPI" for the console and the iOS/macOS app. Stays off until
+    # secret/ring-promoter says who may sign in: see docs/deploy-k3s1.md.
+    opsapi_login:
+      url: https://opsapi.workstation.co.uk
+      public_url: https://rp.workstation.co.uk
     apps:
       # jobshout — deployed via the K8SJOB deployer: each seed/promote/rollback
       # runs as a short-lived Kubernetes Job in ring-exec (SA ring-deploy-job)
