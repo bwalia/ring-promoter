@@ -1076,6 +1076,39 @@ data:
           acc:  { target_env: acc,  health_url: "https://acc.tenthmatrix.com/api/health", health_version_field: version, links: [ { label: "Website acc", url: "https://acc.tenthmatrix.com/en" } ] }
           prod: { target_env: prod, health_url: "https://tenthmatrix-website.s3.eu-west-2.amazonaws.com/version.json", health_version_field: version, links: [ { label: "Website", url: "https://www.tenthmatrix.com/en/" }, { label: "Deploy runs", url: "https://github.com/bwalia/tenthmatrix/actions/workflows/build-and-deploy.yaml" } ] }
 
+      # ── tenthmatrix-product-sites — proxy10x.com, www.vault10x.com, registry10x.com (bwalia/tenthmatrix) ──
+      #
+      # The TenthMatrix product websites, published together to the repo's one
+      # GitHub Pages site (bwalia.github.io/tenthmatrix/<product>/); the edge
+      # (lon1/lon2) proxies each product domain to its folder. GITHUB deployer:
+      # products-pages.yml dispatched with TARGET_ENV=prod and IMAGE_TAG=<version>
+      # (any commit SHA, tag or branch of bwalia/tenthmatrix) builds that commit,
+      # writes /version.json {"version": IMAGE_TAG} and deploys Pages. A merge to
+      # main only builds (CI check) and publishes nothing.
+      #
+      # prod ring only: Pages has a single environment and the three sites ship
+      # as one artifact, so there is nothing to promote through. Seed prod with
+      # the version to publish (production password). Health reads version.json
+      # straight from github.io, not via the edge, whose 1 h cache would serve a
+      # stale file.
+      - name: tenthmatrix-product-sites
+        display_name: "TenthMatrix product sites (Proxy10x, Vault10x, Registry10x)"
+        location: { lat: 51.5074, lng: -0.1278, city: London, region: GB }
+        deployer: github
+        github:
+          owner: bwalia
+          repo: tenthmatrix
+          workflow: products-pages.yml
+          ref: main
+          env_input: TARGET_ENV
+          version_input: IMAGE_TAG
+          mode_input: "-"
+          token_env: RP_GITHUB_TOKEN
+          poll_interval: 20s
+          run_lookup_timeout: 90s
+        rings:
+          prod: { target_env: prod, health_url: "https://bwalia.github.io/tenthmatrix/version.json", health_version_field: version, links: [ { label: "proxy10x.com", url: "https://proxy10x.com/" }, { label: "www.vault10x.com", url: "https://www.vault10x.com/" }, { label: "registry10x.com", url: "https://registry10x.com/" }, { label: "Publish runs", url: "https://github.com/bwalia/tenthmatrix/actions/workflows/products-pages.yml" } ] }
+
       # ── fishers + gullycricket — the club-sports app, one stack per brand ──
       #
       # One repo (PUBLIC bwalia/fishers), one pipeline, two registered apps. A
