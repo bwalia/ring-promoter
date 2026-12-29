@@ -8,10 +8,12 @@ import (
 // CORSPolicy lets a web console served by one Ring Promoter talk to another,
 // so an operator can switch between clusters in one browser session.
 //
-// The API authenticates with a bearer token, never a cookie, so answering a
-// foreign origin grants nothing by itself: the page must still hold that
-// server's token. Credentials are therefore never allowed (no
-// Access-Control-Allow-Credentials), and the default is to accept any origin.
+// Another origin can only authenticate with a bearer token, so answering it
+// grants nothing by itself: the page must still hold that server's token. The
+// OpsAPI session cookie is for this server's own console only. Credentials are
+// therefore never allowed (no Access-Control-Allow-Credentials), changes made
+// with the cookie are refused from other origins (opsauth.CheckOrigin), and the
+// default is to accept any origin.
 // RP_CORS_ORIGINS narrows it to a comma-separated list of origins, or "off"
 // turns cross-origin access off entirely.
 type CORSPolicy struct {

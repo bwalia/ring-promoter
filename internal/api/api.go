@@ -1,5 +1,6 @@
 // Package api exposes the app-scoped REST API and mounts the embedded web UI.
-// All /api routes are protected by a bearer token; /healthz and the UI are not.
+// All /api routes need the API token or an OpsAPI sign-in (internal/opsauth);
+// /healthz and the UI do not.
 package api
 
 import (
@@ -15,6 +16,7 @@ import (
 
 	"github.com/example/ring-promoter/internal/deployer"
 	"github.com/example/ring-promoter/internal/metrics"
+	"github.com/example/ring-promoter/internal/opsauth"
 	"github.com/example/ring-promoter/internal/pipeline"
 	"github.com/example/ring-promoter/internal/promoter"
 	"github.com/example/ring-promoter/internal/ring"
@@ -43,6 +45,7 @@ type Server struct {
 	histDiag  historyDiagnoses
 	plans     testPlans
 	cors      CORSPolicy
+	signIn    *opsauth.Auth // nil = "Login with OpsAPI" is off
 	pipes     *pipeline.Manager
 }
 
@@ -65,6 +68,9 @@ func NewServer(prom *promoter.Promoter, token, prodPass string, ui http.Handler,
 	s.pipes = pipeline.NewManager(pipelineRunner{s: s})
 	return s
 }
+
+// SetSignIn turns on "Login with OpsAPI". The API token keeps working.
+func (s *Server) SetSignIn(a *opsauth.Auth) { s.signIn = a }
 
 // ResumePendingOps resolves the operations a previous process left in flight
 // (it was stopped mid-deploy, e.g. by a redeploy of this service). Each one is
@@ -131,6 +137,16 @@ func (s *Server) Handler() http.Handler {
 	// Prometheus scrape endpoint — unauthenticated, like /healthz (scrapers
 	// send no bearer token; restrict at the network layer if needed).
 	mux.Handle("GET /metrics", metrics.Handler())
+
+	// "Login with OpsAPI" — these are how a session starts, so unauthenticated.
+	// /auth/session is always there: clients ask it which sign-in to offer.
+	mux.HandleFunc("GET /auth/session", s.signIn.HandleSession)
+	if s.signIn != nil {
+		mux.HandleFunc("GET /auth/start", s.signIn.HandleStart)
+		mux.HandleFunc("GET /auth/callback", s.signIn.HandleCallback)
+		mux.HandleFunc("POST /auth/token", s.signIn.HandleToken)
+		mux.HandleFunc("GET /auth/logout", s.signIn.HandleLogout)
+	}
 
 	// App-scoped REST API — authenticated.
 	api := http.NewServeMux()
@@ -229,31 +245,54 @@ func (s *Server) Handler() http.Handler {
 
 func (s *Server) authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		const prefix = "Bearer "
-		h := r.Header.Get("Authorization")
-		if len(h) <= len(prefix) || h[:len(prefix)] != prefix ||
-			subtle.ConstantTimeCompare([]byte(h[len(prefix):]), []byte(s.token)) != 1 {
-			writeError(w, http.StatusUnauthorized, errors.New("missing or invalid bearer token"))
+		actor, status, err := s.identify(r)
+		if err != nil {
+			writeError(w, status, err)
 			return
-		}
-		// Attribution + correlation for the audit ledger. X-Actor is a
-		// self-declared name (there is no per-user identity yet); absent means
-		// "anonymous" — exactly the information the shared token conveys today.
-		// A header is used instead of a body field so old clients need no
-		// change and DisallowUnknownFields decoding stays intact. The values
-		// ride the request context; opContext's WithoutCancel preserves them
-		// into detached async jobs.
-		actor := strings.TrimSpace(r.Header.Get("X-Actor"))
-		if len(actor) > maxActorLen {
-			actor = actor[:maxActorLen]
-		}
-		if actor == "" {
-			actor = "anonymous"
 		}
 		ctx := promoter.WithActor(r.Context(), promoter.Actor{Type: store.ActorHuman, Name: actor})
 		ctx = promoter.WithCorrelationID(ctx, promoter.NewCorrelationID())
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+// identify returns who is calling, for the audit ledger, or the status and
+// error to refuse the request with.
+//
+// A signed-in person is recorded under their OpsAPI email, which is proof.
+// The shared API token proves nothing about who holds it, so there X-Actor is a
+// self-declared name; absent means "anonymous". A header is used instead of a
+// body field so old clients need no change and DisallowUnknownFields decoding
+// stays intact. The value rides the request context; opContext's WithoutCancel
+// preserves it into detached async jobs.
+func (s *Server) identify(r *http.Request) (actor string, status int, err error) {
+	const prefix = "Bearer "
+	if h := r.Header.Get("Authorization"); h != "" {
+		bearer, ok := strings.CutPrefix(h, prefix)
+		if ok && subtle.ConstantTimeCompare([]byte(bearer), []byte(s.token)) == 1 {
+			actor = strings.TrimSpace(r.Header.Get("X-Actor"))
+			if len(actor) > maxActorLen {
+				actor = actor[:maxActorLen]
+			}
+			if actor == "" {
+				actor = "anonymous"
+			}
+			return actor, 0, nil
+		}
+		if email := s.signIn.VerifySession(bearer); ok && email != "" {
+			return email, 0, nil
+		}
+		return "", http.StatusUnauthorized, errors.New("missing or invalid bearer token")
+	}
+	email := s.signIn.CookieSession(r)
+	if email == "" {
+		return "", http.StatusUnauthorized, errors.New("missing or invalid bearer token")
+	}
+	// Browsers attach the cookie by themselves, so make sure our own page asked.
+	if err := s.signIn.CheckOrigin(r); err != nil {
+		return "", http.StatusForbidden, errors.New("cross-origin request refused")
+	}
+	return email, 0, nil
 }
 
 // maxActorLen caps the self-declared X-Actor header before it is recorded.

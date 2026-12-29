@@ -20,6 +20,10 @@ optionalSecretKeys:
   - RP_JIRA_TOKEN
   - RP_PROD_PASSWORD
   - RP_OLLAMA_JWT_SECRET
+  - RP_OPSAPI_ALLOWED_EMAILS      # "Login with OpsAPI": who may sign in; any one
+  - RP_OPSAPI_ALLOWED_NAMESPACES  # is enough, none = off. Also needs opsapi_login
+  - RP_OPSAPI_ALLOWED_ROLES       # url + public_url in the config
+  - RP_SESSION_SECRET      # signs those sessions (unset = restarts sign out)
   - RP_CLAUDE_API_KEY      # AI crew + diagnosis on Claude (optional)
   - RP_GITLAB_TOKEN        # secret_scanning on GitLab projects (optional)
   - RP_SECRETSCAN_SALT     # secrets-scanner fingerprint salt (optional)

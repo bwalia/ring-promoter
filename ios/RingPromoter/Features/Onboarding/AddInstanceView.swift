@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Enter a server URL and token, prove they work, then save.
+/// Enter a server URL, sign in with OpsAPI or a token, prove it works, then save.
 ///
 /// The token only reaches the Keychain after the server has accepted it, so the
 /// app never stores a credential it has never seen work.
 ///
-/// Only the URL and token are required for a new control plane: a blank name
+/// Only the URL and a sign-in are required for a new control plane: a blank name
 /// is filled from the host and the colour defaults to one no other instance
 /// uses. When editing, the token may be left blank to keep the saved one, so
 /// renaming or recolouring never means re-pasting a credential.
@@ -29,6 +29,11 @@ struct AddInstanceView: View {
     /// Repairs `TokenHygiene` made to what was pasted, shown on success so a
     /// token that works here but not in curl is never a mystery.
     @State private var tokenRepairs: [String] = []
+    /// The server that said it offers "Login with OpsAPI". Compared with the
+    /// typed URL, so editing the address withdraws the button at once.
+    @State private var opsAPIServer: URL?
+    /// Show the token field even though the server offers the login.
+    @State private var prefersToken = false
     @FocusState private var focus: Field?
 
     private enum Field: Hashable { case name, url, token }
@@ -75,33 +80,58 @@ struct AddInstanceView: View {
                     }
                 }
 
-                Section {
-                    FormField(
-                        "API token", footnote: tokenFootnote, tint: tokenFootnoteTint
-                    ) {
-                        SecureField(
-                            "API token", text: $token,
-                            prompt: Text(editing == nil ? "Paste the bearer token" : "Unchanged")
+                if let url = opsAPILoginURL {
+                    Section {
+                        OpsAPILoginButton(baseURL: url) { token in
+                            tokenRepairs = []
+                            await validateAndSave(url: url, token: token)
+                        } onFailure: { message in
+                            state = .failed(.other(message))
+                        }
+                        .disabled(state == .checking)
+                        if !prefersToken {
+                            Button("Use an API token instead") { prefersToken = true }
+                                .font(.subheadline)
+                        }
+                    } header: {
+                        Text("Authentication")
+                    } footer: {
+                        Text(
+                            "Opens OpsAPI's sign-in page. Your session is stored in the "
+                                + "Keychain, on this device only."
                         )
-                        .focused($focus, equals: .token)
-                        // Deliberately NOT .textContentType(.password). A
-                        // bearer token is not a password, and declaring it one
-                        // puts iOS AutoFill's saved-credential suggestion in
-                        // the QuickType bar directly above the field — where
-                        // one mis-tap silently replaces the token, and the
-                        // server answers that with the same opaque 401 as a
-                        // typo.
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.never)
                     }
-                } header: {
-                    Text("Authentication")
-                } footer: {
-                    Text(
-                        (editing == nil ? "" : "Leave blank to keep the saved token. ")
-                            + "Stored in the Keychain, on this device only, and never "
-                            + "written to a log or shared with the widget."
-                    )
+                }
+
+                if opsAPILoginURL == nil || prefersToken {
+                    Section {
+                        FormField(
+                            "API token", footnote: tokenFootnote, tint: tokenFootnoteTint
+                        ) {
+                            SecureField(
+                                "API token", text: $token,
+                                prompt: Text(editing == nil ? "Paste the bearer token" : "Unchanged")
+                            )
+                            .focused($focus, equals: .token)
+                            // Deliberately NOT .textContentType(.password). A
+                            // bearer token is not a password, and declaring it one
+                            // puts iOS AutoFill's saved-credential suggestion in
+                            // the QuickType bar directly above the field — where
+                            // one mis-tap silently replaces the token, and the
+                            // server answers that with the same opaque 401 as a
+                            // typo.
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                        }
+                    } header: {
+                        Text(opsAPILoginURL == nil ? "Authentication" : "API token")
+                    } footer: {
+                        Text(
+                            (editing == nil ? "" : "Leave blank to keep the saved token. ")
+                                + "Stored in the Keychain, on this device only, and never "
+                                + "written to a log or shared with the widget."
+                        )
+                    }
                 }
 
                 Section("Colour tag") {
@@ -178,12 +208,30 @@ struct AddInstanceView: View {
                 }
             }
             .onAppear(perform: prefill)
+            .task(id: urlText) { await checkForOpsAPILogin() }
         }
     }
 
     private var canSubmit: Bool {
         Instance.normalise(urlText: urlText) != nil
             && (editing != nil || !token.trimmingCharacters(in: .whitespaces).isEmpty)
+    }
+
+    /// The typed server, when it is known to offer "Login with OpsAPI".
+    private var opsAPILoginURL: URL? {
+        guard let opsAPIServer, Instance.normalise(urlText: urlText) == opsAPIServer
+        else { return nil }
+        return opsAPIServer
+    }
+
+    /// Asks the typed server which sign-in it offers, once typing pauses.
+    private func checkForOpsAPILogin() async {
+        guard let url = Instance.normalise(urlText: urlText), url != opsAPIServer else { return }
+        try? await Task.sleep(for: .milliseconds(500))
+        guard !Task.isCancelled else { return }
+        let offered = await OpsAPISignIn.isOffered(by: url)
+        guard !Task.isCancelled else { return }
+        opsAPIServer = offered ? url : nil
     }
 
     /// What the device actually offers, rather than "Face ID" for everyone.
@@ -299,18 +347,21 @@ struct AddInstanceView: View {
             focus = .token
             return
         }
-        let trimmedToken = cleaned.token
         tokenRepairs = cleaned.repairs
-        state = .checking
+        await validateAndSave(url: url, token: cleaned.token)
+    }
 
-        switch await ConnectionValidator.live.validate(url: url, token: trimmedToken) {
+    /// Saves only what the server has just accepted, however it was obtained.
+    private func validateAndSave(url: URL, token: String) async {
+        state = .checking
+        switch await ConnectionValidator.live.validate(url: url, token: token) {
         case .failure(let failure):
             state = .failed(failure)
         case .success(let response):
             state = .succeeded(
                 appCount: response.apps.count, prodProtected: response.prodProtected
             )
-            save(url: url, token: trimmedToken)
+            save(url: url, token: token)
         }
     }
 

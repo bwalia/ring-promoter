@@ -76,6 +76,9 @@ type Config struct {
 	Database DatabaseConfig  `yaml:"database"`
 	Ollama   OllamaConfig    `yaml:"ollama"`
 	Claude   ClaudeConfig    `yaml:"claude"`
+	// OpsAPILogin lets people sign in with their OpsAPI account instead of the
+	// shared API token (see opsapi_login.go).
+	OpsAPILogin OpsAPILoginConfig `yaml:"opsapi_login"`
 	// QAAgent registers an optional external QA agent that reports workflow
 	// go/no-go and environment health. Nil / absent = integration off.
 	QAAgent *QAAgentConfig `yaml:"qa_agent"`
@@ -671,6 +674,7 @@ func (c *Config) applyEnv() {
 	if v := os.Getenv("RP_PROD_PASSWORD"); v != "" {
 		c.ProdPassword = v
 	}
+	c.OpsAPILogin.applyEnv()
 	if v := os.Getenv("RP_DEPLOYER"); v != "" {
 		c.Deployer = v
 	}
@@ -753,6 +757,7 @@ func (c *Config) applyDefaults() {
 	if c.OperationTimeout == 0 {
 		c.OperationTimeout = Duration(defaultOpTimeout)
 	}
+	c.OpsAPILogin.applyDefaults()
 	if c.Ollama.Model == "" {
 		c.Ollama.Model = "qwen3-coder:30b"
 	}
@@ -765,6 +770,9 @@ func (c *Config) applyDefaults() {
 func (c *Config) Validate() error {
 	if c.APIToken == "" {
 		return fmt.Errorf("api token is required (set RP_API_TOKEN or api_token)")
+	}
+	if err := c.OpsAPILogin.validate(); err != nil {
+		return err
 	}
 	switch c.Deployer {
 	case DeployerKubectl, DeployerLog, DeployerGitHub, DeployerK8sJob:

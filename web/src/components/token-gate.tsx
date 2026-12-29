@@ -1,17 +1,21 @@
 "use client";
 
-import { useState } from "react";
-import { CircleDot, Loader2, Plus } from "lucide-react";
+import { useEffect, useState } from "react";
+import { CircleDot, Loader2, LogIn, Plus } from "lucide-react";
 import { ClusterDot, clusterHost, useSwitchCluster } from "@/components/clusters";
 import { SponsoredBy } from "@/components/sponsored-by";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api, ApiError } from "@/lib/api";
-import { activeCluster, useAuthStore } from "@/lib/stores";
+import { fetchSession, loginError, startLogin } from "@/lib/session";
+import { activeCluster, LOCAL_CLUSTER_ID, SESSION_TOKEN, useAuthStore } from "@/lib/stores";
 import { useUiStore } from "@/lib/ui-store";
 
 /**
- * Full-screen gate shown until the active cluster has a valid API token. With
+ * Full-screen gate shown until the operator is signed in to the active cluster:
+ * with OpsAPI when this server offers it, otherwise with an API token. The token
+ * stays reachable behind a link, so an OpsAPI outage locks nobody out of the
+ * tool that would redeploy it. Other clusters always take their own token. With
  * several clusters saved, it also offers the way to another one, so a token
  * that expired on one server never strands the operator.
  */
@@ -25,6 +29,36 @@ export function TokenGate() {
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
+
+  const isLocal = cluster.id === LOCAL_CLUSTER_ID;
+  // "checking" until this server has said which sign-in it offers.
+  const [login, setLogin] = useState<"checking" | "opsapi" | "token">("checking");
+  const [useToken, setUseToken] = useState(false);
+  // Read once: the console shell rewrites the query string after mounting.
+  const [failure] = useState(loginError);
+  const [leaving, setLeaving] = useState(false);
+  const mode = !isLocal || useToken ? "token" : login;
+
+  useEffect(() => {
+    if (!isLocal) return;
+    let stale = false;
+    void fetchSession().then((s) => {
+      if (stale) return;
+      if (s.authenticated) setToken(SESSION_TOKEN);
+      else setLogin(s.login_enabled ? "opsapi" : "token");
+    });
+    return () => {
+      stale = true;
+    };
+  }, [isLocal, setToken]);
+
+  // Back from OpsAPI's page with the browser's Back button, the page can be
+  // restored as it was left: make the button usable again.
+  useEffect(() => {
+    const reset = () => setLeaving(false);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
 
   const others = clusters.filter((c) => c.id !== cluster.id);
 
@@ -65,7 +99,11 @@ export function TokenGate() {
             </div>
             <h1 className="rp-heading-section text-balance">Ring Promoter</h1>
             <p className="text-[length:var(--rp-font-lead)] text-muted-foreground">
-              Enter your API token to connect.
+              {mode === "token"
+                ? "Enter your API token to connect."
+                : mode === "opsapi"
+                  ? "Sign in with your OpsAPI account to continue."
+                  : "Checking your sign-in…"}
             </p>
             {clusters.length > 1 && (
               <p className="flex items-center gap-1.5 text-sm">
@@ -77,20 +115,73 @@ export function TokenGate() {
               </p>
             )}
           </div>
-          <Input
-            type="password"
-            autoFocus
-            autoComplete="off"
-            placeholder="API token"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            aria-label="API token"
-          />
-          {error && <p className="text-sm text-status-critical">{error}</p>}
-          <Button type="submit" className="w-full" disabled={checking || !value.trim()}>
-            {checking && <Loader2 aria-hidden className="size-4 animate-spin" />}
-            Connect
-          </Button>
+          {isLocal && failure && (
+            <p role="alert" className="text-sm text-status-critical">
+              {failure}
+            </p>
+          )}
+          {mode === "checking" && (
+            <Loader2 aria-hidden className="mx-auto size-5 animate-spin text-muted-foreground" />
+          )}
+          {mode === "opsapi" && (
+            <>
+              <Button
+                type="button"
+                autoFocus
+                className="w-full"
+                disabled={leaving}
+                onClick={() => {
+                  setLeaving(true);
+                  startLogin(!!failure);
+                }}
+              >
+                {leaving ? (
+                  <Loader2 aria-hidden className="size-4 animate-spin" />
+                ) : (
+                  <LogIn aria-hidden className="size-4" />
+                )}
+                Login with OpsAPI
+              </Button>
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="w-full text-muted-foreground"
+                onClick={() => setUseToken(true)}
+              >
+                Use an API token instead
+              </Button>
+            </>
+          )}
+          {mode === "token" && (
+            <>
+              <Input
+                type="password"
+                autoFocus
+                autoComplete="off"
+                placeholder="API token"
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                aria-label="API token"
+              />
+              {error && <p className="text-sm text-status-critical">{error}</p>}
+              <Button type="submit" className="w-full" disabled={checking || !value.trim()}>
+                {checking && <Loader2 aria-hidden className="size-4 animate-spin" />}
+                Connect
+              </Button>
+              {isLocal && login === "opsapi" && (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="w-full text-muted-foreground"
+                  onClick={() => setUseToken(false)}
+                >
+                  Back to OpsAPI login
+                </Button>
+              )}
+            </>
+          )}
         </form>
 
         <div className="rounded-xl border bg-card p-4 shadow-sm">

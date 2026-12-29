@@ -276,6 +276,28 @@ changes.
   cd web && npm run build:embed
   ```
 
+#### Login with OpsAPI
+
+With `opsapi_login` configured, the console and the iOS/macOS app sign people in
+with their OpsAPI account instead of asking for the shared API token:
+
+```yaml
+opsapi_login:
+  url: https://opsapi.example.com
+  public_url: https://rp.example.com   # OpsAPI must trust this origin
+  allowed_namespaces: [platform-team]  # and/or allowed_emails, allowed_roles
+```
+
+- **Who may sign in** is an allowlist; matching any one entry is enough. With no
+  entries the login stays off, because anyone can register an OpsAPI account.
+- **The audit ledger** records the OpsAPI email, so `X-Actor` is ignored.
+- **The API token still works** for CI and other API clients, and behind "Use an
+  API token instead" in the console, so an OpsAPI outage locks nobody out.
+- **Revoking access:** removing an entry signs out everyone it admitted at the next
+  restart. Removing someone inside OpsAPI applies at their next sign-in.
+
+The flow is described in `internal/opsauth`.
+
 **Several clusters in one browser.** The cluster menu at the top left lists
 every Ring Promoter saved in this browser. **Add a cluster…** takes its URL
 and API token (checked before saving); pick one to switch, and the console
@@ -1279,6 +1301,13 @@ variable (env wins). Secrets should always come from the environment / a Secret.
 | `RP_LISTEN_ADDR`  | `listen_addr`       | `:8080`        | HTTP bind address.                     |
 | `RP_API_TOKEN`    | `api_token`         | – (required)   | Bearer token for `/api`.               |
 | `RP_PROD_PASSWORD`| `production_password`| – (optional)  | Extra password required to deploy to the last ring (promote into prod, seed prod, enable auto-promote into prod). Rollbacks are exempt. Empty = disabled. Set it on any instance that deploys real production apps; see [docs/deploy-k3s1.md](docs/deploy-k3s1.md) for adding it to an existing Secret. |
+| `RP_OPSAPI_URL`   | `opsapi_login.url`  | – (optional)   | OpsAPI base URL; turns on [Login with OpsAPI](#login-with-opsapi) together with `RP_PUBLIC_URL` and an allowlist. |
+| `RP_PUBLIC_URL`   | `opsapi_login.public_url` | –        | This server's origin as browsers see it, e.g. `https://rp.example.com`. |
+| `RP_OPSAPI_ALLOWED_EMAILS` | `opsapi_login.allowed_emails` | – | Comma-separated OpsAPI emails that may sign in. |
+| `RP_OPSAPI_ALLOWED_NAMESPACES` | `opsapi_login.allowed_namespaces` | – | OpsAPI namespace slugs whose active members may sign in. |
+| `RP_OPSAPI_ALLOWED_ROLES` | `opsapi_login.allowed_roles` | – | OpsAPI global roles that may sign in, e.g. `administrative`. |
+| `RP_SESSION_SECRET` | `opsapi_login.session_secret` | random | Signs sessions. Unset, every restart signs people out. |
+| `RP_SESSION_TTL`  | `opsapi_login.session_ttl` | `12h`   | How long a sign-in lasts. |
 | `RP_DEPLOYER`     | `deployer`          | `log`          | Global default: `kubectl`, `log` or `github`. Overridable per app via `deployer:`. |
 | `RP_GITHUB_TOKEN` | – (per-app `token_env`) | –          | API token for apps using the `github` deployer (needs `actions:write` + `contents:read`). From a Secret. |
 | `RP_JIRA_TOKEN`   | – (per-app `change_request.jira.token_env`) | – | API token for the `jira` change-request provider (JIRA Cloud email + token basic auth). From a Secret. |
@@ -1296,7 +1325,7 @@ variable (env wins). Secrets should always come from the environment / a Secret.
 | `RP_QA_AGENT_NAME` | `qa_agent.name`     | – (optional)   | Display/actor name for an external QA agent. Integration is off until a name is set (file or env). |
 | `RP_QA_AGENT_URL`  | `qa_agent.url`      | – (optional)   | Optional deep-link to the QA agent's own UI. |
 | `RP_CONFIG_FILE`  | – (flag `--config`) | `config.yaml`  | Path to the config file.               |
-| `RP_CORS_ORIGINS` | – (env only)        | any origin     | Which other web consoles may call this server, so one browser can switch between clusters. Comma-separated origins (e.g. `https://rp.int.example.com,https://rp.prod.example.com`), or `off`. The API takes bearer tokens only (no cookies), so a console still needs this server's token. |
+| `RP_CORS_ORIGINS` | – (env only)        | any origin     | Which other web consoles may call this server, so one browser can switch between clusters. Comma-separated origins (e.g. `https://rp.int.example.com,https://rp.prod.example.com`), or `off`. Other origins need a bearer token (the OpsAPI session cookie is never accepted from them), so a console still needs this server's token. |
 
 The application registry (`apps:`), `pipelines:` and `security_policy:` live in the file only.
 
