@@ -7,13 +7,13 @@ name: Deploy to k3s1
 #
 # This workflow owns the workstation instance ONLY:
 #   namespace workstation-ring-promoter, http://rp.workstation.co.uk
-# The diytaxreturn instance (namespace ring-system,
-# ring-promoter.diytaxreturn.co.uk) is deployed from the diy-tax-return-uk repo
-# (devops/ring-promoter/). This workflow must never touch ring-system.
+# Since Dec 2026 this instance also runs the diytaxreturn apps; the old
+# diytaxreturn instance (namespace ring-system, ring-promoter.diytaxreturn.co.uk)
+# is retired, so nothing is dispatched to diy-tax-return-uk after a build any
+# more. ring-system still holds the shared ring-promoter-db Postgres: this
+# workflow must never touch ring-system.
 #
-# It still builds and pushes docker.io/bwalia/ring-promoter to Docker Hub — that
-# image is what BOTH instances run, so the diy-tax-return-uk deploy pulls the
-# tags produced here.
+# It builds and pushes docker.io/bwalia/ring-promoter to Docker Hub.
 #
 # Runs on the self-hosted Mac Studio runner. See docs/deploy-k3s1.md for the
 # one-time bootstrap (Secret, Postgres, repo secrets, runner registration).
@@ -261,55 +261,14 @@ jobs:
           echo "::error::${HEALTH_URL} did not report {\"status\":\"ok\"} after the rollout (last code=$code)"
           exit 1
 
-  notify-diytaxreturn:
-    # ring-system (the diytaxreturn "core" instance) is owned by the
-    # diy-tax-return-uk repo and must NEVER be applied from here — see the header
-    # of this file and the deliberate split in that repo's PR #754. But that
-    # repo's deploy only fires on its own manifest changes, so a new image built
-    # here would not reach ring-system until something unrelated pushed there
-    # (which is exactly how ring-system drifted onto a stale :latest). This job
-    # closes the gap without crossing the ownership boundary: after a successful
-    # workstation build + deploy, it fires a repository_dispatch carrying the
-    # immutable sha tag, and diy-tax-return-uk rolls ring-system onto the exact
-    # image we just pushed.
-    #
-    # Coupling note: this needs the workstation deploy to succeed first. The
-    # image is built and pushed early in that job, so if it got that far a
-    # failure is almost always the workstation edge health check, not the image
-    # — in which case ring-system simply keeps its current build until the next
-    # green run.
-    #
-    # Runs on GitHub-hosted ubuntu so it never occupies the single mac-studio
-    # runner (this step is just one authenticated API POST).
-    name: Trigger ring-system (diytaxreturn) deploy
-    needs: deploy
-    runs-on: ubuntu-latest
-    steps:
-      - name: Dispatch ring-promoter-image to diy-tax-return-uk
-        env:
-          # A fine-grained PAT with Contents: write on bwalia/diy-tax-return-uk
-          # (the default GITHUB_TOKEN cannot dispatch to another repo). One-time
-          # bootstrap; the step below fails loudly if it is missing.
-          GH_TOKEN: ${{ secrets.DIYTAX_DISPATCH_PAT }}
-        run: |
-          set -euo pipefail
-          if [ -z "${GH_TOKEN}" ]; then
-            echo "::error::Secret DIYTAX_DISPATCH_PAT is missing. Create a fine-grained PAT with Contents: write on bwalia/diy-tax-return-uk and add it as this repo's Actions secret DIYTAX_DISPATCH_PAT. Until then ring-system will not auto-update to new builds."
-            exit 1
-          fi
-          TAG="sha-$(echo "${GITHUB_SHA}" | cut -c1-7)"
-          echo "Dispatching ring-promoter-image (${TAG}) to bwalia/diy-tax-return-uk"
-          printf '{"event_type":"ring-promoter-image","client_payload":{"image_tag":"%s"}}' "${TAG}" \
-            | gh api repos/bwalia/diy-tax-return-uk/dispatches --method POST --input -
-
   notify-wslproxy:
     # The wslproxy instance (rp.wslproxy.com) is owned by bwalia/wslproxy
-    # (deploy/ring-promoter/) and, like ring-system above, must never be
-    # applied from here. Its deploy keeps the running image on manifest-only
-    # pushes, so without this job it stays on whatever build it last got. After
-    # a successful workstation deploy this fires the same repository_dispatch
-    # as notify-diytaxreturn, and wslproxy's deploy-ring-promoter.yml rolls the
-    # instance onto the exact sha tag just pushed.
+    # (deploy/ring-promoter/) and must never be applied from here. Its deploy
+    # keeps the running image on manifest-only pushes, so without this job it
+    # stays on whatever build it last got. After a successful workstation
+    # deploy this fires a repository_dispatch, and wslproxy's
+    # deploy-ring-promoter.yml rolls the instance onto the exact sha tag just
+    # pushed.
     #
     # Fails soft while the token is missing: a warning, not a red deploy, so
     # the workstation pipeline stays green until the secret is added.
