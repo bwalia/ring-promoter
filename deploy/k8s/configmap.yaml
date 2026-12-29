@@ -27,9 +27,15 @@ data:
     retry:
       count: 3
       delay: 5s
-    # 120m: tenthmatrix-website's prod promotion rolls tm-prod and then runs
-    # the full S3 static export, which has taken 42-84 min (Nov 2026).
-    operation_timeout: 120m
+    # 120m was enough for tenthmatrix-website's prod promotion, which rolls
+    # tm-prod and then runs the full S3 static export (42-84 min, Nov 2026).
+    # 25h, not 120m, since the diytaxreturn apps moved here (Dec 2026): owner
+    # decision of 2026-07-31 that diytaxreturn deploys must never be killed on
+    # a clock. The diytaxreturn web k8sjob has timeout 24h, which must sit
+    # below this value; the k8s Job deadline stays the kill switch of last
+    # resort. Every other app's own rollout/job timeouts still apply as before.
+    # (Merge resolutions: keep 25h. 72c1182 resolved it back to 120m once.)
+    operation_timeout: 25h
     # "Login with OpsAPI" for the console and the iOS/macOS app. Stays off until
     # secret/ring-promoter says who may sign in: see docs/deploy-k3s1.md.
     opsapi_login:
