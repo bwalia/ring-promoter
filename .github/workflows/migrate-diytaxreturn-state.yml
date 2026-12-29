@@ -1,0 +1,164 @@
+name: Migrate diytaxreturn state to rp.workstation
+
+# One-off: copies the diytaxreturn apps' Ring Promoter state (current version
+# per ring, history, audit trail, sign-offs, QA reports, groups, ...) from the
+# old instance ring-promoter.diytaxreturn.co.uk (namespace ring-system) into
+# this instance's database, so rp.workstation.co.uk knows what is deployed
+# where without re-seeding anything. See deploy/instances/workstation/README.md,
+# "diytaxreturn apps (moved Dec 2026)".
+#
+# Run it with dry_run=true first: it does the whole copy inside a transaction,
+# prints the counts and the resulting ring state, and rolls back.
+#
+# A real run (dry_run=false) first scales the old instance to 0 replicas, so no
+# deploy can change its state under the copy and nothing can drive the same
+# apps from two places. It stays at 0 afterwards: that is the cutover. To undo,
+#   kubectl -n ring-system scale deploy/ring-promoter --replicas=1
+# The copied rows can stay; the old database is never written to.
+#
+# Safe to re-run: see deploy/migrations/diytaxreturn-state.sh.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Copy inside a transaction and roll back (no writes, old instance left running)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: migrate-diytaxreturn-state
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  SRC_NS: ring-system
+  DST_NS: workstation-ring-promoter
+  # Every diytaxreturn app except wslproxy, whose definition here is kept.
+  APPS: >-
+    diytaxreturn-dns diytaxreturn-opsapi opsapi-autotag diytaxreturn
+    diytaxreturn-ios spectoncr diytaxreturn-grafana qa-dashboard cmi-import
+    diytaxreturn-qa-agent
+  HISTORY_ONLY_APPS: wslproxy
+  JOB: rp-migrate-diytaxreturn
+
+jobs:
+  migrate:
+    runs-on: [self-hosted, mac-studio]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure kubeconfig (k3s1)
+        run: |
+          umask 077
+          echo "${{ secrets.KUBE_CONFIG_DATA_K3S1 }}" | base64 -d > "$RUNNER_TEMP/kubeconfig"
+          echo "KUBECONFIG=$RUNNER_TEMP/kubeconfig" >> "$GITHUB_ENV"
+
+      - name: Preflight
+        run: |
+          set -euo pipefail
+          for ns in "$SRC_NS" "$DST_NS"; do
+            # Key names only; values never reach the log.
+            keys=$(kubectl -n "$ns" get secret ring-promoter -o go-template='{{range $k, $v := .data}}{{$k}}{{"\n"}}{{end}}')
+            printf '%s\n' "$keys" | grep -qx RP_DB_DSN \
+              || { echo "::error::secret/ring-promoter in $ns has no RP_DB_DSN"; exit 1; }
+            echo "$ns: secret/ring-promoter has RP_DB_DSN"
+          done
+          kubectl -n "$DST_NS" rollout status deploy/ring-promoter --timeout=60s
+          echo "old instance replicas: $(kubectl -n "$SRC_NS" get deploy ring-promoter -o jsonpath='{.spec.replicas}')"
+
+      - name: Freeze the old instance (real run only)
+        if: ${{ !inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          kubectl -n "$SRC_NS" scale deploy/ring-promoter --replicas=0
+          kubectl -n "$SRC_NS" wait --for=delete pod -l app=ring-promoter --timeout=180s || true
+          left=$(kubectl -n "$SRC_NS" get pods -l app=ring-promoter --no-headers 2>/dev/null | wc -l | tr -d ' ')
+          [ "$left" = 0 ] || { echo "::error::old instance still has $left pod(s); not copying under a live instance"; exit 1; }
+          echo "old instance is at 0 replicas"
+
+      - name: Run the copy as a Job in ${{ env.SRC_NS }}
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          # The Job runs in ring-system, which holds the source DSN. Give it the
+          # destination DSN through a temporary Secret copied key-for-key, so
+          # neither value passes through this runner's log.
+          kubectl -n "$DST_NS" get secret ring-promoter -o json \
+            | jq --arg ns "$SRC_NS" '{apiVersion:"v1",kind:"Secret",type:"Opaque",
+                metadata:{name:"rp-migrate-dst",namespace:$ns},data:{DST_DSN:.data.RP_DB_DSN}}' \
+            | kubectl apply -f - >/dev/null
+          kubectl -n "$SRC_NS" create configmap rp-migrate-script \
+            --from-file=migrate.sh=deploy/migrations/diytaxreturn-state.sh \
+            --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+          kubectl -n "$SRC_NS" delete job "$JOB" --ignore-not-found >/dev/null
+
+          cat <<EOF | kubectl apply -f -
+          apiVersion: batch/v1
+          kind: Job
+          metadata:
+            name: ${JOB}
+            namespace: ${SRC_NS}
+          spec:
+            backoffLimit: 0
+            activeDeadlineSeconds: 900
+            ttlSecondsAfterFinished: 3600
+            template:
+              spec:
+                restartPolicy: Never
+                containers:
+                  - name: migrate
+                    image: docker.io/library/postgres:16-alpine
+                    command: ["sh", "/script/migrate.sh"]
+                    env:
+                      - { name: DRY_RUN, value: "${DRY_RUN}" }
+                      - { name: APPS, value: "${APPS}" }
+                      - { name: HISTORY_ONLY_APPS, value: "${HISTORY_ONLY_APPS}" }
+                      - { name: SRC_NS, value: "${SRC_NS}" }
+                      - { name: DST_NS, value: "${DST_NS}" }
+                      - name: SRC_DSN
+                        valueFrom: { secretKeyRef: { name: ring-promoter, key: RP_DB_DSN } }
+                      - name: DST_DSN
+                        valueFrom: { secretKeyRef: { name: rp-migrate-dst, key: DST_DSN } }
+                    resources:
+                      requests: { cpu: 100m, memory: 128Mi }
+                      limits: { memory: 512Mi }
+                    volumeMounts:
+                      - { name: script, mountPath: /script }
+                volumes:
+                  - name: script
+                    configMap: { name: rp-migrate-script }
+          EOF
+
+          # Wait for either outcome, then show the log either way.
+          for _ in $(seq 1 180); do
+            s=$(kubectl -n "$SRC_NS" get job "$JOB" -o jsonpath='{.status.succeeded}{"/"}{.status.failed}')
+            case "$s" in 1/*) result=ok; break ;; */1) result=failed; break ;; esac
+            sleep 5
+          done
+          kubectl -n "$SRC_NS" logs "job/$JOB" --tail=-1 || true
+          [ "${result:-timeout}" = ok ] || { echo "::error::migration Job ${result:-timed out}"; exit 1; }
+
+      - name: Remove the temporary Secret and script
+        if: always()
+        run: |
+          kubectl -n "$SRC_NS" delete secret rp-migrate-dst --ignore-not-found
+          kubectl -n "$SRC_NS" delete configmap rp-migrate-script --ignore-not-found
+
+      - name: Summary
+        if: success()
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "Dry run: nothing written, old instance untouched. Re-run with dry_run=false to cut over." >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "State copied. The old instance (ring-system) is at 0 replicas."
+              echo "Next: callers must use https://rp.workstation.co.uk and this instance's RP_API_TOKEN."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi

@@ -29,7 +29,13 @@ data:
       delay: 5s
     # 120m: tenthmatrix-website's prod promotion rolls tm-prod and then runs
     # the full S3 static export, which has taken 42-84 min (Nov 2026).
-    operation_timeout: 120m
+    # 25h, not 120m, since the diytaxreturn apps moved here (Dec 2026): owner
+    # decision of 2026-07-31 that diytaxreturn deploys must never be killed on
+    # a clock. The diytaxreturn web k8sjob has timeout 24h, which validation
+    # requires to sit below this value; the k8s Job deadline stays the kill
+    # switch of last resort. Every other app's own rollout/job timeouts still
+    # apply as before.
+    operation_timeout: 25h
     apps:
       # jobshout — deployed via the K8SJOB deployer: each seed/promote/rollback
       # runs as a short-lived Kubernetes Job in ring-exec (SA ring-deploy-job)
@@ -1539,3 +1545,858 @@ data:
           test: { target_env: test, health_url: "https://test.workstation.academy/api/health", links: [ { label: "Academy test", url: "https://test.workstation.academy/" } ] }
           acc:  { target_env: acc,  health_url: "https://acc.workstation.academy/api/health",  links: [ { label: "Academy acc",  url: "https://acc.workstation.academy/" } ] }
           prod: { target_env: prod, health_url: "https://workstation.academy/api/health", links: [ { label: "Academy", url: "https://workstation.academy/" }, { label: "Academy (www)", url: "https://www.workstation.academy/" } ] }
+
+      # ---------------------------------------------------------------------------
+      # diytaxreturn apps, moved here from ring-promoter.diytaxreturn.co.uk
+      # (namespace ring-system, deployed from bwalia/diy-tax-return-uk) in Dec 2026
+      # so there is one Ring Promoter instance to run and scale. Copied verbatim
+      # from diy-tax-return-uk devops/ring-promoter/configmap.yaml. Its `wslproxy`
+      # app is NOT copied: the `wslproxy` definition above is the one kept.
+      # Their ring state and history were copied from the old database by
+      # .github/workflows/migrate-diytaxreturn-state.yml.
+      # ---------------------------------------------------------------------------
+      # Per-ring version verification (opt-in): when an app's health endpoint
+      # reports its running version, add `health_version_field: "version"`
+      # (JSON body field, dotted path ok) or `health_version_header:
+      # "X-App-Version"` to the ring — post-deploy checks then also require the
+      # endpoint to report the exact version just deployed, so an old build
+      # still answering 200 can no longer pass as a successful deployment.
+      # On a ref-pinned ring (one that sets `ref:`) the field instead RECORDS
+      # the reported version after a healthy deploy — the expected version
+      # isn't knowable up front there. No diytaxreturn ring is ref-pinned today,
+      # so every one that sets the field enforces it. wslproxy/spectoncr
+      # endpoints don't report a version yet, so they stay on plain status
+      # checks.
+      #
+      # diytaxreturn-dns — belt-and-braces DNS reconciler for *.diytaxreturn.co.uk.
+      # ArgoCD → ExternalDNS is the primary write path; this workflow is the
+      # backup that catches anything ExternalDNS missed by reading live ingress
+      # state and upserting the same CNAMEs into Cloudflare (idempotent — a
+      # correctly-written record is a no-op). Placed FIRST in this list so the
+      # Ring Promoter UI shows it at the top: DNS is the prerequisite for every
+      # other health check to even resolve, so eyeballing "did DNS reconcile?"
+      # before the app deploys is the natural read order.
+      #
+      # Name-prefixed `diytaxreturn-` so it groups with the other diytaxreturn
+      # apps in the UI listing (Ring Promoter has no explicit group field —
+      # naming convention IS the grouping mechanism, matching the pattern the
+      # ios and web variants already use).
+      #
+      # Accepts the standard Ring Promoter dispatch inputs (ENV, DEPLOY_BRANCH,
+      # DEPLOY_MODE) even though it only uses ENV — that way the promoter
+      # dispatches identically to every other diytaxreturn workflow (no
+      # `env_input`/`version_input`/`mode_input` overrides needed).
+      #
+      # Health = FastAPI /fastapi/health per env — same probe the diytaxreturn
+      # web app uses. If DNS is right, the API resolves and answers 200; if
+      # DNS was missed, the probe fails and Ring Promoter records the reconcile
+      # as unhealthy even though the workflow itself exited 0. Belt-and-braces
+      # only works if we probe the outcome, not just the run status.
+      - name: diytaxreturn-dns
+        display_name: "diytaxreturn DNS"
+        deployer: github
+        github:
+          owner: bwalia
+          repo: diy-tax-return-uk
+          workflow: cloudflare-dns-reconcile.yml
+          ref: main
+          deploy_mode: full
+          token_env: RP_GITHUB_TOKEN
+          poll_interval: 15s
+          run_lookup_timeout: 90s
+        rings:
+          int:  { target_env: int,  health_url: "https://int-api.diytaxreturn.co.uk/fastapi/health" }
+          test: { target_env: test, health_url: "https://test-api.diytaxreturn.co.uk/fastapi/health" }
+          acc:  { target_env: acc,  health_url: "https://acc-api.diytaxreturn.co.uk/fastapi/health" }
+          # prod ring — the reconciler always covered prod (ENV accepts it);
+          # this ring was left commented out only while the diytaxreturn app was
+          # a three-env pipeline. It now has a prod ring, so DNS gets one too:
+          # reconciling prod records is exactly the prerequisite that has to
+          # hold before a prod web deploy can be health-checked at all.
+          prod: { target_env: prod, health_url: "https://api.diytaxreturn.co.uk/fastapi/health" }
+
+      # diytaxreturn-opsapi — the opsapi (Lua Lapis) API serving /opsapi and
+      # /auth on *-api.diytaxreturn.co.uk. Third in this list on purpose: it is
+      # a DEPENDENCY of the diytaxreturn web app (the frontend and FastAPI both
+      # call it), so it is the one you deploy FIRST and the one you read first
+      # in the UI. Ring Promoter has no cross-app dependency field — list order
+      # plus this comment IS the ordering contract, so keep it above
+      # `diytaxreturn`.
+      #
+      # SOURCE vs CHART. The code lives in the separate bwalia/opsapi repo,
+      # whose deploy-k3s.yml builds and pushes an IMMUTABLE image tag
+      # (`<git-describe>-<run_number>`, e.g. v1.4.0-12-gabc1234-457) alongside
+      # the moving :latest. The Helm chart lives HERE (devops/helm-charts/
+      # diytaxreturn-lapis). So the promoted version is an opsapi image tag and
+      # the deployer is this repo's deploy-lapis.yml, which pins that tag with
+      # --set image.tag and asserts the running pods actually carry it.
+      #
+      # This replaces the old arrangement where run.sh (the diytaxreturn web
+      # k8sjob) deployed the lapis release at :latest behind a "has opsapi main
+      # been built yet?" gate. That gate could only ever answer "the newest
+      # opsapi exists", never "THIS opsapi is what test is running" — :latest
+      # has no commit identity. run.sh no longer touches the lapis release, so
+      # a web deploy can no longer drag opsapi forward behind your back.
+      #
+      # Health = /opsapi/health?detailed=true (200 when healthy, 503 when
+      # unhealthy, 200-with-warnings when degraded). No health_version_field:
+      # the endpoint's `version` is hardcoded "1.0.0" in the opsapi source, so
+      # reading it would record a constant, not the deployed tag. Add the field
+      # once opsapi surfaces its real build version there.
+      #
+      # int -> test -> acc, matching the diytaxreturn web pipeline. No prod ring.
+      - name: diytaxreturn-opsapi
+        display_name: "diytaxreturn OpsAPI"
+        deployer: github
+        github:
+          owner: bwalia
+          repo: diy-tax-return-uk
+          workflow: deploy-lapis.yml
+          ref: main
+          token_env: RP_GITHUB_TOKEN
+          env_input: TARGET_ENV     # ring target_env -> workflow TARGET_ENV
+          version_input: IMAGE_TAG  # promoted version -> workflow IMAGE_TAG
+          mode_input: "-"           # workflow declares no DEPLOY_MODE input — omit
+          # REQUIRED for this app. By default Ring Promoter validates the
+          # promoted version as a git ref of owner/repo before dispatching
+          # anything. Here owner/repo is diy-tax-return-uk (where the workflow
+          # lives) but the version is a docker image tag built from the separate
+          # bwalia/opsapi repo — it is not a ref here and never will be, so the
+          # check is a guaranteed false negative. With it on, every seed was
+          # rejected: `version not found in source repository:
+          # "v1.4.0-12-gdeadbee-999" does not resolve in bwalia/diy-tax-return-uk`.
+          #
+          # Nothing is left unchecked as a result: deploy-lapis.yml refuses a
+          # tag that is not on Docker Hub, and then asserts the running pods
+          # carry the exact tag it deployed.
+          verify_version: false
+          poll_interval: 20s
+          run_lookup_timeout: 120s
+        rings:
+          # UNATTENDED int -> test -> acc. A merge to opsapi main reaches acc
+          # with no human in the loop: opsapi CI seeds int, and these switches
+          # carry it onward. Declared HERE rather than toggled in the UI so the
+          # behaviour survives a restart and cannot be silently clicked off —
+          # Ring Promoter reapplies these on every boot and 409s the API toggle.
+          #
+          # What makes unattended safe here is that every hop is gated on the
+          # SAME evidence a human would check, and any hop failing stops the
+          # chain dead (nothing downstream is touched):
+          #   - deploy-lapis.yml refuses a tag that isn't on Docker Hub
+          #   - it asserts the running pods carry the exact promoted tag, so a
+          #     silently-ignored --set can't pass as success
+          #   - the ring is only healthy on a 200 from /opsapi/health, which
+          #     covers db + minio + migrations + filesystem
+          #
+          # acc is false: the next ring is prod, and promoting into prod is a
+          # manual, RP_PROD_PASSWORD-gated act (Ring Promoter refuses a config
+          # that auto-promotes into prod). So the exact tag that passed int ->
+          # test -> acc is the one a human promotes to prod — prod never runs a
+          # version the lower rings haven't.
+          int:  { target_env: int,  health_url: "https://int-api.diytaxreturn.co.uk/opsapi/health?detailed=true",  auto_promote: true, links: [ { label: "OpsAPI docs", url: "https://int-api.diytaxreturn.co.uk/opsapi/swagger", kind: docs } ] }
+          test: { target_env: test, health_url: "https://test-api.diytaxreturn.co.uk/opsapi/health?detailed=true", auto_promote: true, links: [ { label: "OpsAPI docs", url: "https://test-api.diytaxreturn.co.uk/opsapi/swagger", kind: docs } ] }
+          acc:  { target_env: acc,  health_url: "https://acc-api.diytaxreturn.co.uk/opsapi/health?detailed=true",  auto_promote: false, links: [ { label: "OpsAPI docs", url: "https://acc-api.diytaxreturn.co.uk/opsapi/swagger", kind: docs } ] }
+          # prod — api.diytaxreturn.co.uk/opsapi. Last ring, manual promotion only.
+          prod: { target_env: prod, health_url: "https://api.diytaxreturn.co.uk/opsapi/health?detailed=true",      auto_promote: false, links: [ { label: "OpsAPI docs", url: "https://api.diytaxreturn.co.uk/opsapi/swagger", kind: docs } ] }
+
+      # opsapi-autotag — cuts the next semantic version tag on bwalia/opsapi.
+      #
+      # The k8s-Job equivalent of diy-tax-return-uk's auto-tag-main.yml, and the
+      # first step of the opsapi release train: opsapi CI runs this BEFORE its
+      # image build, so `git describe` lands on a fresh tag and the built image
+      # is `1.0.9-231` instead of `1.0.8-205-gf513aed-231`. A promoted version
+      # you can read at a glance is the whole point of promoting a version.
+      #
+      # TAG SCHEME. opsapi's existing tags are BARE semver (1.0.8) with NO `v`
+      # prefix. auto-tag-main.yml greps 'v[0-9]*.[0-9]*.[0-9]*', which here
+      # would match nothing, start a SECOND tag line at v1.0.0 alongside the
+      # live 1.0.x one, and flip `git describe` onto it — silently changing
+      # every image tag. So this script matches bare semver only.
+      #
+      # VERSION = the bump to make, not a thing that exists yet:
+      #   patch | minor | major   bump the newest tag (patch is the CI default)
+      #   X.Y.Z                   cut exactly that version
+      #   ...optionally @<sha>    tag that commit rather than the branch head,
+      #                           e.g. `patch@f513aed`. CI always pins the sha
+      #                           it is building, so a merge landing mid-run
+      #                           cannot make us tag the wrong commit.
+      # The ring records the REQUEST (e.g. "patch"); the job log names the tag
+      # actually created.
+      #
+      # The script is INLINE rather than baked into the runner image on
+      # purpose — inline, it ships with this ConfigMap. (Same reason the
+      # diytaxreturn web job now runs run.sh from the deployed clone rather
+      # than the baked copy: keep the deploy script's release channel
+      # attached to the code, not to a runner image tag bump.)
+      #
+      # One ring, no health URL: a git tag has nothing to probe, so the job's
+      # exit code IS the result (same shape as diytaxreturn-ios).
+      - name: opsapi-autotag
+        display_name: "diytaxreturn OpsAPI auto-tag"
+        deployer: k8sjob
+        k8sjob:
+          namespace: ring-exec
+          # Reused purely for its toolchain (git + curl + jq). This job touches
+          # no cluster resources, so it needs neither the deploy ServiceAccount
+          # nor a privileged container.
+          image: docker.io/bwalia/rp-deploy-runner:v6
+          env_from_secrets: [opsapi-autotag-credentials]   # GIT_TOKEN
+          resources: { cpu_request: "100m", memory_request: 128Mi, memory_limit: 512Mi }
+          timeout: 10m
+          retries: 0
+          ttl_after_finished: 2h
+          command: ["/bin/bash", "-c"]
+          args:
+            - |
+              set -euo pipefail
+              log()  { echo ">> $*"; }
+              fail() { echo "::error:: $*" >&2; exit 1; }
+
+              REPO="${AUTOTAG_REPO:-bwalia/opsapi}"
+              BRANCH="${AUTOTAG_BRANCH:-main}"
+              SPEC="${RP_VERSION:-patch}"
+
+              # "patch@<sha>" pins the commit; bare "patch" uses the branch head.
+              TARGET_SHA=""
+              case "$SPEC" in *@*) TARGET_SHA="${SPEC#*@}"; SPEC="${SPEC%@*}" ;; esac
+
+              [ -n "${GIT_TOKEN:-}" ] || fail "GIT_TOKEN is empty — Secret opsapi-autotag-credentials is missing or unpopulated in ring-exec."
+
+              log "auto-tag ${REPO}@${BRANCH} (spec=${SPEC}, sha=${TARGET_SHA:-<branch head>})"
+              git clone --quiet "https://x-access-token:${GIT_TOKEN}@github.com/${REPO}.git" /workspace/repo
+              cd /workspace/repo
+              git fetch --tags --quiet
+
+              SHA=$(git rev-parse "origin/${BRANCH}")
+              if [ -n "$TARGET_SHA" ]; then
+                # Refuse to tag a commit that is not on the branch — otherwise a
+                # stale or wrong sha silently gets a release tag.
+                git merge-base --is-ancestor "$TARGET_SHA" "origin/${BRANCH}" 2>/dev/null \
+                  || fail "commit ${TARGET_SHA} is not an ancestor of ${BRANCH} — refusing to tag it."
+                SHA=$(git rev-parse "$TARGET_SHA")
+              fi
+              log "target commit ${SHA}"
+
+              # RETRY SAFETY. A bump spec always computes a NEW number, so a
+              # re-run (retried CI job, replayed seed) would mint a second
+              # version for a commit that already has one — inflating the tag
+              # line and leaving two tags describing identical code. If this
+              # commit is already tagged, a bump has nothing left to do.
+              # An EXPLICIT X.Y.Z is a deliberate act and still proceeds.
+              ALREADY=$(git tag -l '[0-9]*.[0-9]*.[0-9]*' --points-at "$SHA" --sort=-v:refname | head -1 || true)
+              if [ -n "$ALREADY" ]; then
+                case "$SPEC" in
+                  patch|minor|major)
+                    log "commit ${SHA} is already tagged ${ALREADY} — nothing to do"
+                    log "opsapi auto-tag: ${ALREADY} (unchanged) ✅"
+                    exit 0 ;;
+                esac
+              fi
+
+              # BARE semver only — see the TAG SCHEME note above.
+              LATEST=$(git tag -l '[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -1 || true)
+
+              if [ -z "$LATEST" ]; then
+                # No tag line yet: create the baseline itself rather than
+                # bumping past it (auto-tag-main.yml would emit 1.0.1 here and
+                # leave 1.0.0 never existing).
+                NEXT="1.0.0"
+                log "no existing semver tag — creating baseline ${NEXT}"
+              else
+                log "latest tag ${LATEST}"
+                case "$SPEC" in
+                  [0-9]*.[0-9]*.[0-9]*)
+                    NEXT="$SPEC" ;;
+                  patch|minor|major)
+                    IFS='.' read -r MA MI PA <<< "$LATEST"
+                    case "$SPEC" in
+                      major) MA=$((MA + 1)); MI=0; PA=0 ;;
+                      minor) MI=$((MI + 1)); PA=0 ;;
+                      patch) PA=$((PA + 1)) ;;
+                    esac
+                    NEXT="${MA}.${MI}.${PA}" ;;
+                  *)
+                    fail "unknown version spec '${SPEC}' — want patch|minor|major|X.Y.Z, optionally @<sha>." ;;
+                esac
+              fi
+
+              if git rev-parse -q --verify "refs/tags/${NEXT}" >/dev/null; then
+                ON=$(git rev-list -n1 "refs/tags/${NEXT}")
+                # Re-running for a commit already tagged is a no-op, not an
+                # error — that keeps a retried CI job safe.
+                [ "$ON" = "$SHA" ] && { log "tag ${NEXT} already points at ${SHA} — nothing to do"; exit 0; }
+                fail "tag ${NEXT} already exists on ${ON}, not ${SHA}. Something tagged concurrently — re-run to take the next free version."
+              fi
+
+              git config user.name  "ring-promoter[bot]"
+              git config user.email "ring-promoter@diytaxreturn.co.uk"
+              git tag -a "$NEXT" -m "Release $NEXT" "$SHA"
+              git push --quiet origin "refs/tags/${NEXT}"
+              log "pushed tag ${NEXT} -> ${SHA}"
+
+              # The RELEASE is a nicety; the TAG is what the image build reads.
+              # Never fail the job (and so never block a merge) over release notes.
+              if [ "${AUTOTAG_RELEASE:-true}" = true ]; then
+                CODE=$(curl -sS -o /tmp/release.json -w '%{http_code}' -X POST \
+                  -H "Authorization: Bearer ${GIT_TOKEN}" \
+                  -H "Accept: application/vnd.github+json" \
+                  "https://api.github.com/repos/${REPO}/releases" \
+                  -d "{\"tag_name\":\"${NEXT}\",\"name\":\"Release ${NEXT}\",\"generate_release_notes\":true}" || echo 000)
+                case "$CODE" in
+                  201) log "GitHub release ${NEXT} created" ;;
+                  *)   log "WARNING: GitHub release not created (HTTP ${CODE}); the tag is pushed, which is what the build consumes"
+                       head -c 400 /tmp/release.json 2>/dev/null || true; echo ;;
+                esac
+              fi
+
+              if [ -n "${SLACK_WEBHOOK:-}" ]; then
+                curl -sf -X POST "$SLACK_WEBHOOK" -H 'Content-Type: application/json' \
+                  -d "$(jq -n --arg v "$NEXT" --arg c "$SHA" \
+                     '{channel:"github-updates",username:"Ring Promoter",text:(":tag: *opsapi tagged*\nVersion: `\($v)`\nCommit: `\($c)`")}')" \
+                  >/dev/null 2>&1 || log "WARNING: Slack notify failed (ignored)"
+              fi
+
+              log "opsapi auto-tag: ${NEXT} ✅"
+        rings:
+          # target_env is required by config validation but the script never
+          # reads it — tagging is not environment-specific.
+          int: { target_env: int }
+
+      # diytaxreturn — Next.js + FastAPI app on k3s (k3s1), deployed via the
+      # K8SJOB deployer: each seed/promote runs as a Kubernetes Job in ring-exec
+      # that git-clones this repo at the deployed version, then helm-deploys into
+      # the target-env namespace. Images are NOT built in the Job — auto-tag-main.yml
+      # builds once per vX.Y.Z and pushes to int/test/acc/prod SpectonCR; run.sh
+      # preflights those tags and rolls them out. This replaces the old GitHub
+      # Actions dispatch (build-images + deploy-diytaxreturnuk-k3s.yml).
+      #
+      # The full pipeline: int -> test -> acc -> prod. prod is
+      # tax.diytaxreturn.co.uk / api.diytaxreturn.co.uk in the `prod` namespace
+      # on the same k3s1 cluster, so the same in-cluster Job deploys it —
+      # run.sh already knows the prod registry (spectoncr.diytaxreturn.co.uk,
+      # no env prefix) and the prod hostnames.
+      # Every ring deploys the vX.Y.Z tag auto-tag-main.yml built — no per-env
+      # branch pins. EVERY ring sets health_version_field, so every post-deploy
+      # check also requires /fastapi/health to REPORT the tag just deployed: an
+      # old build still answering 200 fails the check instead of passing as a
+      # successful release. Health = FastAPI /fastapi/health per env.
+      #
+      # Ring Promoter probes ONE url per ring, so that field covers the FastAPI
+      # side only. The Next.js frontend — the "web" this app is named for — is
+      # version-checked by the deploy job itself: run.sh's smoke() asserts
+      # https://<host>/api/health reports the same tag before the Job exits 0,
+      # so a frontend stuck on the old image fails the deploy rather than
+      # hiding behind a healthy API.
+      #
+      # Prerequisites (see devops/ring-promoter/deploy-runner/README.md):
+      #   - rbac.yaml applied (ring-deploy-job SA + deploy rights in
+      #     int/test/acc/prod — the prod RoleBinding is what lets this Job helm-
+      #     upgrade in the prod namespace at all)
+      #   - diytaxreturn-deploy-credentials Secret in ring-exec (GIT_TOKEN + regcreds)
+      #   - the rp-deploy-runner image built & pushed
+      #   - a ring-promoter binary/image that supports k8sjob security_context
+      # The runner keeps privileged: true for image compatibility (BuildKit is
+      # still in the runner image); current run.sh only preflights + helm.
+      - name: diytaxreturn
+        display_name: "diytaxreturn web"
+        deployer: k8sjob
+        k8sjob:
+          namespace: ring-exec
+          image: docker.io/bwalia/rp-deploy-runner:v6   # pin a version, no :latest
+          service_account: ring-deploy-job
+          # Bootstrap: fetch this repo at the deployed version, then run the
+          # in-repo deploy script (so charts + logic match the shipped code,
+          # exactly as the workflow checked out the ref). RP_VERSION is the
+          # branch/tag/sha being deployed; GIT_TOKEN comes from the credentials
+          # Secret below.
+          #
+          # run.sh resolution — prefer the CLONE's copy over the runner
+          # image's baked copy:
+          #   1. If the deployed ref contains devops/ring-promoter/deploy-runner/
+          #      run.sh (every ref since the file was added does), we run THAT.
+          #      Consequence: a merge to main updates the deploy script for the
+          #      next deploy — no runner image rebuild, no :vN tag bump, no
+          #      configmap edit. The deploy script versions itself alongside
+          #      the code it deploys.
+          #   2. Older refs that predate the in-repo run.sh fall back to
+          #      /usr/local/bin/run.sh (baked into rp-deploy-runner:vN). Kept
+          #      only so a hotfix-rollback to a pre-file tag still deploys.
+          #      Once no supported ring can plausibly deploy such a tag, the
+          #      COPY line in devops/ring-promoter/deploy-runner/Dockerfile can
+          #      go and this fallback with it.
+          command: ["/bin/bash", "-c"]
+          args:
+            - |
+              set -euo pipefail
+              ref="${RP_VERSION:-main}"
+              url="https://x-access-token:${GIT_TOKEN}@github.com/bwalia/diy-tax-return-uk.git"
+              # Never let the token reach the log, whatever git prints.
+              redact() { sed "s|https://[^@]*@|https://***@|g"; }
+
+              # Fail a stalled transfer in 30s instead of hanging until the Job
+              # deadline. Without this a broken path costs ~2.5min per attempt
+              # and the whole deploy dies on one blip.
+              export GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=30
+
+              # Some k3s nodes come up with cni0 at MTU 1230 (flannel sized it
+              # from wg0's 1280 instead of the 1500 NIC) while the pod veth is
+              # handed out at 1450. Small packets pass, so DNS and the TLS
+              # handshake succeed and the clone *starts* — then every full-size
+              # frame is dropped and git dies with "Recv failure: Connection
+              # reset by peer". Verified on debian010: identical clone takes
+              # 120s+ and fails at MTU 1450, and 3s at MTU 1230.
+              #
+              # This clamps our own eth0 only after a first failure, so healthy
+              # nodes keep the full MTU. It is a guard, not the cure — the fix
+              # is to make cni0 and flannel.1 agree on the affected nodes
+              # (cloud001, debian001, debian010 at the time of writing).
+              clamp_mtu() {
+                local cur
+                cur=$(cat /sys/class/net/eth0/mtu 2>/dev/null || echo 0)
+                [ "${cur:-0}" -le 1230 ] && return 1
+                ip link set dev eth0 mtu 1230 2>/dev/null || return 1
+                echo ">> clamped pod eth0 MTU ${cur} -> 1230 (suspect cni0/flannel MTU mismatch on $(hostname))"
+              }
+
+              echo ">> clone diy-tax-return-uk @ ${ref}"
+              cloned=false
+              for attempt in 1 2 3 4; do
+                rm -rf /workspace/repo
+                if git clone --depth 1 --branch "${ref}" "$url" /workspace/repo 2>/tmp/clone.err; then
+                  cloned=true; break
+                fi
+                echo ">> clone attempt ${attempt} failed:"; redact < /tmp/clone.err | tail -3
+                # After the first failure, try the MTU clamp before burning
+                # further attempts at a size the path cannot carry.
+                [ "$attempt" = 1 ] && clamp_mtu || true
+                sleep $(( attempt * 5 ))
+              done
+
+              # Last resort only: a full clone is ~41MB against ~32MB shallow,
+              # so it is strictly worse on a flaky path. Kept for refs whose
+              # tag the shallow --branch cannot resolve.
+              if [ "$cloned" != true ]; then
+                echo ">> shallow clone exhausted — trying a full clone"
+                rm -rf /workspace/repo
+                git clone "$url" /workspace/repo 2> >(redact >&2)
+              fi
+              cd /workspace/repo
+              git checkout "${ref}" 2>/dev/null || true
+              in_repo=./devops/ring-promoter/deploy-runner/run.sh
+              if [ -f "$in_repo" ]; then
+                echo ">> using deploy script from clone: $in_repo"
+                exec bash "$in_repo"
+              else
+                echo ">> clone has no $in_repo — falling back to baked /usr/local/bin/run.sh"
+                exec bash /usr/local/bin/run.sh
+              fi
+          # Privileged retained for runner-image compatibility (see note above).
+          security_context:
+            privileged: true
+          # All deploy config (registry provider/creds, GIT_TOKEN, optional
+          # DEPLOY_* flags) comes from this Secret in ring-exec.
+          env_from_secrets: [diytaxreturn-deploy-credentials]
+          resources: { cpu_request: "500m", memory_request: 512Mi, memory_limit: 4Gi }
+          timeout: 24h          # effectively no deadline (owner request); k8s kill switch of last resort
+          # One transient blip used to end a release: at retries: 0 the Job got
+          # a single attempt, and the log line every failure ended on was
+          # "deploy script failed after 1 attempt(s)". Over 08-18..08-21 that
+          # turned a flaky node pool into 0 successes in a day, with 9 of 13
+          # failures never getting past `git clone`.
+          #
+          # Safe to retry: every step is idempotent. The helm upgrades converge
+          # on the same release, the migrations pre-upgrade hook is a migration
+          # runner (re-running applies nothing new), and the registry preflight
+          # is read-only. A retry re-runs the whole script from the clone, so it
+          # also lands on a freshly scheduled pod — which is what rescues a Job
+          # that drew a bad node.
+          #
+          # 2 (three attempts total) against a ~50s deploy is ~3m worst case.
+          # Note this also retries a failing smoke test, which costs those
+          # minutes without changing the verdict — an acceptable trade for not
+          # losing a good release to one blip, but it is why this is 2 and not
+          # something larger.
+          retries: 2
+          ttl_after_finished: 2h
+        # ── Promotion gate: last night's E2E suites ────────────────────────
+        # Two different clocks guard a promotion, and this is the SLOW one.
+        #
+        #   At promotion time (fast, per deploy): the ring's health_url check
+        #   below, plus run.sh's smoke() — status codes on /fastapi/health, the
+        #   frontend and /opsapi/, and an assertion that each tier REPORTS the
+        #   tag just deployed. No functional tests run here; they would make
+        #   every promotion take as long as a test suite.
+        #
+        #   Overnight (this gate): the E2E suites run, and the SRE exporter
+        #   publishes each suite's latest completed run to Prometheus. Ring
+        #   Promoter runs the SAME expressions the "DIY Tax Return — E2E Test
+        #   Suite (Prometheus)" dashboard uses, so the gate and the dashboard
+        #   can never disagree, and carries last night's verdict into today's
+        #   promotions.
+        #
+        #   This used to read github_workflow_runs out of the QA Postgres
+        #   database. That could never work from here: the QA database runs on a
+        #   home-LAN node and every Grafana is pinned to a cloud edge node with
+        #   no overlay route to it, so a bare `SELECT 1` through the datasource
+        #   hung for 45s and the gate returned "unknown" on every check — which
+        #   is what left acc unable to promote to prod. The same signal now
+        #   arrives over Prometheus, which Grafana reaches through its
+        #   authenticated public ingress.
+        #
+        # Each check is one suite's "Go / No-Go" panel: 2 = the latest run
+        # passed, 0 = it failed. ONE red suite makes the gate NO-GO, which
+        # disables Promote in the UI; a release engineer can overrule it from
+        # the ring's side panel, but only with a reason that is recorded.
+        #
+        # Staleness is what makes a NIGHTLY signal trustworthy, and on Prometheus
+        # it has to be enforced INSIDE the expression. A gauge is re-scraped
+        # every 15s, so the sample timestamp always looks fresh no matter when
+        # the suite actually ran — max_age alone would never fire. Each check is
+        # therefore joined against diytaxreturn_e2e_last_run_timestamp_seconds
+        # and returns NO SERIES once the run is older than 36h, so a suite that
+        # silently stopped reads "no data" rather than holding its last GO
+        # forever. max_age is kept below as a second belt on the sample itself.
+        #
+        # Rings: int + test + acc + prod — every environment is gated on the
+        # same overnight E2E verdict. int used to be excluded so unattended
+        # seed→test could start without a green nightly; that left the UI
+        # showing no Go/No-Go on Integration while the later rings were
+        # gated (2026-10-14, owner request: gate all environments).
+        # Overridable from each ring's side panel (with a recorded reason)
+        # when a red is a known flake.
+        #
+        # The gate reads INT Grafana (int-grafana.diytaxreturn.co.uk), not
+        # prod's. One policy = one Grafana URL. The verdict data is identical
+        # either way: both Grafanas proxy the SAME central Prometheus (int's
+        # datasource goes through the authenticated
+        # monitoring-prometheus.diytaxreturn.co.uk ingress — see
+        # devops/helm-charts/diytaxreturn-grafana/values-int.yaml; the
+        # in-cluster URL times out from the cloud002 edge pin).
+        #
+        # Requires RP_GRAFANA_TOKEN — now a service account ("ring-promoter",
+        # Viewer) on INT Grafana, not prod. Reissue there if it 401s.
+        # NOTE: recreating the Grafana PVC wipes grafana.db, and service accounts
+        # and their tokens go with it — the gate then fails 401 until the token
+        # is reissued. The node-pin reconcile in deploy-grafana.yml does exactly
+        # that, so treat this token as something to re-provision after any PVC
+        # recreate.
+        # The iOS suites on the same dashboard are intentionally left out: they
+        # gate the iOS app, not the web one.
+        promotion_policy:
+          grafana:
+            rings: [int, test, acc, prod]
+            url: https://int-grafana.diytaxreturn.co.uk
+            dashboard_uid: sre-e2e-test-suite-prom
+            dashboard_name: "DIY Tax Return — E2E Test Suite (Prometheus)"
+            datasource_uid: prometheus
+            # REQUIRED with a Prometheus datasource: the client only sends the
+            # query as PromQL (`expr`) when the type says prometheus — the
+            # default is the PostgreSQL plugin, which sends `rawSql`, and the
+            # Prometheus backend then 400s with "no expression found in
+            # input". That default left every check "unknown" (advisory) from
+            # the day the gate moved off the QA Postgres — the gate LOOKED
+            # configured but never produced a verdict.
+            datasource_type: prometheus
+            go_min: 2          # 2 = latest run succeeded
+            no_go_max: 0       # 0 = latest run failed
+            # The gate client runs a RANGE query with maxDataPoints=1, so
+            # Grafana returns ONE sample aligned to a step boundary of size
+            # `lookback` (often ~now-lookback). At 168h that sample was DAYS
+            # stale; at 30m it still lagged a just-fixed suite by half an hour
+            # (2026-10-13: Prometheus already had Daily=2 while the gate kept
+            # reading the pre-fix 0 from ~30m earlier). 5m keeps the lag short
+            # enough that a re-run shows Go within minutes. Dashboard deep-link
+            # time range follows this too.
+            lookback: 5m
+            max_age: 36h       # a nightly suite older than this is "no data"
+            checks:
+              - name: "Register & Login"
+                query: |
+                  diytaxreturn_e2e_last_run_status{workflow="e2e-register-login-tests.yml"}
+                    and on(workflow)
+                  (time() - diytaxreturn_e2e_last_run_timestamp_seconds{workflow="e2e-register-login-tests.yml"} < 129600)
+              - name: "Full Tax Return Flow"
+                query: |
+                  diytaxreturn_e2e_last_run_status{workflow="e2e-upload-bank-statement-tests.yml"}
+                    and on(workflow)
+                  (time() - diytaxreturn_e2e_last_run_timestamp_seconds{workflow="e2e-upload-bank-statement-tests.yml"} < 129600)
+              - name: "RBAC & Admin Access"
+                query: |
+                  diytaxreturn_e2e_last_run_status{workflow="e2e-rbac-admin-access-tests.yml"}
+                    and on(workflow)
+                  (time() - diytaxreturn_e2e_last_run_timestamp_seconds{workflow="e2e-rbac-admin-access-tests.yml"} < 129600)
+              - name: "Daily Tests (int/test/acc)"
+                query: |
+                  diytaxreturn_e2e_last_run_status{workflow="e2e-daily-tests.yml"}
+                    and on(workflow)
+                  (time() - diytaxreturn_e2e_last_run_timestamp_seconds{workflow="e2e-daily-tests.yml"} < 129600)
+        rings:                 # target_env -> deploy env / namespace
+          # auto_promote is declared on every ring, so this file — not whoever
+          # last touched the UI — decides whether a deploy carries onward.
+          # Ring Promoter reapplies these on each restart and refuses the API
+          # toggle (409) for a declared ring.
+          #
+          # UNATTENDED int -> test -> acc, matching diytaxreturn-opsapi.
+          #
+          # HISTORY, so nobody "fixes" this back by accident. These were all
+          # false, and the note here said so because test had once been switched
+          # on in the UI and promoted to acc unattended. Turning test back on
+          # deliberately re-enables exactly that: a healthy int deploy now
+          # reaches acc with no human. The difference from last time is that it
+          # is declared HERE — a reviewable line in git that survives restarts —
+          # rather than a switch someone flipped in the UI and forgot. If acc is
+          # ever wanted back under human control, set test to false; that stops
+          # the chain one hop short without touching int.
+          #
+          # What keeps it honest is that a hop only happens on a HEALTHY ring:
+          # each deploy runs run.sh to completion, then /fastapi/health must
+          # answer before the next hop starts, and any failure ends the chain
+          # where it stands rather than carrying a broken build onward.
+          # health_version_field on EVERY ring, int included. int and test used
+          # to be status-only, which made the unattended chain below strictly
+          # weaker than the rings it feeds: a frontend/backend pod still serving
+          # the PREVIOUS tag answers 200 on /fastapi/health, int went green, and
+          # auto_promote carried that "success" to test and on to acc — where
+          # the version check finally caught it, three deploys late. Verifying
+          # the version at the first ring stops a stale rollout at int instead.
+          int:  { target_env: int,  health_url: "https://int-api.diytaxreturn.co.uk/fastapi/health", health_version_field: "version", auto_promote: true, links: [ { label: "diytaxreturn int", url: "https://int.diytaxreturn.co.uk/" }, { label: "API docs", url: "https://int-api.diytaxreturn.co.uk/fastapi/docs", kind: docs } ] }
+          test: { target_env: test, health_url: "https://test-api.diytaxreturn.co.uk/fastapi/health", health_version_field: "version", auto_promote: true, links: [ { label: "diytaxreturn test", url: "https://test.diytaxreturn.co.uk/" }, { label: "API docs", url: "https://test-api.diytaxreturn.co.uk/fastapi/docs", kind: docs } ] }
+          # health_version_field: the endpoint reports {"version":"v1.0.193"},
+          # the same vX.Y.Z the ring deploys — so the check confirms the build
+          # answering is the build we just shipped, not merely that something is
+          # answering.
+          #
+          # acc stays FALSE and that is now load-bearing: acc's next ring is
+          # prod, so the unattended chain deliberately stops at acc and entering
+          # production is an explicit human act. Config could not turn this on
+          # even if someone wanted to — Ring Promoter refuses to load a config
+          # that auto-promotes INTO prod, because that would sidestep the
+          # RP_PROD_PASSWORD prompt the API enforces.
+          acc:  { target_env: acc,  health_url: "https://acc-api.diytaxreturn.co.uk/fastapi/health", health_version_field: "version", auto_promote: false, links: [ { label: "diytaxreturn acc", url: "https://acc.diytaxreturn.co.uk/" }, { label: "API docs", url: "https://acc-api.diytaxreturn.co.uk/fastapi/docs", kind: docs } ] }
+          # prod — tax.diytaxreturn.co.uk (namespace `prod`). Promoting here is
+          # manual and password-gated; auto_promote is false because prod is the
+          # last ring, so there is nothing further to promote into.
+          #
+          # OWNERSHIP: Ring Promoter is the only normal writer of prod for this
+          # app. auto-tag-main.yml builds and pushes :vX.Y.Z to the prod registry
+          # but does NOT deploy. Emergency/hotfix: workflow_dispatch
+          # deploy-diytaxreturnuk-k3s.yml with target_env=prod and an exact
+          # image_tag — do not re-add an automatic deploy-prod job on main.
+          prod: { target_env: prod, health_url: "https://api.diytaxreturn.co.uk/fastapi/health", health_version_field: "version", auto_promote: false, links: [ { label: "diytaxreturn", url: "https://diytaxreturn.co.uk/" }, { label: "API docs", url: "https://api.diytaxreturn.co.uk/fastapi/docs", kind: docs } ] }
+
+      # diytaxreturn-ios — the Flutter iOS app, released to TestFlight INTERNAL
+      # testers by ios_release.yml (self-hosted Mac Studio runner; signing
+      # secrets come from Vault at build time). ONE ring only: int = internal
+      # testers; there is no next ring to promote into and no health URL — an
+      # app on TestFlight has nothing to probe, so health checks are skipped
+      # and the workflow's success IS the release signal.
+      # version_as_ref: the workflow declares no version/env inputs — it builds
+      # whatever git ref it is dispatched on. Seeding a v* tag releases that
+      # tag (version name from the tag); seeding main releases main (version
+      # name from pubspec.yaml). All three input names are "-" (omitted):
+      # GitHub 422s on inputs the workflow does not declare.
+      - name: diytaxreturn-ios
+        display_name: "diytaxreturn iOS"
+        deployer: github
+        github:
+          owner: bwalia
+          repo: diy-tax-return-uk
+          workflow: ios_release.yml
+          ref: main            # fallback only — version_as_ref carries the real ref
+          version_as_ref: true
+          env_input: "-"        # no ENV input on this workflow
+          version_input: "-"    # no version input — the dispatch ref carries it
+          mode_input: "-"       # no DEPLOY_MODE input
+          token_env: RP_GITHUB_TOKEN
+          poll_interval: 30s
+          run_lookup_timeout: 120s
+        rings:
+          # TestFlight internal testers. target_env is required by config
+          # validation for github apps but never sent (env_input is "-").
+          int: { target_env: internal }
+
+      # spectoncr — in-cluster container registry. Its Helm chart lives in the
+      # diy-tax-return-uk repo and is deployed by THAT repo's own GitHub Actions
+      # workflow deploy-spectoncr.yml (a helm upgrade --install per environment).
+      # Unlike wslproxy/diytaxreturn, that workflow has NO version/branch input:
+      # it always deploys the chart at its own ref (main) to TARGET_ENV. So we
+      # OMIT the version and mode inputs (the "-" sentinel — GitHub 422s on any
+      # undeclared input) and send only TARGET_ENV plus FORCE=true. FORCE bypasses
+      # the workflow's "already healthy → skip" preflight so every seed/promote
+      # actually re-applies the chart (spectoncr has no version to promote; a
+      # promote here means "(re)deploy the current chart to the next env").
+      # Token from RP_GITHUB_TOKEN (same repo/token as diytaxreturn).
+      - name: spectoncr
+        display_name: "diytaxreturn registry"
+        deployer: github
+        github:
+          owner: bwalia
+          repo: diy-tax-return-uk
+          workflow: deploy-spectoncr.yml
+          ref: main
+          token_env: RP_GITHUB_TOKEN
+          env_input: TARGET_ENV     # ring target_env -> workflow TARGET_ENV input
+          version_input: "-"        # workflow declares no version input — omit
+          mode_input: "-"           # workflow declares no DEPLOY_MODE input — omit
+          extra_inputs:
+            FORCE: "true"           # force the helm upgrade past the healthy-skip preflight
+          poll_interval: 20s
+          run_lookup_timeout: 120s
+        # Health: the registry edge enforces basic-auth, so a healthy spectoncr
+        # answers GET /v2/ with 401 (auth required) — the exact signal
+        # deploy-spectoncr.yml asserts post-deploy. health_expect_status: 401
+        # makes the checker treat that 401 (not 2xx) as healthy; anything else
+        # (000/404/502) is unhealthy. /v2/ is exposed on every env.
+        rings:                      # target_env -> workflow TARGET_ENV input
+          int:  { target_env: int,  health_url: "https://int-spectoncr.diytaxreturn.co.uk/v2/",  health_expect_status: 401 }
+          test: { target_env: test, health_url: "https://test-spectoncr.diytaxreturn.co.uk/v2/", health_expect_status: 401 }
+          acc:  { target_env: acc,  health_url: "https://acc-spectoncr.diytaxreturn.co.uk/v2/",  health_expect_status: 401 }
+          prod: { target_env: prod, health_url: "https://spectoncr.diytaxreturn.co.uk/v2/",      health_expect_status: 401 }
+
+      # diytaxreturn-grafana — the Grafana at grafana.diytaxreturn.co.uk (prod)
+      # and int-grafana.diytaxreturn.co.uk (int) that renders QA Analytics /
+      # Container Registry / SRE dashboards. Its Helm chart lives at
+      # devops/helm-charts/diytaxreturn-grafana and is deployed by the
+      # env-aware deploy-grafana.yml workflow (TARGET_ENV -> namespace +
+      # values-<env>.yaml).
+      #
+      # No version_input — the workflow always deploys the chart at its ref
+      # (main). Same pattern as spectoncr; a promote here means "(re)deploy
+      # the current chart to the next env".
+      #
+      # Rings int + prod: those are the two envs with a values-<env>.yaml
+      # file today. acc will be added when it gets its own overlay.
+      - name: diytaxreturn-grafana
+        display_name: "diytaxreturn Grafana"
+        deployer: github
+        github:
+          owner: bwalia
+          repo: diy-tax-return-uk
+          workflow: deploy-grafana.yml
+          ref: main
+          token_env: RP_GITHUB_TOKEN
+          env_input: TARGET_ENV     # ring target_env -> workflow TARGET_ENV
+          version_input: "-"        # workflow declares no version input — omit
+          mode_input: "-"           # workflow declares no DEPLOY_MODE input — omit
+          poll_interval: 20s
+          run_lookup_timeout: 120s
+        rings:
+          int:  { target_env: int,  health_url: "https://int-grafana.diytaxreturn.co.uk/api/health" }
+          acc:  { target_env: acc,  health_url: "https://acc-grafana.diytaxreturn.co.uk/api/health" }
+          prod: { target_env: prod, health_url: "https://grafana.diytaxreturn.co.uk/api/health" }
+
+      # qa-dashboard — the QA Analytics Dashboard stack (Node.js API +
+      # PostgreSQL + Grafana + Prometheus) at qa-acc.diytaxreturn.co.uk
+      # and qa.diytaxreturn.co.uk. Its Helm chart lives at
+      # qa-dashboard/helm/qa-dashboard and is deployed by
+      # qa-dashboard-deploy.yml.
+      #
+      # Ring Promoter drives it with the standard TARGET_ENV input +
+      # int/test/acc/prod ring names — matching the sibling apps
+      # (diytaxreturn-grafana, spectoncr, diytaxreturn-opsapi). No
+      # version_input — the workflow builds + tags with the git sha at
+      # deploy time. Same "always current chart" pattern as
+      # diytaxreturn-grafana + spectoncr.
+      #
+      # Rings acc + prod: the two envs with a configured hostname (via
+      # bwalia/diy-tax-return-uk#894 — Cloudflare + wslproxy).
+      - name: qa-dashboard
+        display_name: "diytaxreturn QA Dashboard"
+        deployer: github
+        github:
+          owner: bwalia
+          repo: diy-tax-return-uk
+          workflow: qa-dashboard-deploy.yml
+          ref: main
+          token_env: RP_GITHUB_TOKEN
+          env_input: TARGET_ENV       # ring target_env -> workflow TARGET_ENV
+          version_input: "-"          # no version input
+          mode_input: "-"             # no DEPLOY_MODE input
+          poll_interval: 20s
+          run_lookup_timeout: 180s
+        rings:
+          acc:  { target_env: acc,  health_url: "https://qa-acc.diytaxreturn.co.uk/api/health" }
+          prod: { target_env: prod, health_url: "https://qa.diytaxreturn.co.uk/api/health" }
+
+      # cmi-import — Config-as-Code import. Fans out the tax-copilot
+      # admin catalogues (17 tables + globals) from opsapi's checked-in
+      # config/*.json into each target env's opsapi DB.
+      #
+      # SOURCE OF TRUTH is opsapi/config/ on main, populated by
+      # cmi-drift-pr.yml which exports int's DB nightly and PRs any diff.
+      # On merge to main, cmi-import.yml runs — this Ring Promoter entry
+      # gives operators a UI to re-run or replay it per-env without
+      # needing to know the workflow's dispatch shape.
+      #
+      # Rings acc + prod only — int is the AUTHORING env (admin dashboard
+      # writes go there) and export/import against int would loop back
+      # against itself. Prod is auto_promote:false so the acc landing
+      # is inspected before prod runs.
+      #
+      # No health URL check — the import workflow's post-step runs
+      # `lapis config status` which fails the run if drift remains
+      # after apply. That's a stronger signal than an HTTP probe.
+      - name: cmi-import
+        display_name: "diytaxreturn CMI import"
+        deployer: github
+        github:
+          owner: bwalia
+          repo: opsapi
+          workflow: cmi-import.yml
+          ref: main
+          token_env: RP_GITHUB_TOKEN
+          env_input: TARGET_ENV       # ring target_env -> workflow TARGET_ENV
+          version_input: "-"          # no version input (config lives in the ref)
+          mode_input: "-"             # no DEPLOY_MODE input
+          verify_version: false       # same reason as diytaxreturn-opsapi above
+          poll_interval: 20s
+          run_lookup_timeout: 180s
+        rings:
+          acc:  { target_env: acc,  auto_promote: false }
+          prod: { target_env: prod, auto_promote: false }
+
+      # diytaxreturn-qa-agent — the k3s Fixer (qa-agent/) that claims
+      # qa-agent/bug issues and opens draft PRs. The image is built by
+      # auto-tag-main.yml in THIS repo as diytaxreturn/qa-agent-fixer:vX.Y.Z,
+      # alongside the web images. deploy-qa-agent.yml only rolls that tag;
+      # it does not build.
+      #
+      # INT is seeded by auto-tag-main.yml (job "Seed QA Agent on INT") after
+      # the tag exists, and only when that commit changed qa-agent code, its
+      # k8s manifests, or its workflows. The seed is
+      # POST /api/apps/diytaxreturn-qa-agent/seed {"ring":"int","version":"vX.Y.Z"}.
+      # A product-only merge still tags and builds the image, but does not
+      # roll the Fixer. Acc is never part of that seed.
+      #
+      # verify_version stays on (the default). The promoted version is a
+      # vX.Y.Z git tag of bwalia/diy-tax-return-uk, so the usual "does this
+      # ref exist here?" check is the right one. That is the opposite of
+      # diytaxreturn-opsapi, whose version is an image tag from another repo.
+      #
+      # Rings int + acc + prod. acc's target_env is acc, and the workflow maps
+      # that onto Deployment/qa-agent-fixer-acc and Vault path qa-agent/acc-qa.
+      # prod maps onto Deployment/qa-agent-fixer-prod and Vault qa-agent/prod.
+      # auto_promote is false on all: each ring uses a different Vault blob and
+      # issue labels, so a green int rollout must not move acc or prod.
+      #
+      # No health_url. The fixer is a poll loop with no HTTP port. The
+      # workflow's own assertion — the running pod image equals IMAGE_TAG —
+      # is the version check, and the job's exit code is the ring result.
+      - name: diytaxreturn-qa-agent
+        display_name: "diytaxreturn QA Agent"
+        deployer: github
+        github:
+          owner: bwalia
+          repo: diy-tax-return-uk
+          workflow: deploy-qa-agent.yml
+          ref: main
+          token_env: RP_GITHUB_TOKEN
+          env_input: TARGET_ENV
+          version_input: IMAGE_TAG
+          mode_input: DEPLOY_MODE
+          poll_interval: 20s
+          run_lookup_timeout: 120s
+        rings:
+          int: { target_env: int, auto_promote: false }
+          acc: { target_env: acc, auto_promote: false }
+          prod: { target_env: prod, auto_promote: false }

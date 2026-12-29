@@ -61,3 +61,57 @@ The instance currently ships a placeholder config (`deployer: log`, one inert
 workstation projects (spectoncr, kubepilot, …) to its config the same way the
 training apps are defined in `training/config/README.md`, each with its own
 per-ring namespaces, deployer, and health check.
+
+## diytaxreturn apps (moved Dec 2026)
+
+The diytaxreturn apps used to run on a second instance,
+`ring-promoter.diytaxreturn.co.uk` (namespace `ring-system`, deployed from
+`bwalia/diy-tax-return-uk`). They now live here, so there is one Ring Promoter
+to run and scale:
+
+`diytaxreturn-dns`, `diytaxreturn-opsapi`, `opsapi-autotag`, `diytaxreturn`,
+`diytaxreturn-ios`, `spectoncr`, `diytaxreturn-grafana`, `qa-dashboard`,
+`cmi-import`, `diytaxreturn-qa-agent`.
+
+Their definitions were copied verbatim into `deploy/k8s/configmap.yaml`. The old
+instance's `wslproxy` app was **not** copied: this instance's `wslproxy` is the
+one kept. Its history from the old instance was imported, but not its ring
+state.
+
+What came with them:
+
+- **`operation_timeout: 25h`** (was 120m). It is one global value, and the
+  `diytaxreturn` web k8sjob has a 24h timeout, which must sit below it (owner
+  decision of 2026-07-31: diytaxreturn deploys are never killed on a clock).
+- **`RP_GRAFANA_TOKEN`** (optional) in the Deployment, for the `diytaxreturn`
+  promotion gate on int-grafana.diytaxreturn.co.uk.
+- **No new RBAC.** Their k8sjob deploys already run in `ring-exec` with the
+  `ring-deploy-job` service account and the Secrets `diytaxreturn-deploy-credentials`
+  and `opsapi-autotag-credentials` there.
+- **Production password:** their prod rings are now gated by this instance's
+  `RP_PROD_PASSWORD`.
+
+### Cutover, in order
+
+1. **Secrets on this instance** (`workstation-ring-promoter/ring-promoter`):
+   add `RP_GRAFANA_TOKEN` (the value from `ring-system/ring-promoter`), and make
+   sure `RP_GITHUB_TOKEN` can dispatch workflows in `bwalia/diy-tax-return-uk`
+   and `bwalia/opsapi`.
+2. **Dry run:** run `migrate-diytaxreturn-state.yml` with `dry_run=true`. It
+   prints the rows it would copy and the resulting ring state, then rolls back.
+3. **Real run:** run it with `dry_run=false`. It scales the old instance to 0,
+   refuses to start if the old instance has an operation in flight, and copies
+   the state. It is safe to repeat.
+4. **Merge the config PR** that adds the apps here (push to main deploys).
+5. **Point callers at this instance:** `auto-tag-main.yml` in
+   `bwalia/diy-tax-return-uk` and `deploy-k3s.yml` in `bwalia/opsapi`. Both
+   repos' `RING_PROMOTER_TOKEN` Actions secret must become **this** instance's
+   `RP_API_TOKEN`.
+6. **Retire the old instance** in `bwalia/diy-tax-return-uk`: stop
+   `deploy-ring-promoter.yml` from re-deploying it. Keep `namespace.yaml`: it
+   owns the shared `int`/`test`/`acc`/`prod` namespaces. Keep the `ring-system`
+   namespace too: the shared `ring-promoter-db` Postgres that this instance uses
+   lives there.
+
+To undo before step 5: `kubectl -n ring-system scale deploy/ring-promoter --replicas=1`.
+The old database is never written to.
