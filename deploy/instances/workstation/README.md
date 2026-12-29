@@ -97,12 +97,16 @@ What came with them:
    add `RP_GRAFANA_TOKEN` (the value from `ring-system/ring-promoter`), and make
    sure `RP_GITHUB_TOKEN` can dispatch workflows in `bwalia/diy-tax-return-uk`
    and `bwalia/opsapi`.
-2. **Dry run:** run `migrate-diytaxreturn-state.yml` with `dry_run=true`. It
+2. **Merge the config PR** that adds the apps here (push to main deploys).
+   GitHub only runs a manual workflow that exists on main, so the migration
+   workflow cannot run before this. Until step 4 the old instance still
+   drives these apps; this one just lists them with no versions yet.
+3. **Dry run:** run `migrate-diytaxreturn-state.yml` with `dry_run=true`. It
    prints the rows it would copy and the resulting ring state, then rolls back.
-3. **Real run:** run it with `dry_run=false`. It scales the old instance to 0,
+4. **Real run:** run it with `dry_run=false`. It scales the old instance to 0,
    refuses to start if the old instance has an operation in flight, and copies
-   the state. It is safe to repeat.
-4. **Merge the config PR** that adds the apps here (push to main deploys).
+   the state, filling in the empty ring rows this instance created. It is safe
+   to repeat.
 5. **Point callers at this instance:** `auto-tag-main.yml` in
    `bwalia/diy-tax-return-uk` and `deploy-k3s.yml` in `bwalia/opsapi`. Both
    repos' `RING_PROMOTER_TOKEN` Actions secret must become **this** instance's
