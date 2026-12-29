@@ -104,6 +104,18 @@ spec:
                   name: ring-promoter
                   key: RP_GITHUB_TOKEN
                   optional: true
+            # Grafana service-account token (Viewer) on INT Grafana
+            # (int-grafana.diytaxreturn.co.uk) for the diytaxreturn app's
+            # promotion gate, which queries its Prometheus datasource;
+            # read-only. Came with the diytaxreturn apps (Dec 2026). Optional:
+            # without it the gate reports "no data", which is advisory and never
+            # blocks a promotion.
+            - name: RP_GRAFANA_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: ring-promoter
+                  key: RP_GRAFANA_TOKEN
+                  optional: true
             # Extra password gating deployments to the last ring (production).
             # Optional: without the Secret key, prod deploys need no password.
             - name: RP_PROD_PASSWORD
