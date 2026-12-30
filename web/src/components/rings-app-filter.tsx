@@ -36,7 +36,7 @@ export function RingsAppFilter({
       <div className="relative w-full sm:w-72">
         <Search
           aria-hidden
-          className="pointer-events-none absolute left-2.5 top-1/2 z-10 size-3.5 -translate-y-1/2 text-neutral-500"
+          className="pointer-events-none absolute left-2.5 top-1/2 z-10 size-3.5 -translate-y-1/2 text-(--st-subtle)"
         />
         <input
           id="rings-app-filter"
@@ -55,10 +55,10 @@ export function RingsAppFilter({
           autoComplete="off"
           spellCheck={false}
           className={cn(
-            "h-8 w-full rounded-lg border bg-black/45 pl-8 pr-8 font-mono text-[12px] text-neutral-100 shadow-sm backdrop-blur-md outline-none transition-colors placeholder:font-sans placeholder:text-neutral-500 [&::-webkit-search-cancel-button]:hidden",
+            "h-8 w-full rounded-lg border bg-(--st-bg)/45 pl-8 pr-8 font-mono text-[12px] text-(--st-ink) shadow-sm backdrop-blur-md outline-none transition-colors placeholder:font-sans placeholder:text-(--st-subtle) [&::-webkit-search-cancel-button]:hidden",
             active
               ? "border-emerald-500/50 focus:border-emerald-400/70"
-              : "border-white/15 focus:border-white/35",
+              : "border-(--st-fg)/15 focus:border-(--st-fg)/35",
           )}
         />
         {active && (
@@ -66,7 +66,7 @@ export function RingsAppFilter({
             type="button"
             onClick={() => onChange("")}
             aria-label="Clear the app filter"
-            className="absolute right-1.5 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded text-neutral-400 hover:bg-white/10 hover:text-neutral-100"
+            className="absolute right-1.5 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded text-(--st-muted) hover:bg-(--st-fg)/10 hover:text-(--st-ink)"
           >
             <X aria-hidden className="size-3.5" />
           </button>
@@ -75,7 +75,7 @@ export function RingsAppFilter({
       <Popover>
         <PopoverTrigger
           aria-label="How the app filter works"
-          className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-black/45 text-neutral-400 backdrop-blur-md transition-colors hover:bg-white/10 hover:text-neutral-100"
+          className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-(--st-fg)/15 bg-(--st-bg)/45 text-(--st-muted) backdrop-blur-md transition-colors hover:bg-(--st-fg)/10 hover:text-(--st-ink)"
         >
           <HelpCircle aria-hidden className="size-3.5" />
         </PopoverTrigger>
@@ -109,7 +109,7 @@ export function RingsAppFilter({
       </Popover>
       {active && (
         <span
-          className="shrink-0 rounded-md border border-white/10 bg-black/45 px-2 py-1 font-mono text-[11px] tabular-nums text-neutral-300 backdrop-blur-md"
+          className="shrink-0 rounded-md border border-(--st-fg)/10 bg-(--st-bg)/45 px-2 py-1 font-mono text-[11px] tabular-nums text-(--st-ink-2) backdrop-blur-md"
           aria-live="polite"
         >
           {shown}/{total}

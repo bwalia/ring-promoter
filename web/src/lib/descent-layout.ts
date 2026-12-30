@@ -32,8 +32,12 @@ export const DESCENT_LABEL_CENTER_BAND = 0.12;
 /** Node radii: a deployed ring, and the dot for "nothing deployed". */
 export const DESCENT_NODE_R = 8;
 export const DESCENT_EMPTY_R = 3;
-/** Past this many spokes the labels crowd — fall back to lanes. */
-export const DESCENT_MAX_SPOKES = 36;
+/** Past this many spokes the orbit is unreadable even when dense — lanes.
+ *  (iOS DescentLayout.swift has no dense mode yet and still falls back at 36.) */
+export const DESCENT_MAX_SPOKES = 64;
+/** Past this many spokes the orbit goes dense: smaller names, and each
+ *  spoke's version line shows only on hover or focus. */
+export const DESCENT_DENSE_SPOKES = 36;
 /** Below this stage width (CSS px / points) the orbit is unreadable — lanes.
  *  320 covers phones; the stage scales labels to fit (keep in lockstep with iOS). */
 export const DESCENT_MIN_WIDTH = 320;
@@ -78,6 +82,13 @@ export function labelAnchor(angle: number): LabelAnchor {
   if (c > DESCENT_LABEL_CENTER_BAND) return "start";
   if (c < -DESCENT_LABEL_CENTER_BAND) return "end";
   return "middle";
+}
+
+/** Name size multiplier for `spokes` spokes: 1 up to the dense threshold, then
+ *  shrinking with the slice width, never below 0.72. */
+export function labelScale(spokes: number): number {
+  if (spokes <= DESCENT_DENSE_SPOKES) return 1;
+  return Math.max(0.72, DESCENT_DENSE_SPOKES / spokes);
 }
 
 /** True when the orbit layout is readable; otherwise render lanes. */

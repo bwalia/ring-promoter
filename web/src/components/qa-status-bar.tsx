@@ -86,14 +86,14 @@ export function QaStatusBar({
       className={cn(
         "inline-flex max-w-full flex-wrap items-center gap-x-3 gap-y-1 text-xs",
         compact
-          ? "rounded-md border border-white/15 bg-[#07070a]/70 px-3 py-1.5 text-neutral-200 backdrop-blur-md"
+          ? "rounded-md border border-(--st-fg)/15 bg-(--st-bg)/70 px-3 py-1.5 text-(--st-ink-2) backdrop-blur-md"
           : "text-muted-foreground",
         className,
       )}
       role="status"
       aria-label={`${name} status`}
     >
-      <span className={cn("font-medium", compact ? "text-neutral-100" : "text-foreground")}>
+      <span className={cn("font-medium", compact ? "text-(--st-ink)" : "text-foreground")}>
         {name}
       </span>
       {waiting ? (
@@ -106,7 +106,7 @@ export function QaStatusBar({
               {WORKFLOW_LABEL[workflow]}
             </span>
           </span>
-          <span className={compact ? "text-neutral-500" : "text-border"} aria-hidden>
+          <span className={compact ? "text-(--st-subtle)" : "text-border"} aria-hidden>
             ·
           </span>
           <span>
@@ -117,7 +117,7 @@ export function QaStatusBar({
           </span>
           {latest?.summary && (
             <>
-              <span className={compact ? "text-neutral-500" : "text-border"} aria-hidden>
+              <span className={compact ? "text-(--st-subtle)" : "text-border"} aria-hidden>
                 ·
               </span>
               <span className="min-w-0 truncate" title={latest.summary}>
@@ -130,7 +130,7 @@ export function QaStatusBar({
               iso={latest.checked_at}
               className={cn(
                 "shrink-0",
-                compact ? "text-neutral-500" : "text-muted-foreground",
+                compact ? "text-(--st-subtle)" : "text-muted-foreground",
               )}
             />
           )}
@@ -143,7 +143,7 @@ export function QaStatusBar({
           rel="noopener noreferrer"
           className={cn(
             "inline-flex items-center gap-1 hover:underline",
-            compact ? "text-neutral-300" : "text-foreground",
+            compact ? "text-(--st-ink-2)" : "text-foreground",
           )}
         >
           open

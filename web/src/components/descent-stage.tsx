@@ -21,6 +21,9 @@ import {
   descentFits,
   groupArcPath,
   labelAnchor,
+  labelScale,
+  type LabelAnchor,
+  DESCENT_DENSE_SPOKES,
   nextRingIndex,
   orderByGroup,
   polar,
@@ -328,12 +331,39 @@ export function DescentStage({
   }).length;
 
   const n = ordered.length;
+  // Dense orbit: names on each side of the stage are spaced apart vertically,
+  // working outward from 3 and 9 o'clock, so neighbours near 12 and 6 never
+  // print on top of each other. Names read outward (no centred labels).
+  const densePlacement = useMemo(() => {
+    if (n <= DESCENT_DENSE_SPOKES) return null;
+    const gap = fontU * labelScale(n) * 1.3;
+    const out = new Map<string, { y: number; anchor: LabelAnchor }>();
+    const sides: { id: string; y: number }[][] = [[], []];
+    ordered.forEach((id, i) => {
+      const a = spokeAngle(i, n);
+      sides[Math.cos(a) >= 0 ? 0 : 1].push({ id, y: Math.sin(a) * DESCENT_LABEL_R });
+    });
+    sides.forEach((side, si) => {
+      const anchor: LabelAnchor = si === 0 ? "start" : "end";
+      const sorted = [...side].sort((p, q) => p.y - q.y);
+      const mid = sorted.findIndex((p) => p.y >= 0);
+      const split = mid < 0 ? sorted.length : mid;
+      for (let i = split + 1; i < sorted.length; i++) sorted[i].y = Math.max(sorted[i].y, sorted[i - 1].y + gap);
+      for (let i = split - 2; i >= 0; i--) sorted[i].y = Math.min(sorted[i].y, sorted[i + 1].y - gap);
+      if (split > 0 && split < sorted.length && sorted[split].y - sorted[split - 1].y < gap) {
+        sorted[split - 1].y = sorted[split].y - gap;
+        for (let i = split - 2; i >= 0; i--) sorted[i].y = Math.min(sorted[i].y, sorted[i + 1].y - gap);
+      }
+      for (const p of sorted) out.set(p.id, { y: p.y, anchor });
+    });
+    return out;
+  }, [n, ordered, fontU]);
   const filtered = totalApps !== undefined && totalApps > apps.length;
   const focusApp = focused && layout === "orbit" ? focused : null;
 
   return (
     <div
-      className={cn("relative h-full min-h-0 overflow-hidden bg-[#07070a]", className)}
+      className={cn("rp-stage relative h-full min-h-0 overflow-hidden bg-(--st-bg)", className)}
       data-solar-ambient
     >
       <StageAtmosphere accent={STATUS_HEX[aggregate]} />
@@ -344,10 +374,10 @@ export function DescentStage({
         style={wide && layout === "orbit" ? { right: RAIL } : undefined}
       >
         <div className="min-w-0 max-w-full">
-          <p className="font-display text-[12px] font-semibold tracking-tight text-neutral-100 sm:text-[13px]">
+          <p className="font-display text-[12px] font-semibold tracking-tight text-(--st-ink) sm:text-[13px]">
             The Radar view
           </p>
-          <p className="mt-0.5 font-mono text-[10px] tabular-nums text-neutral-500 sm:text-[11px]">
+          <p className="mt-0.5 font-mono text-[10px] tabular-nums text-(--st-subtle) sm:text-[11px]">
             {inProd}/{apps.length} newest in {ringOrder.at(-1) ?? "prod"}
             {filtered && <span className="text-emerald-400/90"> · filtered</span>}
             {" · "}
@@ -357,8 +387,8 @@ export function DescentStage({
         </div>
         <div className="pointer-events-auto ml-auto flex flex-wrap items-center justify-end gap-2">
           {editMode && linkFrom && (
-            <span className="hidden rounded-md border border-white/15 bg-black/50 px-2 py-1 text-[11px] text-neutral-300 backdrop-blur-md sm:inline">
-              Link from <span className="text-neutral-100">{title(linkFrom)}</span>…
+            <span className="hidden rounded-md border border-(--st-fg)/15 bg-(--st-bg)/50 px-2 py-1 text-[11px] text-(--st-ink-2) backdrop-blur-md sm:inline">
+              Link from <span className="text-(--st-ink)">{title(linkFrom)}</span>…
             </span>
           )}
           {actions}
@@ -368,8 +398,8 @@ export function DescentStage({
               size="sm"
               variant={editMode ? "default" : "outline"}
               className={cn(
-                "h-8 border-white/15 bg-black/40 text-xs backdrop-blur-md",
-                !editMode && "text-neutral-200 hover:bg-white/10",
+                "h-8 border-(--st-fg)/15 bg-(--st-bg)/40 text-xs backdrop-blur-md",
+                !editMode && "text-(--st-ink-2) hover:bg-(--st-fg)/10",
               )}
               onClick={() => {
                 setEditMode((v) => !v);
@@ -383,7 +413,7 @@ export function DescentStage({
           <div
             role="group"
             aria-label="Layout"
-            className="inline-flex rounded-lg border border-white/15 bg-[#07070a]/75 p-0.5 backdrop-blur-md"
+            className="inline-flex rounded-lg border border-(--st-fg)/15 bg-(--st-bg)/75 p-0.5 backdrop-blur-md"
           >
             {(["orbit", "lanes"] as const).map((l) => (
               <button
@@ -397,8 +427,8 @@ export function DescentStage({
                 className={cn(
                   "rounded-md px-3 py-1.5 text-xs font-medium capitalize transition-colors disabled:cursor-not-allowed disabled:opacity-40",
                   layout === l
-                    ? "bg-white/12 text-neutral-50 shadow-sm"
-                    : "text-neutral-400 hover:text-neutral-100",
+                    ? "bg-(--st-fg)/12 text-(--st-ink) shadow-sm"
+                    : "text-(--st-muted) hover:text-(--st-ink)",
                 )}
               >
                 {l}
@@ -466,7 +496,7 @@ export function DescentStage({
                     key={name}
                     r={ringRadius(i, ringCount)}
                     fill="none"
-                    stroke="#e5e5e5"
+                    stroke="var(--st-fg)"
                     strokeOpacity={i === ringCount - 1 ? 0.16 : 0.09}
                     strokeWidth={1 / Math.max(k, 0.3)}
                   />
@@ -543,7 +573,9 @@ export function DescentStage({
                     status={statusById.get(id) ?? "empty"}
                     angle={spokeAngle(i, n)}
                     ringCount={ringCount}
-                    fontU={fontU}
+                    fontU={fontU * labelScale(n)}
+                    dense={n > DESCENT_DENSE_SPOKES}
+                    placed={densePlacement?.get(id)}
                     labelBounds={labelBounds}
                     on={active === id || linkFrom === id}
                     deploying={deploying.has(id)}
@@ -567,14 +599,14 @@ export function DescentStage({
                         width={fs * 3.8}
                         height={fs * 1.5}
                         rx={3}
-                        fill="#07070a"
+                        fill="var(--st-bg)"
                       />
                       <text
                         y={-r}
                         textAnchor="middle"
                         dominantBaseline="central"
                         fontSize={fs}
-                        className="fill-neutral-500 font-mono uppercase"
+                        className="fill-(--st-subtle) font-mono uppercase"
                         letterSpacing="0.12em"
                       >
                         {name}
@@ -620,33 +652,33 @@ export function DescentStage({
             </AnimatePresence>
         {layout === "orbit" && apps.length > 0 && (
           <div
-            className="pointer-events-none absolute left-3 z-30 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] leading-none text-neutral-400"
+            className="pointer-events-none absolute left-3 z-30 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] leading-none text-(--st-muted)"
             style={{ bottom: wide ? 12 : BOTTOM - 30, right: RAIL + 12 }}
           >
             <span className="inline-flex items-center gap-1.5 font-medium">
               <span aria-hidden className="size-1.5 rounded-full" style={{ background: STATUS_HEX[aggregate] }} />
               {summaryLine[aggregate]}
             </span>
-            <span className="inline-flex items-center gap-1.5 text-neutral-500">
+            <span className="inline-flex items-center gap-1.5 text-(--st-subtle)">
               <svg width="22" height="8" aria-hidden>
                 <line x1="1" y1="4" x2="21" y2="4" stroke={STATUS_HEX.healthy} strokeWidth="3" strokeLinecap="round" />
               </svg>
               how far the newest version got
             </span>
-            <span className="inline-flex items-center gap-1.5 text-neutral-500">
+            <span className="inline-flex items-center gap-1.5 text-(--st-subtle)">
               <svg width="26" height="10" aria-hidden>
                 <circle cx="5" cy="5" r="4" fill={STATUS_HEX.healthy} />
-                <circle cx="19" cy="5" r="3.2" fill="#07070a" stroke={STATUS_HEX.healthy} strokeWidth="1.6" />
+                <circle cx="19" cy="5" r="3.2" fill="var(--st-bg)" stroke={STATUS_HEX.healthy} strokeWidth="1.6" />
               </svg>
               newest · older version
             </span>
-            <span className="inline-flex items-center gap-1.5 text-neutral-500">
+            <span className="inline-flex items-center gap-1.5 text-(--st-subtle)">
               <svg width="6" height="12" aria-hidden>
                 <line x1="3" y1="1" x2="3" y2="11" stroke={STATUS_HEX.degraded} strokeWidth="2.5" strokeLinecap="round" />
               </svg>
               gate closed
             </span>
-            <span className="text-neutral-500">Earth = live users</span>
+            <span className="text-(--st-subtle)">Earth = live users</span>
           </div>
         )}
         {apps.length === 0 && (totalApps ?? 0) > 0 && (
@@ -654,9 +686,9 @@ export function DescentStage({
             className="absolute inset-x-0 bottom-0 z-30 flex items-center justify-center p-6"
             style={{ top: TOP, right: layout === "orbit" ? RAIL : 0 }}
           >
-            <div className="max-w-xs rounded-xl border border-white/10 bg-black/70 p-5 text-center backdrop-blur-md">
-              <p className="text-sm font-medium text-neutral-100">No apps match this filter</p>
-              <p className="mt-1.5 text-xs leading-relaxed text-neutral-400">
+            <div className="max-w-xs rounded-xl border border-(--st-fg)/10 bg-(--st-bg)/70 p-5 text-center backdrop-blur-md">
+              <p className="text-sm font-medium text-(--st-ink)">No apps match this filter</p>
+              <p className="mt-1.5 text-xs leading-relaxed text-(--st-muted)">
                 Try a shorter keyword, or a wildcard such as <code className="font-mono">nebula*</code>.
               </p>
               {onClearFilter && (
@@ -664,7 +696,7 @@ export function DescentStage({
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="mt-4 h-8 border-white/15 bg-black/40 text-xs text-neutral-100 hover:bg-white/10"
+                  className="mt-4 h-8 border-(--st-fg)/15 bg-(--st-bg)/40 text-xs text-(--st-ink) hover:bg-(--st-fg)/10"
                   onClick={onClearFilter}
                 >
                   Clear filter
@@ -699,6 +731,8 @@ function SpokeView({
   angle,
   ringCount,
   fontU,
+  dense,
+  placed,
   labelBounds,
   on,
   deploying,
@@ -715,6 +749,10 @@ function SpokeView({
   angle: number;
   ringCount: number;
   fontU: number;
+  /** Many spokes: show the version line only when this spoke is active. */
+  dense: boolean;
+  /** Dense orbit: where the name goes after spacing (design units). */
+  placed?: { y: number; anchor: LabelAnchor };
   labelBounds: { min: number; max: number };
   on: boolean;
   deploying: boolean;
@@ -734,9 +772,10 @@ function SpokeView({
   const s = Math.sin(angle);
 
   // Label slot at the end of the spoke.
-  const anchor = labelAnchor(angle);
-  const lp = at(DESCENT_LABEL_R);
-  const ly = anchor === "middle" ? lp.y + (s > 0 ? fontU * 0.9 : -fontU * 1.7) : lp.y;
+  const anchor = placed?.anchor ?? labelAnchor(angle);
+  const base = at(DESCENT_LABEL_R);
+  const lp = placed ? { x: base.x, y: placed.y } : base;
+  const ly = placed ? lp.y : anchor === "middle" ? lp.y + (s > 0 ? fontU * 0.9 : -fontU * 1.7) : lp.y;
   const sub =
     spoke.frontier < 0
       ? "no version"
@@ -777,7 +816,7 @@ function SpokeView({
         y1={outer.y}
         x2={inner.x}
         y2={inner.y}
-        stroke="#e5e5e5"
+        stroke="var(--st-fg)"
         strokeOpacity={on ? 0.3 : 0.1}
         strokeWidth={1.2}
         className="descent-rail"
@@ -835,7 +874,7 @@ function SpokeView({
             cx={p.x}
             cy={p.y}
             r={DESCENT_NODE_R}
-            fill={node.fresh ? hex : "#07070a"}
+            fill={node.fresh ? hex : "var(--st-bg)"}
             stroke={hex}
             strokeWidth={node.fresh ? 0 : 2.5}
           />
@@ -848,20 +887,22 @@ function SpokeView({
         textAnchor={anchor}
         dominantBaseline="middle"
         fontSize={fontU}
-        className={cn("font-display font-medium", on ? "fill-neutral-50" : "fill-neutral-200")}
+        className={cn("font-display font-medium", on ? "fill-(--st-ink)" : "fill-(--st-ink-2)")}
       >
         {shortLabel}
       </text>
-      <text
-        x={lp.x}
-        y={ly + fontU * 1.15}
-        textAnchor={anchor}
-        dominantBaseline="middle"
-        fontSize={fontU * 0.78}
-        className="fill-neutral-500 font-mono tabular-nums"
-      >
-        {sub}
-      </text>
+      {(!dense || on) && (
+        <text
+          x={lp.x}
+          y={ly + fontU * 1.15}
+          textAnchor={anchor}
+          dominantBaseline="middle"
+          fontSize={fontU * 0.78}
+          className="fill-(--st-subtle) font-mono tabular-nums"
+        >
+          {sub}
+        </text>
+      )}
     </g>
   );
 }
@@ -905,7 +946,7 @@ function StageAtmosphere({ accent }: { accent: string }) {
         {STAGE_STARS.map((s, i) => (
           <span
             key={i}
-            className="absolute rounded-full bg-white [animation:twinkle_var(--d)_ease-in-out_infinite] motion-reduce:animate-none"
+            className="absolute rounded-full bg-(--st-star) [animation:twinkle_var(--d)_ease-in-out_infinite] motion-reduce:animate-none"
             style={
               {
                 left: `${s.x}%`,
@@ -930,7 +971,7 @@ function StageAtmosphere({ accent }: { accent: string }) {
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_52%,rgba(0,0,0,0.55)_100%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_52%,var(--st-vignette)_100%)]"
       />
     </>
   );
@@ -968,17 +1009,17 @@ function AppRoster({
     <div
       data-roster
       data-testid="app-roster"
-      className="absolute inset-x-0 bottom-0 z-30 max-h-[min(200px,32vh)] overflow-auto border-t border-white/10 bg-[#07070a]/88 backdrop-blur-xl lg:inset-y-0 lg:left-auto lg:right-0 lg:max-h-none lg:w-[19.5rem] lg:border-l lg:border-t-0"
+      className="absolute inset-x-0 bottom-0 z-30 max-h-[min(200px,32vh)] overflow-auto border-t border-(--st-fg)/10 bg-(--st-bg)/88 backdrop-blur-xl lg:inset-y-0 lg:left-auto lg:right-0 lg:max-h-none lg:w-[19.5rem] lg:border-l lg:border-t-0"
     >
-      <div className="sticky top-0 z-10 border-b border-white/10 bg-[#07070a]/95 px-3 py-2.5 backdrop-blur-md">
-        <p className="font-display text-[12px] font-semibold tracking-tight text-neutral-100">
+      <div className="sticky top-0 z-10 border-b border-(--st-fg)/10 bg-(--st-bg)/95 px-3 py-2.5 backdrop-blur-md">
+        <p className="font-display text-[12px] font-semibold tracking-tight text-(--st-ink)">
           Applications
         </p>
-        <p className="mt-0.5 font-mono text-[10px] tabular-nums text-neutral-500">
+        <p className="mt-0.5 font-mono text-[10px] tabular-nums text-(--st-subtle)">
           {ordered.length} · sorted by TTFB · click to focus
         </p>
       </div>
-      <ul className="divide-y divide-white/[0.04] p-1.5">
+      <ul className="divide-y divide-(--st-fg)/[0.04] p-1.5">
         {ordered.map((id) => {
           const status = statusById.get(id) ?? "empty";
           const hex = STATUS_HEX[status];
@@ -997,7 +1038,7 @@ function AppRoster({
                 onDoubleClick={() => onOpen(id)}
                 className={cn(
                   "flex w-full items-start gap-2.5 rounded-md px-2 py-2 text-left transition-colors",
-                  selected ? "bg-white/[0.12] ring-1 ring-white/15" : "hover:bg-white/[0.06]",
+                  selected ? "bg-(--st-fg)/[0.12] ring-1 ring-(--st-fg)/15" : "hover:bg-(--st-fg)/[0.06]",
                 )}
               >
                 <span
@@ -1006,13 +1047,13 @@ function AppRoster({
                   style={{ background: hex, color: hex }}
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-display text-[12.5px] font-medium leading-tight text-neutral-50">
+                  <span className="block truncate font-display text-[12.5px] font-medium leading-tight text-(--st-ink)">
                     {title(id)}
                   </span>
-                  <span className="mt-0.5 flex flex-wrap items-center gap-x-2 font-mono text-[10px] tabular-nums text-neutral-500">
+                  <span className="mt-0.5 flex flex-wrap items-center gap-x-2 font-mono text-[10px] tabular-nums text-(--st-subtle)">
                     <span style={{ color: hex }}>{STATUS_WORD[status]}</span>
                     <span>{ttfb != null ? `${Math.round(ttfb)}ms TTFB` : "—"}</span>
-                    {reach && <span className="text-neutral-600">{reach}</span>}
+                    {reach && <span className="text-(--st-faint)">{reach}</span>}
                   </span>
                 </span>
               </button>
@@ -1056,14 +1097,14 @@ function NodeCard({
   return (
     <div
       data-node-card
-      className="w-64 rounded-2xl border border-white/15 bg-neutral-950/90 p-3.5 text-left shadow-2xl ring-1 ring-black/40 backdrop-blur-2xl"
+      className="w-64 rounded-2xl border border-(--st-fg)/15 bg-(--st-bg)/90 p-3.5 text-left shadow-2xl ring-1 ring-black/40 backdrop-blur-2xl"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           {group && (
-            <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-neutral-500">{group}</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-(--st-subtle)">{group}</p>
           )}
-          <p className="truncate font-display text-sm font-semibold tracking-tight text-neutral-50">
+          <p className="truncate font-display text-sm font-semibold tracking-tight text-(--st-ink)">
             {label}
           </p>
           <p className="mt-0.5 inline-flex items-center gap-1.5 text-[11px] font-medium" style={{ color: hex }}>
@@ -1075,23 +1116,23 @@ function NodeCard({
           type="button"
           aria-label="Close"
           onClick={onClose}
-          className="rounded-md p-1 text-neutral-400 hover:bg-white/10 hover:text-neutral-100"
+          className="rounded-md p-1 text-(--st-muted) hover:bg-(--st-fg)/10 hover:text-(--st-ink)"
         >
           <X aria-hidden className="size-3.5" />
         </button>
       </div>
 
-      <p className="mt-2 text-xs leading-snug text-neutral-200">{spokeSentence(spoke)}</p>
+      <p className="mt-2 text-xs leading-snug text-(--st-ink-2)">{spokeSentence(spoke)}</p>
 
-      <dl className="mt-2.5 divide-y divide-white/[0.06] overflow-hidden rounded-lg border border-white/10 font-mono text-[11px] tabular-nums">
+      <dl className="mt-2.5 divide-y divide-(--st-fg)/[0.06] overflow-hidden rounded-lg border border-(--st-fg)/10 font-mono text-[11px] tabular-nums">
         {spoke.nodes
           .filter((nd) => nd.state !== "off")
           .map((nd) => (
             <div key={nd.ring} className="grid grid-cols-[3rem_1fr_auto] items-center gap-2 px-2.5 py-1.5">
-              <dt className="uppercase tracking-[0.08em] text-neutral-500">{nd.ring}</dt>
-              <dd className="min-w-0 text-neutral-100">
-                {nd.version ?? <span className="text-neutral-600">—</span>}
-                {nd.version && !nd.fresh && <span className="block text-[10px] text-neutral-500">older version</span>}
+              <dt className="uppercase tracking-[0.08em] text-(--st-subtle)">{nd.ring}</dt>
+              <dd className="min-w-0 text-(--st-ink)">
+                {nd.version ?? <span className="text-(--st-faint)">—</span>}
+                {nd.version && !nd.fresh && <span className="block text-[10px] text-(--st-subtle)">older version</span>}
                 {nd.gateClosed && <span className="block text-[10px] text-amber-400">{nd.gateClosed}</span>}
               </dd>
               <dd
@@ -1108,17 +1149,17 @@ function NodeCard({
           ))}
       </dl>
 
-      <div className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-0.5 text-[11px] text-neutral-400">
+      <div className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-0.5 text-[11px] text-(--st-muted)">
         <span>
           TTFB{" "}
-          <span className="font-mono tabular-nums text-neutral-100">
+          <span className="font-mono tabular-nums text-(--st-ink)">
             {ttfbMs != null ? `${Math.round(ttfbMs)}ms` : "—"}
           </span>
         </span>
         {where && <span className="truncate">{where}</span>}
         <span>
           Deployed{" "}
-          {lastDeploy ? <RelativeTime iso={lastDeploy} className="text-neutral-100" /> : "never"}
+          {lastDeploy ? <RelativeTime iso={lastDeploy} className="text-(--st-ink)" /> : "never"}
         </span>
       </div>
 
@@ -1126,7 +1167,7 @@ function NodeCard({
         <button
           type="button"
           onClick={() => onOpen(id)}
-          className="h-8 flex-1 rounded-md bg-white text-xs font-medium text-neutral-900 transition-colors hover:bg-white/85"
+          className="h-8 flex-1 rounded-md bg-(--st-ink) text-xs font-medium text-(--st-bg) transition-colors hover:bg-(--st-ink)/85"
         >
           Open app
         </button>
@@ -1134,7 +1175,7 @@ function NodeCard({
           <button
             type="button"
             onClick={() => onSeed(id)}
-            className="h-8 flex-1 rounded-md border border-white/15 text-xs font-medium text-neutral-100 transition-colors hover:bg-white/10"
+            className="h-8 flex-1 rounded-md border border-(--st-fg)/15 text-xs font-medium text-(--st-ink) transition-colors hover:bg-(--st-fg)/10"
           >
             Seed
           </button>

@@ -63,7 +63,7 @@ export function ReleaseLanes({
     >
       <div
         aria-hidden
-        className="sticky top-0 z-10 grid items-center gap-1.5 bg-[#07070a]/95 px-2 py-2 text-[10px] uppercase tracking-[0.12em] text-neutral-500 backdrop-blur-md"
+        className="sticky top-0 z-10 grid items-center gap-1.5 bg-(--st-bg)/95 px-2 py-2 text-[10px] uppercase tracking-[0.12em] text-(--st-subtle) backdrop-blur-md"
         style={{ gridTemplateColumns: cols }}
       >
         <span>App</span>
@@ -90,7 +90,7 @@ export function ReleaseLanes({
               />
             )}
             {i === firstUngrouped && <GroupHeader name="Ungrouped" />}
-            <div className="border-t border-white/[0.05]">
+            <div className="border-t border-(--st-fg)/[0.05]">
               <button
                 type="button"
                 aria-expanded={open}
@@ -98,7 +98,7 @@ export function ReleaseLanes({
                 onClick={() => onSelect(open ? null : id)}
                 className={cn(
                   "grid w-full items-center gap-1.5 px-2 py-2 text-left transition-colors",
-                  open ? "bg-white/[0.08]" : "hover:bg-white/[0.04]",
+                  open ? "bg-(--st-fg)/[0.08]" : "hover:bg-(--st-fg)/[0.04]",
                 )}
                 style={{ gridTemplateColumns: cols }}
               >
@@ -109,11 +109,11 @@ export function ReleaseLanes({
                     style={{ background: STATUS_HEX[status] }}
                   />
                   <span className="min-w-0">
-                    <span className="line-clamp-2 block break-words font-display text-[12.5px] font-medium leading-tight text-neutral-50">
+                    <span className="line-clamp-2 block break-words font-display text-[12.5px] font-medium leading-tight text-(--st-ink)">
                       {title(id)}
                     </span>
                     {ttfb != null && (
-                      <span className="block text-[10px] text-neutral-500">
+                      <span className="block text-[10px] text-(--st-subtle)">
                         {Math.round(ttfb)}ms TTFB
                       </span>
                     )}
@@ -130,14 +130,14 @@ export function ReleaseLanes({
               </button>
               {open && spoke && (
                 <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-3 pt-1">
-                  <p className="min-w-0 font-sans text-xs text-neutral-300">
+                  <p className="min-w-0 font-sans text-xs text-(--st-ink-2)">
                     {spokeSentence(spoke)}
                   </p>
                   <div className="flex gap-2">
                     <button
                       type="button"
                       onClick={() => onOpen(id)}
-                      className="h-8 rounded-md bg-white px-3 font-sans text-xs font-medium text-neutral-900 transition-colors hover:bg-white/85"
+                      className="h-8 rounded-md bg-(--st-ink) px-3 font-sans text-xs font-medium text-(--st-bg) transition-colors hover:bg-(--st-ink)/85"
                     >
                       {openLabel}
                     </button>
@@ -145,7 +145,7 @@ export function ReleaseLanes({
                       <button
                         type="button"
                         onClick={() => onSeed(id)}
-                        className="h-8 rounded-md border border-white/15 px-3 font-sans text-xs font-medium text-neutral-100 transition-colors hover:bg-white/10"
+                        className="h-8 rounded-md border border-(--st-fg)/15 px-3 font-sans text-xs font-medium text-(--st-ink) transition-colors hover:bg-(--st-fg)/10"
                       >
                         Seed
                       </button>
@@ -169,12 +169,12 @@ function GroupHeader({ name, onOpen }: { name: string; onOpen?: () => void }) {
           <button
             type="button"
             onClick={onOpen}
-            className="font-sans text-[11px] font-medium text-neutral-400 underline-offset-2 hover:text-neutral-100 hover:underline"
+            className="font-sans text-[11px] font-medium text-(--st-muted) underline-offset-2 hover:text-(--st-ink) hover:underline"
           >
             {name}
           </button>
         ) : (
-          <span className="font-sans text-[11px] font-medium text-neutral-500">{name}</span>
+          <span className="font-sans text-[11px] font-medium text-(--st-subtle)">{name}</span>
         )}
       </span>
     </div>
@@ -189,7 +189,7 @@ function VersionPill({ node }: { node: SpokeNode | undefined }) {
     return (
       <span
        
-        className="flex h-6 items-center justify-center rounded-md border border-dashed border-white/10 text-neutral-600"
+        className="flex h-6 items-center justify-center rounded-md border border-dashed border-(--st-fg)/10 text-(--st-faint)"
       >
         —
       </span>
@@ -203,8 +203,8 @@ function VersionPill({ node }: { node: SpokeNode | undefined }) {
       className="flex h-6 min-w-0 items-center justify-center truncate rounded-md border px-1"
       style={
         node.fresh
-          ? { background: `${hex}24`, color: hex, borderColor: `${hex}55` }
-          : { color: hex, borderColor: `${hex}88` }
+          ? { background: `${hex}24`, color: `color-mix(in srgb, ${hex} 62%, var(--st-ink))`, borderColor: `${hex}55` }
+          : { color: `color-mix(in srgb, ${hex} 62%, var(--st-ink))`, borderColor: `${hex}88` }
       }
     >
       {node.version}

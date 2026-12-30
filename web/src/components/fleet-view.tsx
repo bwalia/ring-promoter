@@ -131,7 +131,7 @@ export function FleetView() {
               <Button
                 variant="outline"
                 size="sm"
-                className="h-8 border-white/15 bg-[#07070a]/70 text-xs text-neutral-100 backdrop-blur-md hover:bg-white/10"
+                className="h-8 border-(--st-fg)/15 bg-(--st-bg)/70 text-xs text-(--st-ink) backdrop-blur-md hover:bg-(--st-fg)/10"
                 onClick={() => setCreateOpen(true)}
               >
                 New ring
