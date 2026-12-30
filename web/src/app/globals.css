@@ -620,3 +620,28 @@ html:not(.dark) .mk {
   pointer-events: none;
 }
 }
+
+/* The Radar view stage (descent-stage.tsx, release-lanes.tsx): a dark
+   control-room void in dark mode, a quiet light stage in light mode. */
+.rp-stage {
+  --st-bg: #fafaf9;
+  --st-fg: #0a0a0a;
+  --st-ink: #0a0a0a;
+  --st-ink-2: #262626;
+  --st-muted: #525252;
+  --st-subtle: #6b6b6b;
+  --st-faint: #a3a3a3;
+  --st-star: #a3a3a3;
+  --st-vignette: rgba(0, 0, 0, 0.04);
+}
+.dark .rp-stage {
+  --st-bg: #07070a;
+  --st-fg: #ffffff;
+  --st-ink: #fafafa;
+  --st-ink-2: #e5e5e5;
+  --st-muted: #a3a3a3;
+  --st-subtle: #737373;
+  --st-faint: #525252;
+  --st-star: #ffffff;
+  --st-vignette: rgba(0, 0, 0, 0.55);
+}

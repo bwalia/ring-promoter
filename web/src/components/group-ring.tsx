@@ -150,7 +150,7 @@ export function GroupRing({
 
   return (
     <div
-      className="relative overflow-hidden rounded-2xl border border-black/20 bg-[#090909] dark:border-border"
+      className="rp-stage relative overflow-hidden rounded-2xl border border-border bg-(--st-bg)"
       onMouseEnter={(e) => {
         // Measure once per hover session — a getBoundingClientRect on every
         // mousemove forces layout while animations are running.
@@ -174,7 +174,7 @@ export function GroupRing({
         className="absolute inset-0"
         style={{
           backgroundImage:
-            "linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px)",
+            "linear-gradient(color-mix(in srgb, var(--st-fg) 3%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--st-fg) 3%, transparent) 1px, transparent 1px)",
           backgroundSize: "36px 36px",
         }}
       />
@@ -207,7 +207,7 @@ export function GroupRing({
       />
       <div
         aria-hidden
-        className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_52%,rgba(0,0,0,0.65)_100%)]"
+        className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_52%,var(--st-vignette)_100%)]"
       />
 
       <div
@@ -234,7 +234,7 @@ export function GroupRing({
               cy={C}
               r={112}
               fill="none"
-              stroke="#ffffff"
+              stroke="var(--st-fg)"
               strokeWidth="1"
               className="opacity-[0.045]"
             />
@@ -243,7 +243,7 @@ export function GroupRing({
               cy={C}
               r={130}
               fill="none"
-              stroke="#ffffff"
+              stroke="var(--st-fg)"
               strokeWidth="1"
               strokeDasharray="1 7"
               className="opacity-[0.09]"
@@ -259,7 +259,7 @@ export function GroupRing({
                 cy={C}
                 r={186}
                 fill="none"
-                stroke="#ffffff"
+                stroke="var(--st-fg)"
                 strokeWidth="1"
                 strokeDasharray="3 14"
                 className="opacity-[0.07]"
@@ -403,7 +403,7 @@ export function GroupRing({
                   it always fits inside the orbit. */}
               <p
                 className={cn(
-                  "line-clamp-2 break-words font-semibold leading-tight tracking-tight text-neutral-50",
+                  "line-clamp-2 break-words font-semibold leading-tight tracking-tight text-(--st-ink)",
                   group.name.length <= 10
                     ? "text-3xl md:text-4xl"
                     : "text-xl md:text-2xl",
@@ -414,7 +414,7 @@ export function GroupRing({
               <p className="text-sm font-medium" style={{ color: hex }}>
                 {summaryLine[aggregate]}
               </p>
-              <p className="text-xs text-neutral-500">
+              <p className="text-xs text-(--st-subtle)">
                 {members.length} Application{members.length === 1 ? "" : "s"}
               </p>
             </motion.div>
@@ -495,7 +495,7 @@ export function GroupRing({
                       )}
                       <span
                         className={cn(
-                          "relative size-3.5 rounded-full border-2 border-[#090909]",
+                          "relative size-3.5 rounded-full border-2 border-(--st-bg)",
                           status === "loading" && "animate-pulse",
                         )}
                         style={{
@@ -556,19 +556,19 @@ export function GroupRing({
                     type="button"
                     onClick={toggleFocus}
                     className={cn(
-                      "flex items-center gap-1.5 rounded-full border bg-white/[0.06] px-2 py-1 shadow-lg backdrop-blur-md transition-colors",
+                      "flex items-center gap-1.5 rounded-full border bg-(--st-fg)/[0.06] px-2 py-1 shadow-lg backdrop-blur-md transition-colors",
                       expanded
-                        ? "border-white/25 bg-white/[0.1]"
-                        : "border-white/10 hover:border-white/20",
+                        ? "border-(--st-fg)/25 bg-(--st-fg)/[0.1]"
+                        : "border-(--st-fg)/10 hover:border-(--st-fg)/20",
                     )}
                   >
                         <span
-                          className="flex size-4 shrink-0 items-center justify-center rounded-[5px] border bg-gradient-to-b from-white/15 to-white/5 text-[9px] font-semibold text-neutral-200"
+                          className="flex size-4 shrink-0 items-center justify-center rounded-[5px] border bg-gradient-to-b from-(--st-fg)/15 to-(--st-fg)/5 text-[9px] font-semibold text-(--st-ink-2)"
                           style={{ borderColor: `${shex}55` }}
                         >
                           {title(app)[0]?.toUpperCase()}
                         </span>
-                        <span className="max-w-28 truncate text-xs font-medium text-neutral-200">
+                        <span className="max-w-28 truncate text-xs font-medium text-(--st-ink-2)">
                           {title(app)}
                         </span>
                   </button>
@@ -607,17 +607,17 @@ function NodeCard({
   return (
     <div
       data-node-card
-      className="w-60 rounded-2xl border border-white/15 bg-white/[0.08] p-3.5 text-left shadow-2xl ring-1 ring-black/40 backdrop-blur-2xl"
+      className="w-60 rounded-2xl border border-(--st-fg)/15 bg-(--st-bg)/90 p-3.5 text-left shadow-2xl ring-1 ring-(--st-fg)/10 backdrop-blur-2xl"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <span
-            className="flex size-6 shrink-0 items-center justify-center rounded-md border bg-gradient-to-b from-white/15 to-white/5 text-[11px] font-semibold text-neutral-100"
+            className="flex size-6 shrink-0 items-center justify-center rounded-md border bg-gradient-to-b from-(--st-fg)/15 to-(--st-fg)/5 text-[11px] font-semibold text-(--st-ink)"
             style={{ borderColor: `${hex}55` }}
           >
             {title(app)[0]?.toUpperCase()}
           </span>
-          <p className="min-w-0 truncate text-sm font-semibold text-neutral-50">
+          <p className="min-w-0 truncate text-sm font-semibold text-(--st-ink)">
             {title(app)}
           </p>
         </div>
@@ -626,7 +626,7 @@ function NodeCard({
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="rounded-md p-0.5 text-neutral-400 hover:bg-white/10 hover:text-neutral-100"
+            className="rounded-md p-0.5 text-(--st-muted) hover:bg-(--st-fg)/10 hover:text-(--st-ink)"
           >
             <X aria-hidden className="size-3.5" />
           </button>
@@ -648,24 +648,24 @@ function NodeCard({
         </Row>
         <Row label="Version">
           {latest ? (
-            <span className="font-mono text-neutral-100">
+            <span className="font-mono text-(--st-ink)">
               {latest.current_version}
-              <span className="text-neutral-500"> · {latest.ring.name}</span>
+              <span className="text-(--st-subtle)"> · {latest.ring.name}</span>
             </span>
           ) : (
-            <span className="text-neutral-500">nothing deployed</span>
+            <span className="text-(--st-subtle)">nothing deployed</span>
           )}
         </Row>
         <Row label="Rings">
-          <span className="text-neutral-100">
+          <span className="text-(--st-ink)">
             {active.length === 0 ? "—" : `${healthy}/${active.length} healthy`}
           </span>
         </Row>
         <Row label="Last deploy">
           {lastDeploy ? (
-            <RelativeTime iso={lastDeploy} className="text-neutral-100" />
+            <RelativeTime iso={lastDeploy} className="text-(--st-ink)" />
           ) : (
-            <span className="text-neutral-500">never</span>
+            <span className="text-(--st-subtle)">never</span>
           )}
         </Row>
       </dl>
@@ -674,14 +674,14 @@ function NodeCard({
         <button
           type="button"
           onClick={() => onOpen(app)}
-          className="h-7 flex-1 rounded-md bg-white text-xs font-medium text-neutral-900 transition-colors hover:bg-white/85"
+          className="h-7 flex-1 rounded-md bg-(--st-ink) text-xs font-medium text-(--st-bg) transition-colors hover:bg-(--st-ink)/85"
         >
           Open
         </button>
         <button
           type="button"
           onClick={() => onSeed(app)}
-          className="h-7 flex-1 rounded-md border border-white/15 text-xs font-medium text-neutral-100 transition-colors hover:bg-white/10"
+          className="h-7 flex-1 rounded-md border border-(--st-fg)/15 text-xs font-medium text-(--st-ink) transition-colors hover:bg-(--st-fg)/10"
         >
           Seed
         </button>
@@ -699,7 +699,7 @@ function Row({
 }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <dt className="text-neutral-500">{label}</dt>
+      <dt className="text-(--st-subtle)">{label}</dt>
       <dd className="min-w-0 truncate text-right">{children}</dd>
     </div>
   );
