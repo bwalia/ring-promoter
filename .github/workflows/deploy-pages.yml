@@ -27,6 +27,10 @@ on:
       - "web/**"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
+  # Blog posts come from the OpsAPI CMS (web/src/lib/blog.ts) and are read at
+  # build time, so rebuild on a schedule to pick up newly published posts.
+  schedule:
+    - cron: "23 */3 * * *"
 
 permissions:
   contents: read
@@ -180,6 +184,28 @@ jobs:
             mkdir -p "site/videos/$slug"
             cp "$f" "site/videos/$slug/index.html"
           done
+          # The blog (posts from the OpsAPI CMS): /blog/ and /blog/<slug>/,
+          # laid out like the videos. "_" is the placeholder page the export
+          # needs when there are no posts; it is not published.
+          if [ ! -f web/out/blog.html ]; then
+            echo "::error::web/out/blog.html missing — the site menu links to /blog/" >&2
+            exit 1
+          fi
+          mkdir -p site/blog
+          cp web/out/blog.html site/blog/index.html
+          cp web/out/blog.txt site/blog.txt 2>/dev/null || true
+          if [ -d web/out/blog ]; then
+            cp -R web/out/blog/. site/blog/
+            rm -rf site/blog/_ site/blog/_.html site/blog/_.txt
+            for f in web/out/blog/*.html; do
+              [ -e "$f" ] || continue
+              slug=$(basename "$f" .html)
+              [ "$slug" = "_" ] && continue
+              mkdir -p "site/blog/$slug"
+              cp "$f" "site/blog/$slug/index.html"
+            done
+          fi
+          echo "blog posts published: $(find site/blog -mindepth 2 -name index.html | wc -l | tr -d ' ')"
           # Legal and support pages. Apple opens the privacy policy and support
           # URLs during App Store review and rejects a listing whose links
           # 404, so a missing page here blocks an iOS release — hence the

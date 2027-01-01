@@ -1,0 +1,129 @@
+<p>A team that deploys ten times a day without knowing how much failure its users will accept is moving fast with no brakes. CI/CD gives you speed, DevSecOps makes that speed safe, and error budgets tell you when to slow down.</p>
+<p>The seven levels below put those practices in a workable order. They are a practical framework, not an industry standard, and most teams will find they sit at different levels for different services.</p>
+
+<h2 id="glance">The seven levels at a glance</h2>
+<table><thead><tr><th>Level</th><th>Practice</th><th>You are there when</th><th>Main risk if you skip it</th></tr></thead><tbody>
+<tr><td>1</td><td><a href="#level-1">Version control and shared ownership</a></td><td>Everything needed to run the service is in Git</td><td>Nobody can say what changed</td></tr>
+<tr><td>2</td><td><a href="#level-2">Continuous integration</a></td><td>Every change is merged and tested at least daily</td><td>Late, painful merges</td></tr>
+<tr><td>3</td><td><a href="#level-3">Continuous delivery</a></td><td>Any good build can go live on demand, and come back out</td><td>Big, risky release days</td></tr>
+<tr><td>4</td><td><a href="#level-4">Infrastructure as code and GitOps</a></td><td>Environments rebuild from Git without manual steps</td><td>Drift between environments</td></tr>
+<tr><td>5</td><td><a href="#level-5">DevSecOps</a></td><td>Security checks run on every change and can block it</td><td>Vulnerabilities shipped at speed</td></tr>
+<tr><td>6</td><td><a href="#level-6">SLOs and error budgets</a></td><td>Reliability data decides whether you release</td><td>Arguments decided by opinion</td></tr>
+<tr><td>7</td><td><a href="#level-7">Platform and AI-assisted delivery</a></td><td>Teams get levels 1 to 6 by default, and AI works inside those controls</td><td>AI multiplies existing problems</td></tr>
+</tbody></table>
+
+<h2 id="level-1">Level 1: Version control and shared ownership</h2>
+<p>Put everything the service needs in Git: application code, database migrations, configuration, pipeline definitions and runbooks. Secrets are the exception. They belong in a secrets manager, with only a reference in the repository.</p>
+<p>The cultural half matters as much. Development and operations share responsibility for the running service, so the people who write a change also see how it behaves in production.</p>
+<p><strong>Move up when</strong> a new joiner can find out what changed last Tuesday, who approved it and why, without asking anyone.</p>
+
+<h2 id="level-2">Level 2: Continuous integration</h2>
+<p>Continuous integration means merging small changes into a shared main branch and testing every one. A build server running against month-old feature branches does not count.</p>
+<p>DORA’s guidance is to merge at least daily, keep feedback to about 10 minutes at most, and treat a broken build as the top priority. If it cannot be fixed quickly, revert the change that broke it.</p>
+<p><strong>Move up when</strong> the team trusts a green build enough to release it.</p>
+
+<h2 id="level-3">Level 3: Continuous delivery</h2>
+<p>Continuous delivery keeps the main branch releasable at all times. Build the artefact once, promote that same artefact through each environment, and make the production release a routine step.</p>
+<p>Reduce the impact of a bad release with three techniques:</p>
+<ul>
+<li><b>Canary releases</b> send a small share of traffic to the new version first.</li>
+<li><b>Feature flags</b> separate deploying code from switching it on.</li>
+<li><b>Automated rollback</b> returns to the last good version when health checks fail.</li>
+</ul>
+<p>Start measuring here. DORA now uses five delivery metrics:</p>
+<table><thead><tr><th>Group</th><th>Metric</th><th>What it tells you</th></tr></thead><tbody>
+<tr><td>Throughput</td><td>Change lead time</td><td>Time from commit to production</td></tr>
+<tr><td>Throughput</td><td>Deployment frequency</td><td>How often you deploy</td></tr>
+<tr><td>Throughput</td><td>Failed deployment recovery time</td><td>Time to recover from a deployment that needs immediate intervention</td></tr>
+<tr><td>Instability</td><td>Change fail rate</td><td>Share of deployments that need immediate intervention</td></tr>
+<tr><td>Instability</td><td>Deployment rework rate</td><td>Share of deployments that are unplanned and caused by a production incident</td></tr>
+</tbody></table>
+<p>Use them to track one service over time. DORA warns against turning them into targets or comparing very different applications.</p>
+<p><strong>Move up when</strong> releasing on a Friday afternoon is a business choice and not a technical fear.</p>
+
+<h2 id="level-4">Level 4: Infrastructure as code and GitOps</h2>
+<p>Infrastructure gets the same treatment as application code: written down, reviewed, tested and versioned. Tools such as Terraform, OpenTofu or Pulumi describe the infrastructure, and Argo CD or Flux keep Kubernetes clusters matched to Git.</p>
+<p>The OpenGitOps principles set the standard. Desired state is declarative, versioned and immutable, pulled automatically, and continuously reconciled.</p>
+<p>That last point is what sets GitOps apart from a script in a pipeline. If someone changes production by hand, the system notices the difference and corrects it.</p>
+<p><strong>Move up when</strong> you can rebuild an environment from Git and have done it recently.</p>
+
+<h2 id="level-5">Level 5: DevSecOps</h2>
+<p>DevSecOps moves security from a review at the end to automated checks on every change. The pipeline you built in levels 2 to 4 is what makes this practical.</p>
+<table><thead><tr><th>Pipeline stage</th><th>Security check</th><th>Sensible starting rule</th></tr></thead><tbody>
+<tr><td>Commit</td><td>Secret scanning</td><td>Block, and rotate any exposed secret</td></tr>
+<tr><td>Pull request</td><td>Static analysis and dependency scanning</td><td>Block new critical findings that have a fix</td></tr>
+<tr><td>Build</td><td>Image scan, software bill of materials, signed provenance</td><td>Block unsigned artefacts</td></tr>
+<tr><td>Infrastructure plan</td><td>Policy as code</td><td>Block public storage and open admin ports</td></tr>
+<tr><td>Staging</td><td>Dynamic testing</td><td>Raise a ticket, then block once the noise is low</td></tr>
+<tr><td>Production</td><td>Runtime detection and patching</td><td>Alert the team that owns the service</td></tr>
+</tbody></table>
+<p>Introduce each check in report-only mode, tune it, then let it block. A noisy gate teaches developers to look for the bypass.</p>
+<p>Two references help to structure the work. NIST’s Secure Software Development Framework covers the overall practices: version 1.1 is final, and version 1.2 was released as a draft in December 2025. SLSA covers build integrity, from basic provenance at Build Level 1, through signed provenance from a hosted platform at Level 2, to a hardened build platform at Level 3.</p>
+<p><strong>Move up when</strong> security findings reach the developer in the pull request, and exceptions have an owner and an expiry date.</p>
+
+<h2 id="level-6">Level 6: SLOs and error budgets</h2>
+<p>An error budget is the amount of failure you have agreed to accept. It turns the old argument between shipping features and protecting stability into a number both sides signed up to.</p>
+<p>There are three parts:</p>
+<ol>
+<li><b>Service level indicator (SLI):</b> good events divided by total events, such as successful checkout requests.</li>
+<li><b>Service level objective (SLO):</b> the target for that indicator, such as 99.9% over four weeks.</li>
+<li><b>Error budget:</b> 100% minus the SLO, so 0.1% in this case.</li>
+</ol>
+<p>For a service handling 1,000,000 requests in four weeks, a 99.9% SLO allows 1,000 failed requests. Measured as time, it allows about 40 minutes of full outage.</p>
+<h3>The policy is what gives it teeth</h3>
+<p>A budget with no consequences is only a dashboard. Google’s example policy is a good starting point:</p>
+<ul>
+<li><b>Within budget:</b> releases carry on as normal.</li>
+<li><b>Budget spent over the previous four weeks:</b> stop all changes except P0 fixes and security fixes until the service is back within its SLO.</li>
+<li><b>One incident uses more than 20% of the budget:</b> hold a postmortem with at least one P0 action.</li>
+</ul>
+<p>The security exemption links this level to level 5. A reliability freeze should never delay a vulnerability fix.</p>
+<p>Get product, development and operations to agree the SLO and the policy before you need them. Avoid a 100% target, because it leaves no room to change the service at all.</p>
+<h3>Alert on how fast the budget is burning</h3>
+<p>Burn rate is how quickly you are using the budget. A rate of 1 uses exactly all of it by the end of the window. Google’s recommended starting points for a 99.9% SLO are below. They assume a 30-day window, and the figures are almost the same over four weeks.</p>
+<table><thead><tr><th>Response</th><th>Long window</th><th>Short window</th><th>Burn rate</th><th>Budget used</th></tr></thead><tbody>
+<tr><td>Page someone</td><td>1 hour</td><td>5 minutes</td><td>14.4</td><td>2%</td></tr>
+<tr><td>Page someone</td><td>6 hours</td><td>30 minutes</td><td>6</td><td>5%</td></tr>
+<tr><td>Raise a ticket</td><td>3 days</td><td>6 hours</td><td>1</td><td>10%</td></tr>
+</tbody></table>
+<p>The first row looks like this as a Prometheus alert. It assumes you already record the error ratio for each window:</p>
+<pre><code>- alert: CheckoutErrorBudgetFastBurn
+  expr: |
+    checkout:error_ratio:rate1h &gt; (14.4 * 0.001)
+    and
+    checkout:error_ratio:rate5m &gt; (14.4 * 0.001)
+  labels:
+    severity: page
+  annotations:
+    summary: Checkout is burning its error budget at more than 14.4x</code></pre>
+<p>The same signal can stop a canary release automatically, which connects the budget back to the pipeline.</p>
+<p><strong>Move up when</strong> a release has been paused because of the budget and nobody argued about it.</p>
+
+<h2 id="level-7">Level 7: Platform and AI-assisted delivery</h2>
+<p>At level 7, a new service starts with the first six levels already in place. An internal platform provides templates with the pipeline, security checks, dashboards and a default SLO built in, so the safe route is also the easiest one.</p>
+<p>This is also where AI pays off. DORA’s 2025 research found that 90% of respondents use AI at work and that AI adoption goes with higher delivery throughput. It also goes with lower delivery stability. The report’s conclusion is that AI amplifies what is already there.</p>
+<p>More changes arriving faster need stronger controls, and levels 2 to 6 are those controls. Small batches and automated tests catch weak code, security gates catch unsafe code, and the error budget catches whatever gets through.</p>
+<h3>Where AI helps at each level</h3>
+<p>AI can assist at every level, provided a person or an automated check verifies the result.</p>
+<table><thead><tr><th>Level</th><th>Good use of AI</th><th>Check that stays in place</th></tr></thead><tbody>
+<tr><td>1</td><td>Summarise changes and draft runbooks</td><td>Owner reviews the text</td></tr>
+<tr><td>2</td><td>Suggest tests and explain failed builds</td><td>Tests must pass, and a person approves the merge</td></tr>
+<tr><td>3</td><td>Draft release notes and flag risky changes</td><td>Canary health decides the rollout</td></tr>
+<tr><td>4</td><td>Write infrastructure modules and explain plans</td><td>Policy as code, plus plan review</td></tr>
+<tr><td>5</td><td>Triage findings and propose fixes</td><td>Rescan and code review</td></tr>
+<tr><td>6</td><td>Summarise incidents and suggest likely causes</td><td>On-call engineer confirms the cause</td></tr>
+<tr><td>7</td><td>Carry out routine changes through the platform</td><td>Limited permissions, audit log and error budget</td></tr>
+</tbody></table>
+<p>Treat AI-written code like any other contribution. It goes through the same pipeline, with no shortcut. In the same DORA survey, 30% of respondents reported little or no trust in AI-generated code, so allow for the time that checking takes.</p>
+
+<h2 id="start">Where to start</h2>
+<p>Pick one service that matters and find its lowest weak level. Fix that before you buy a tool for a higher one.</p>
+<ol>
+<li>Score the service against the “you are there when” column, using evidence and not opinion.</li>
+<li>Close the lowest gap first. Security gates on a pipeline nobody trusts will be bypassed.</li>
+<li>Set one simple SLO early. You can measure reliability from level 2 onwards, even if the full policy waits until level 6.</li>
+<li>Review it every quarter using the five delivery metrics and the error budget together.</li>
+</ol>
+<p>The goal is not to reach level 7 everywhere. An internal reporting tool may be fine at level 3, while a payment service probably needs level 6. Choose the level the service needs, then make it routine.</p>
+
+<p><em>This article was written with AI assistance.</em></p>
