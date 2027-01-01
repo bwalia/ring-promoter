@@ -1,4 +1,4 @@
-import { topics, videos, type TopicId, type Video } from "@/content/videos";
+import { postVideos, topics, videos, type TopicId, type Video } from "@/content/videos";
 
 export { topics, videos };
 export type { TopicId, Video };
@@ -55,6 +55,15 @@ export function upNext(v: Video): Video {
   const i = featured.findIndex((f) => f.slug === v.slug);
   if (i >= 0 && i + 1 < featured.length) return featured[i + 1];
   return featured.find((f) => f.slug !== v.slug) ?? newest.find((o) => o.slug !== v.slug)!;
+}
+
+/** The videos listed for a blog post: its video version first, then related ones. */
+export function videosForPost(slug: string): Video[] {
+  return (postVideos[slug] ?? []).map((s) => {
+    const v = findVideo(s);
+    if (!v) throw new Error(`postVideos["${slug}"] names "${s}", which is not in the video library`);
+    return v;
+  });
 }
 
 export const SITE_URL = "https://www.ringpromoter.com";

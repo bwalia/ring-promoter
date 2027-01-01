@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BlogShell, PostMeta } from "@/components/blog/blog-shell";
 import { getPost, headings, listPosts, NO_POST_SLUG } from "@/lib/blog";
-import { SITE_URL } from "@/lib/videos";
+import { VideoCard } from "@/components/videos/video-card";
+import { VideoPlayer } from "@/components/videos/video-player";
+import { SITE_URL, videoHref, videosForPost } from "@/lib/videos";
 
 export const dynamicParams = false;
 
@@ -41,6 +43,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   const p = await getPost((await params).slug);
   if (!p) notFound();
   const toc = headings(p.html);
+  const [watch, ...moreVideos] = videosForPost(p.slug);
   const ld = {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
@@ -84,7 +87,23 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         )}
 
         <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_260px]">
-          <div className="mk-prose min-w-0 max-w-[46rem]" dangerouslySetInnerHTML={{ __html: p.html }} />
+          <div className="min-w-0 max-w-[46rem]">
+            {watch && (
+              <section aria-labelledby="watch-h" className="mb-10">
+                <h2 id="watch-h" className="mb-3 font-mono text-[11px] uppercase tracking-[0.12em] text-mk-subtle">
+                  Watch the video version · {watch.duration}
+                </h2>
+                <VideoPlayer video={watch} />
+                <p className="mt-3 text-[13px] text-mk-muted">
+                  {watch.tagline}{" "}
+                  <Link href={videoHref(watch)} className="font-medium text-mk-accent-text hover:underline">
+                    Chapters and details →
+                  </Link>
+                </p>
+              </section>
+            )}
+            <div className="mk-prose" dangerouslySetInnerHTML={{ __html: p.html }} />
+          </div>
           <aside className="hidden lg:block">
             <div className="sticky top-20 space-y-8">
               {toc.length > 1 && (
@@ -106,6 +125,21 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
             </div>
           </aside>
         </div>
+
+        {moreVideos.length > 0 && (
+          <section aria-labelledby="videos-h" className="mt-16">
+            <h2 id="videos-h" className="font-display text-xl font-bold text-mk-ink">
+              See these levels in Ring Promoter
+            </h2>
+            <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {moreVideos.map((v) => (
+                <li key={v.slug}>
+                  <VideoCard video={v} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section aria-labelledby="fits-h" className="mt-16 max-w-[46rem] rounded-2xl border border-mk-ink/[0.08] bg-mk-card p-6 sm:p-8">
           <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-mk-accent-text">Ring Promoter</p>

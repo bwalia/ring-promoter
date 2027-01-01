@@ -577,3 +577,17 @@ export const videos: Video[] = [
     keywords: ["overview","product tour","rings","health gates","rollback","audit","kubernetes","vm","go binary"],
   },
 ];
+
+// Videos shown on a blog post's page, by post slug (blog/posts/<slug>.json).
+// The first one is the post's video version and gets a player; the rest are
+// listed as related videos. Every slug must be in `videos` above.
+export const postVideos: Record<string, string[]> = {
+  "seven-levels-of-devops": [
+    "seven-levels-of-devops", // the same seven levels, on a live app
+    "undo-a-bad-release", // level 3: rollback
+    "leaked-secret-stops-the-release", // level 5: secret scanning as a gate
+    "devsecops-26-critical-cves-to-zero", // level 5: image CVEs
+    "grafana-go-no-go-gates", // level 6: reliability data decides the release
+    "ai-crew-safe-to-ship", // level 7: AI inside the controls
+  ],
+};
