@@ -29,6 +29,12 @@ ingress:
   # (k3s1 sits behind the wslproxy edge; pop0 is the POP for these hosts).
   externalDnsTarget: lon1.pop0.uk
   tls: false
+  # Only these exact paths are public. Do NOT publish "/" as a Prefix: kuard's
+  # /fs/ page serves the container's whole filesystem, and its /mem page can
+  # allocate memory on request. Use `kubectl port-forward` for the full UI.
+  exactPaths:
+    - /
+    - /healthy
 
 # kuard does NOT expose a Prometheus /metrics endpoint, so scraping is off by
 # default. Kept for chart consistency with the other training apps.
