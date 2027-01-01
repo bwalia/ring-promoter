@@ -1,6 +1,7 @@
 // The public site's one menu, used by the landing page, the video library,
-// the legal pages and (as static HTML) /compare/. Change it here; the compare
-// page's copy is in web/public/compare/index.html and must be kept in step.
+// the legal pages, the blog and (as static HTML) /compare/ and /technotes/. Change
+// it here; the static pages' copies in web/public/compare/ and web/public/technotes/
+// must be kept in step.
 //
 // Links are written for the public site, where "/" is the landing page, so
 // in-page sections are "/#…" and work from every page.
@@ -23,6 +24,7 @@ export const SITE_NAV: NavItem[] = [
     ],
   },
   { label: "Technotes", href: "/technotes/" },
+  { label: "Blog", href: "/blog/" },
   { label: "Videos", href: "/videos/" },
   { label: "What's new", href: "/#releases" },
   { label: "Compare", href: "/compare/" },

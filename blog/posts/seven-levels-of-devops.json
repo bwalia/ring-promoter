@@ -1,0 +1,10 @@
+{
+  "slug": "seven-levels-of-devops",
+  "title": "The seven levels of DevOps: from CI/CD to DevSecOps and error budgets",
+  "excerpt": "CI/CD gives you speed, DevSecOps makes that speed safe, and error budgets tell you when to slow down. Seven levels that put those practices in a workable order.",
+  "author_name": "Balinder Walia",
+  "tags": ["DevOps", "CI/CD", "DevSecOps", "SRE", "error budgets", "DORA"],
+  "seo_title": "The seven levels of DevOps: CI/CD, DevSecOps, error budgets",
+  "seo_description": "A practical seven-level path from version control and CI/CD to DevSecOps, SLOs, error budgets and AI-assisted delivery, with checks for each level.",
+  "seo_keywords": "DevOps maturity, CI/CD, DevSecOps, error budget, SLO, DORA metrics, GitOps, AI-assisted delivery"
+}
