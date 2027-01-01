@@ -62,6 +62,19 @@ protocol RingPromoterAPI: Sendable {
 
     // MARK: Groups
 
+    /// `POST /api/promote/batch` — promote several apps from one ring with a
+    /// single production password. With `stages` the promotion is ordered:
+    /// each step starts only after the one before it deployed healthily.
+    func batchPromote(
+        apps: [String], stages: [[String]]?, fromRing: String, crCode: String?, password: String?
+    ) async throws(APIError) -> BatchPromoteResponse
+
+    /// `POST /api/promote/plan` — the suggested order (dependency map, or AI).
+    func promotionPlan(apps: [String], fromRing: String, ai: Bool) async throws(APIError) -> PromotionPlan
+
+    /// `GET /api/promote/rollouts/{id}`
+    func rollout(id: String) async throws(APIError) -> Rollout
+
     func groups() async throws(APIError) -> [AppGroup]
     func createGroup(name: String, apps: [String]) async throws(APIError) -> AppGroup
     func updateGroup(id: String, name: String, apps: [String]) async throws(APIError) -> AppGroup
@@ -134,6 +147,16 @@ extension RingPromoterAPI {
         throw .notFound("not supported")
     }
     func requestFix(app: String, blockerID: String) async throws(APIError) { throw .notFound("not supported") }
+
+    func batchPromote(
+        apps: [String], stages: [[String]]?, fromRing: String, crCode: String?, password: String?
+    ) async throws(APIError) -> BatchPromoteResponse {
+        throw .notFound("This control plane can't promote a group in one go yet.")
+    }
+    func promotionPlan(apps: [String], fromRing: String, ai: Bool) async throws(APIError) -> PromotionPlan {
+        throw .notFound("not supported")
+    }
+    func rollout(id: String) async throws(APIError) -> Rollout { throw .notFound("not supported") }
 
     func seed(
         app: String, ring: String, version: String, crCode: String?, password: String?,

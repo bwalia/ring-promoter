@@ -941,3 +941,54 @@ export interface MissionDraft {
   mission: MissionSpec;
   why: string;
 }
+
+/** One app's outcome in POST /api/promote/batch. */
+export interface BatchPromoteResult {
+  app: string;
+  /** Set when the promotion started. */
+  job_id?: string;
+  /** Why this app did not start (gate closed, nothing to promote, …). */
+  error?: string;
+  status?: number;
+}
+
+export interface BatchPromoteResponse {
+  from_ring: string;
+  to_ring: string;
+  started: number;
+  results: BatchPromoteResult[];
+  /** Set for an ordered (staged) promotion; follow it at /api/promote/rollouts/{id}. */
+  rollout_id?: string;
+  rollout?: RolloutView;
+}
+
+/** A suggested order for a group promotion (POST /api/promote/plan). */
+export interface PromotionOrder {
+  stages: string[][];
+  /** "topology" (dependency map) or "ai" (model, checked against the map). */
+  source: "topology" | "ai";
+  summary?: string;
+  reasons?: Record<string, string>;
+}
+
+export interface PromotionPlanResponse {
+  order: PromotionOrder;
+  ai_available: boolean;
+  /** Why the AI's order was not used (the dependency order is returned). */
+  ai_error?: string;
+}
+
+export type RolloutStepStatus = "waiting" | "running" | "success" | "failed" | "skipped";
+
+export interface RolloutView {
+  id: string;
+  from_ring: string;
+  to_ring: string;
+  status: "running" | "success" | "failed";
+  stages: {
+    status: RolloutStepStatus;
+    apps: { app: string; status: RolloutStepStatus; job_id?: string; error?: string }[];
+  }[];
+  started_at: string;
+  finished_at?: string;
+}

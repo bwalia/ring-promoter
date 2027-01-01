@@ -35,6 +35,9 @@ import type {
   StartPipelineRequest,
   TopologyResponse,
   VersionsResponse,
+  BatchPromoteResponse,
+  PromotionPlanResponse,
+  RolloutView,
 } from "@/lib/types";
 
 /**
@@ -324,6 +327,32 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ from_ring: fromRing, ...gateBody(opts) }),
     }),
+
+  // Promote several apps from the same ring in one request. The production
+  // password (when the target is production) is checked once for the batch;
+  // each app still gets its own gates, job, health checks and rollback.
+  // With stages, the promotion is ordered: each step starts only after the
+  // one before it fully succeeded.
+  batchPromote: (
+    target: { apps: string[] } | { stages: string[][] },
+    fromRing: string,
+    opts: Pick<GateOpts, "password" | "crCode" | "srCode"> = {},
+  ) =>
+    request<BatchPromoteResponse>(`/api/promote/batch`, {
+      method: "POST",
+      body: JSON.stringify({ ...target, from_ring: fromRing, ...gateBody(opts) }),
+    }),
+
+  // Suggested order for a group promotion: the dependency map's, or with
+  // ai=true the model's (checked against the map server-side).
+  promotionPlan: (apps: string[], fromRing: string, ai = false) =>
+    request<PromotionPlanResponse>(`/api/promote/plan`, {
+      method: "POST",
+      body: JSON.stringify({ apps, from_ring: fromRing, ...(ai ? { ai: true } : {}) }),
+    }),
+
+  rollout: (id: string) =>
+    request<RolloutView>(`/api/promote/rollouts/${encodeURIComponent(id)}`),
 
   // ---- promotion-policy gates ----
 

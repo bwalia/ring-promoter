@@ -865,12 +865,26 @@ function ProdPasswordField({
 }) {
   return (
     <div className="space-y-2">
+      {/* A fixed username makes this a credential the browser's password
+          manager / iCloud Keychain can save and fill; the dialog itself is
+          still the final confirmation before anything deploys. */}
+      <input
+        type="text"
+        name="username"
+        autoComplete="username"
+        value="production"
+        readOnly
+        tabIndex={-1}
+        aria-hidden
+        className="sr-only"
+      />
       <Label htmlFor={id}>Production password</Label>
       <Input
         id={id}
+        name="password"
         ref={inputRef}
         type="password"
-        autoComplete="off"
+        autoComplete="current-password"
         autoFocus={autoFocus}
         value={value}
         // onInput as well as onChange: some password managers fill the field

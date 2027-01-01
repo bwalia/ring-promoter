@@ -59,6 +59,7 @@ final class InstanceStore {
     /// Remove a record and its token together.
     func remove(_ instance: Instance) {
         try? Keychain.delete(for: instance.keychainAccount)
+        try? Keychain.deleteProductionPassword(for: instance.keychainAccount)
         instances.removeAll { $0.id == instance.id }
         if activeID == instance.id {
             activeID = nil

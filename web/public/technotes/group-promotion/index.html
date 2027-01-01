@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Promote a whole group with one password — Technotes</title>
+<meta name="description" content="Promote every app in a group to the next ring in one go: one production password, steps that wait for each other, an order from the dependency map or the AI, and a final human confirmation.">
+<link rel="canonical" href="https://www.ringpromoter.com/technotes/group-promotion/">
+<meta property="og:title" content="Promote a whole group with one password — Technotes"><meta property="og:description" content="Promote every app in a group to the next ring in one go: one production password, steps that wait for each other, an order from the dependency map or the AI, and a final human confirmation."><meta property="og:type" content="article">
+<link rel="icon" href="/favicon.ico">
+<script src="/technotes/theme.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400..700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/technotes/technotes.css">
+</head>
+<body>
+  <!-- The site-wide menu. Keep in step with web/src/components/site-nav.ts. -->
+  <header class="top"><div class="wrap">
+    <a class="brand" href="/"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="2 3.2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="var(--fg)" stroke-width="1.5"/><circle cx="12" cy="12" r="1.6" fill="var(--fg)"/></svg>Ring Promoter</a>
+    <nav class="site-nav" aria-label="Main">
+      <details><summary>Product</summary><div class="dd"><a href="/#why">Why rings</a><a href="/#protocol">How a release travels</a><a href="/#gates">The gates that decide</a><a href="/#gate">Production stays human</a><a href="/#live-ops">Run it day to day</a><a href="/#deployers">Fits your stack</a><a href="/#ios">iPhone &amp; iPad app</a></div></details>
+      <a href="/technotes/" aria-current="page">Technotes</a>
+      <a href="/blog/">Blog</a>
+      <a href="/videos/">Videos</a>
+      <a href="/#releases">What's new</a>
+      <a href="/compare/">Compare</a>
+      <details><summary>Resources</summary><div class="dd"><a href="/#faq">FAQ</a><a href="/#roadmap">Roadmap</a><a href="/support/">Support</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="https://github.com/bwalia/ring-promoter" target="_blank" rel="noreferrer">GitHub ↗</a><a href="https://www.youtube.com/@balinderwalia" target="_blank" rel="noreferrer">YouTube ↗</a></div></details>
+    </nav>
+    <form class="vsearch" action="/videos/" method="get" role="search"><label class="sr" for="nav-q">Search videos</label><input id="nav-q" name="q" type="search" placeholder="Search videos"></form>
+    <a class="console" href="https://ring-promoter.fictionally.org/">Open the console</a>
+  </div></header>
+
+<main>
+<div class="hero"><div class="wrap">
+  <p class="eyebrow">Technote 13 · Group promotion</p>
+  <h1>A whole group to production, with one password.</h1>
+  <p class="lead">A platform is rarely one service. Group promotion moves every app in a group to the next ring in one go, in the order they need, asks for the production password once, and still ends on a human confirmation before anything reaches production.</p>
+  <p class="chips"><span class="chip">one password per group</span><span class="chip">steps that wait for each other</span><span class="chip">dependency-map order</span><span class="chip">AI-suggested, checked</span><span class="chip">final confirmation</span></p>
+  <nav class="toc" aria-label="On this page"><a href="#one">1 · One dialog, one password</a><a href="#order">2 · In the right order</a><a href="#ai">3 · The AI suggests, the map decides</a><a href="#saved">4 · Saved passwords, still a human yes</a><a href="#api">5 · The API</a><a href="#gain">What you gain</a></nav>
+</div></div>
+
+<section class="band" id="one"><div class="wrap">
+  <p class="eyebrow">1 · Group promotion</p>
+  <h2>One dialog, one password</h2>
+  <div style="margin-top:20px">
+<p>On a group's page, <b>Promote group</b> opens one dialog for the whole group. Pick the hop (for example acc → prod) and every app that is ready is ticked, with the version it will move. Apps that can't move say why: nothing deployed in the source ring, the target already runs that version, or a deploy is already running.</p>
+<p>When the target is production, the production password is asked for <b>once</b>, for the whole group. The server checks it once; nothing is relaxed after that. Every app still passes its own gates (maintenance windows, sign-offs, change requests, Grafana, the AI crew, security) and gets its own job, health checks and automatic rollback. Overriding a no-go stays a per-app decision, made in that app's own promote dialog.</p></div>
+</div></section>
+<section class="band alt" id="order"><div class="wrap">
+  <p class="eyebrow">2 · Group promotion</p>
+  <h2>In the right order</h2>
+  <div style="margin-top:20px">
+<p>Turn on <b>Promote in order</b> and the group goes in steps. Apps in a step promote in parallel; the next step starts only when every app before it has deployed <em>and</em> passed its health checks.</p>
+<div class="tablewrap"><table class="facts"><thead><tr><th>Step</th><th>Apps</th><th>Why here</th></tr></thead><tbody>
+<tr><td><b>1</b></td><td>DB migration · Redis cache · docs site</td><td>Nothing they need comes first</td></tr>
+<tr><td><b>2</b></td><td>API · order worker</td><td>They use the database and the cache</td></tr>
+<tr><td><b>3</b></td><td>Web storefront</td><td>It calls the API</td></tr>
+</tbody></table></div>
+<p class="muted" style="margin-top:12px">If an app fails, the promoter has already rolled it back; the rollout stops and every later app is marked skipped, never deployed. Gates are re-checked as each step starts, and if any app is blocked before the first step, nothing starts at all.</p></div>
+</div></section>
+<section class="band" id="ai"><div class="wrap">
+  <p class="eyebrow">3 · Group promotion</p>
+  <h2>The AI suggests, the map decides</h2>
+  <div style="margin-top:20px">
+<p>The first order comes from the dependency map (<code>depends_on</code> in config plus edges drawn in the console): each app goes after what it depends on. <b>Suggest order with AI</b> asks the configured model to refine it with what the map can't see, such as a schema migration that must land before the services that read the database.</p>
+<p>The model's answer is never taken on trust. It must name every app exactly once and respect every dependency edge; an app it left out goes in a final step, and an answer that still breaks an edge is rejected, with the dependency order used instead. You can also move any app between steps yourself, and the server checks that order the same way.</p></div>
+</div></section>
+<section class="band alt" id="saved"><div class="wrap">
+  <p class="eyebrow">4 · Group promotion</p>
+  <h2>Saved passwords, still a human yes</h2>
+  <div style="margin-top:20px">
+<p><b>On the web</b>, the production password field is a normal login-style field, so your browser's password manager or iCloud Keychain can save and fill it. Promoting to production always ends on a final confirmation that lists every app, version and step.</p>
+<p><b>On iPhone and iPad</b>, <b>Remember on this device</b> keeps the password in the Keychain: this device only, never in a backup, and saved only after the server accepted it. Each later use is released by Face ID or the passcode, so a saved password leaves just the final confirmation. If the password changes, the saved copy is forgotten and the field comes back.</p>
+<p><a class="btn primary" href="/videos/group-promotion-one-password/">Watch group promotion on web and iPhone →</a></p></div>
+</div></section>
+<section class="band" id="api"><div class="wrap">
+  <p class="eyebrow">5 · Group promotion</p>
+  <h2>The API</h2>
+  <div style="margin-top:20px">
+<div class="tablewrap"><table class="facts"><thead><tr><th>Call</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>POST /api/promote/plan</code></td><td><code>{"apps":[…],"from_ring":"acc","ai":true}</code> → the suggested steps, where each app's place comes from and why</td></tr>
+<tr><td><code>POST /api/promote/batch</code></td><td><code>{"apps":[…]}</code> promotes all at once; <code>{"stages":[[…],[…]]}</code> promotes in order and returns a <code>rollout_id</code>. The production password goes in <code>password</code>, once.</td></tr>
+<tr><td><code>GET /api/promote/rollouts/{id}</code></td><td>Live progress: each step and app as waiting, running, success, failed or skipped, with its job</td></tr>
+</tbody></table></div></div>
+</div></section>
+<section class="band" id="gain"><div class="wrap narrow">
+  <p class="eyebrow">What you gain</p>
+  <h2>Why it belongs in your toolkit</h2>
+  <ul class="gains"><li>A platform release in one action instead of one per service</li><li>Migrations and backends land before what depends on them</li><li>A failure stops the rollout instead of spreading</li><li>One password typed, and still a human yes before production</li></ul>
+</div></section>
+
+<section class="band alt"><div class="wrap next">
+  <div><p class="eyebrow">Keep reading</p><h2 style="font-size:1.4rem">Back to Technote 01: the conveyor belts</h2></div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><a class="btn ghost" href="/technotes/">All technotes</a><a class="btn primary" href="/technotes/conveyor-belts/">Next →</a></div>
+</div></section>
+</main>
+<footer class="site"><div class="wrap">
+  <span>Ring Promoter — a control plane for release promotion · <span class="mono">int → test → acc → prod</span></span>
+  <span><a href="/technotes/">Technotes</a> · <a href="/blog/">Blog</a> · <a href="/videos/">Videos</a> · <a href="/support/">Support</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="https://github.com/bwalia/ring-promoter">GitHub ↗</a></span>
+</div></footer>
+</body></html>
