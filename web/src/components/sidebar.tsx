@@ -7,6 +7,7 @@ import {
   FolderPlus,
   GraduationCap,
   History,
+  Bookmark,
   Layers,
   type LucideIcon,
   MoreHorizontal,
@@ -18,6 +19,7 @@ import {
   Workflow,
 } from "lucide-react";
 import { GroupDialog } from "@/components/group-dialog";
+import { matchesAppQuery, parseAppQuery } from "@/lib/app-filter";
 import { Button } from "@/components/ui/button";
 import {
   Collapsible,
@@ -65,7 +67,7 @@ export function Sidebar({
   const apps = data?.apps ?? [];
   const [filter, setFilter] = useState("");
   const [groupDialog, setGroupDialog] = useState<
-    { open: boolean; group?: AppGroup }
+    { open: boolean; group?: AppGroup; initialApps?: string[] }
   >({ open: false });
 
   const favorites = usePrefsStore((s) => s.favorites);
@@ -84,15 +86,18 @@ export function Sidebar({
 
   const q = filter.trim().toLowerCase();
   const title = useAppTitle();
-  const match = (a: string) =>
-    a.toLowerCase().includes(q) || title(a).toLowerCase().includes(q);
+  // Same keyword / wildcard syntax as the Radar filter: nebula*, *api, -test.
+  const parsedFilter = parseAppQuery(filter);
+  const match = (a: string) => matchesAppQuery(parsedFilter, [a, title(a)]);
   const known = (a: string) => apps.includes(a);
 
   const favApps = favorites.filter(known).filter(match);
   const allApps = apps.filter(match);
   // A group whose NAME matches shows all its members; otherwise it shows the
   // members that match, and hides when none do.
-  const groupNameMatch = (g: AppGroup) => !q || g.name.toLowerCase().includes(q);
+  const groupNameMatch = (g: AppGroup) =>
+    !q ||
+    (parsedFilter.include.length > 0 && matchesAppQuery(parsedFilter, [g.name]));
   const shownGroups = groups.filter(
     (g) => groupNameMatch(g) || g.apps.some((a) => known(a) && match(a)),
   );
@@ -175,6 +180,16 @@ export function Sidebar({
               active={selectedView === "activity"}
               onClick={() => {
                 selectView("activity");
+                onNavigate?.();
+              }}
+            />
+            <PlaceButton
+              icon={Bookmark}
+              label="Links"
+              hint="Every service's links, searchable"
+              active={selectedView === "links"}
+              onClick={() => {
+                selectView("links");
                 onNavigate?.();
               }}
             />
@@ -296,7 +311,20 @@ export function Sidebar({
               id="all"
               label="Applications"
               action={
-                groups.length === 0 ? (
+                q && allApps.length > 0 ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 gap-1 px-1.5 text-[11px] normal-case tracking-normal"
+                    aria-label={`Make a group from the ${allApps.length} matching apps`}
+                    onClick={() =>
+                      setGroupDialog({ open: true, initialApps: allApps })
+                    }
+                  >
+                    <FolderPlus aria-hidden className="size-3.5" />
+                    Group {allApps.length}
+                  </Button>
+                ) : groups.length === 0 ? (
                   <Button
                     variant="ghost"
                     size="icon"
@@ -327,6 +355,7 @@ export function Sidebar({
         <GroupDialog
           open
           group={groupDialog.group}
+          initialApps={groupDialog.initialApps}
           apps={apps}
           onOpenChange={(open) => setGroupDialog((s) => ({ ...s, open }))}
         />

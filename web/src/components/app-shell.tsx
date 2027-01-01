@@ -9,6 +9,7 @@ import { ClusterDialogs } from "@/components/clusters";
 import { CommandPalette } from "@/components/command-palette";
 import { Dashboard } from "@/components/dashboard/dashboard";
 import { FleetView } from "@/components/fleet-view";
+import { LinksView } from "@/components/links-view";
 import { GroupView } from "@/components/group-view";
 import { LearnSheet } from "@/components/learn-sheet";
 import { PipelineView } from "@/components/pipelines/pipeline-view";
@@ -99,8 +100,8 @@ export function AppShell() {
     const viewParam = params.get("view");
     const tabParam = params.get("tab");
     if (isAppTab(tabParam)) setAppTab(tabParam);
-    if (viewParam === "activity") {
-      selectView("activity");
+    if (viewParam === "activity" || viewParam === "links") {
+      selectView(viewParam);
     } else if (pipelineParam) {
       selectPipeline(pipelineParam);
     } else if (groupParam) {
@@ -277,6 +278,8 @@ export function AppShell() {
         >
           {selectedView === "activity" ? (
             <ActivityView />
+          ) : selectedView === "links" ? (
+            <LinksView />
           ) : selectedPipeline ? (
             activePipeline ? (
               <PipelineView key={activePipeline.name} pipeline={activePipeline} />
