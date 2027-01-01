@@ -22,6 +22,8 @@ spec:
         prometheus.io/port: {{ .Values.metrics.port | quote }}
       {{- end }}
     spec:
+      # kuard never calls the Kubernetes API, and its /fs/ page would expose the token.
+      automountServiceAccountToken: false
       containers:
         - name: {{ include "app.name" . }}
           # Upstream KUARD image; the tag (blue/green) is the promoted "version".

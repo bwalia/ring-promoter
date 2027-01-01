@@ -18,13 +18,15 @@ spec:
     - host: {{ include "app.host" . | quote }}
       http:
         paths:
-          - path: /
-            pathType: Prefix
+          {{- range .Values.ingress.exactPaths }}
+          - path: {{ . | quote }}
+            pathType: Exact
             backend:
               service:
-                name: {{ include "app.fullname" . }}
+                name: {{ include "app.fullname" $ }}
                 port:
-                  number: {{ .Values.service.port }}
+                  number: {{ $.Values.service.port }}
+          {{- end }}
   {{- if .Values.ingress.tls }}
   tls:
     - hosts:

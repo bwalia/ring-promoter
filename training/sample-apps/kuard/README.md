@@ -29,6 +29,14 @@ version.
 | `/`        | kuard web UI (env, liveness, memory, etc.)           |
 | `/healthy` | Liveness + readiness — `200 OK`, **no version field** |
 
+Only these two paths are public (`ingress.exactPaths`). The rest of the UI,
+including `/fs/` (the container's filesystem) and `/mem`, returns 404 from
+outside, and the home page loads without its scripts and styles. For the full UI:
+
+```bash
+kubectl -n kuard-prod port-forward deploy/kuard 8080:8080
+```
+
 ## Run it locally
 
 ```bash
