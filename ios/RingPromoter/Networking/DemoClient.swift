@@ -145,6 +145,36 @@ actor DemoClient: RingPromoterAPI {
         return startJob(app: app, action: .seed, target: ring, from: nil, version: trimmed)
     }
 
+    /// Demo group promotion: one password check, then every app is started
+    /// (the demo world has no ordered rollouts; each app is its own job).
+    func batchPromote(
+        apps: [String], stages: [[String]]?, fromRing: String, crCode: String?, password: String?
+    ) async throws(APIError) -> BatchPromoteResponse {
+        guard let next = world.pipeline.next(after: fromRing) else {
+            throw .badRequest("no next ring: already at the last ring")
+        }
+        if world.pipeline.isProduction(next.name), world.apps.prodProtected {
+            try checkPassword(password)
+        }
+        let all = stages.map { $0.flatMap { $0 } } ?? apps
+        var results: [BatchPromoteResult] = []
+        for app in all {
+            do {
+                let id = try await promote(
+                    app: app, fromRing: fromRing, crCode: crCode, password: password
+                )
+                results.append(BatchPromoteResult(app: app, jobID: id, error: nil))
+            } catch {
+                results.append(BatchPromoteResult(app: app, jobID: nil, error: error.userMessage))
+            }
+        }
+        return BatchPromoteResponse(
+            fromRing: fromRing, toRing: next.name,
+            started: results.filter { $0.jobID != nil }.count,
+            results: results, rolloutID: nil, rollout: nil
+        )
+    }
+
     func promote(
         app: String, fromRing: String, crCode: String?, password: String?
     ) async throws(APIError) -> String {

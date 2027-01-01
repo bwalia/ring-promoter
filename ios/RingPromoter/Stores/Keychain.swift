@@ -1,7 +1,8 @@
 import Foundation
 import Security
 
-/// Keychain storage for API tokens.
+/// Keychain storage for API tokens, and for production passwords an operator
+/// explicitly asked the app to remember.
 ///
 /// Tokens never go in `UserDefaults`, are never written to a log, and are
 /// never included in the widget snapshot. Items ask for
@@ -59,9 +60,31 @@ enum Keychain {
     /// The service under which all Ring Promoter tokens live.
     static let service = "org.fictionally.ringpromoter.token"
 
+    /// The service for production passwords an operator chose to remember.
+    /// Kept apart from tokens so forgetting one never touches the other. The
+    /// app only hands a saved password to a request after a fresh Face ID /
+    /// passcode check (see `ActionSheetView.submit`).
+    static let productionPasswordService = "org.fictionally.ringpromoter.prod-password"
+
     static func save(token: String, for instanceID: String) throws {
-        guard let data = token.data(using: .utf8) else { throw Failure.unexpectedData }
-        var query = baseQuery(for: instanceID)
+        try save(secret: token, for: instanceID, service: service)
+    }
+
+    static func saveProductionPassword(_ password: String, for instanceID: String) throws {
+        try save(secret: password, for: instanceID, service: productionPasswordService)
+    }
+
+    static func productionPassword(for instanceID: String) throws -> String? {
+        try secret(for: instanceID, service: productionPasswordService)
+    }
+
+    static func deleteProductionPassword(for instanceID: String) throws {
+        try deleteEverywhere(baseQuery(for: instanceID, service: productionPasswordService))
+    }
+
+    private static func save(secret: String, for instanceID: String, service: String) throws {
+        guard let data = secret.data(using: .utf8) else { throw Failure.unexpectedData }
+        var query = baseQuery(for: instanceID, service: service)
         // Replace rather than duplicate: SecItemAdd on an existing account
         // fails with errSecDuplicateItem. Cleared from both keychains, so a
         // token written before this build had a team identifier cannot linger
@@ -77,7 +100,11 @@ enum Keychain {
     /// Returns nil when no token is stored — a missing token is an ordinary
     /// state (a newly added instance), not an error.
     static func token(for instanceID: String) throws -> String? {
-        var query = baseQuery(for: instanceID)
+        try secret(for: instanceID, service: service)
+    }
+
+    private static func secret(for instanceID: String, service: String) throws -> String? {
+        var query = baseQuery(for: instanceID, service: service)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
 
@@ -98,16 +125,18 @@ enum Keychain {
     }
 
     static func delete(for instanceID: String) throws {
-        try deleteEverywhere(baseQuery(for: instanceID))
+        try deleteEverywhere(baseQuery(for: instanceID, service: service))
     }
 
     /// Removes every token this app stored. Used by "Forget everything" in
     /// Settings.
     static func deleteAll() throws {
-        try deleteEverywhere([
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-        ])
+        for svc in [service, productionPasswordService] {
+            try deleteEverywhere([
+                kSecClass as String: kSecClassGenericPassword,
+                kSecAttrService as String: svc,
+            ])
+        }
     }
 
     /// Gone from both keychains counts as gone. Only a real error — not
@@ -140,7 +169,7 @@ enum Keychain {
         return operation(query as CFDictionary)
     }
 
-    private static func baseQuery(for instanceID: String) -> [String: Any] {
+    private static func baseQuery(for instanceID: String, service: String) -> [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,

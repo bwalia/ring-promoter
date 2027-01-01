@@ -39,6 +39,11 @@ struct ActionSheetView: View {
 
     @State private var crCode = ""
     @State private var password = ""
+    /// A production password for this instance is remembered in the
+    /// Keychain. It is only read out after a fresh Face ID / passcode check.
+    @State private var hasSavedPassword = false
+    /// Remember the typed password in the Keychain once the server accepts it.
+    @State private var rememberPassword = false
     @State private var seedVersion = ""
     @State private var typedAppName = ""
     @State private var isSubmitting = false
@@ -118,7 +123,7 @@ struct ActionSheetView: View {
         if requirements.changeRequestCode, crCode.trimmingCharacters(in: .whitespaces).isEmpty {
             return false
         }
-        if requirements.productionPassword, password.isEmpty { return false }
+        if requirements.productionPassword, password.isEmpty, !hasSavedPassword { return false }
         if case .seed = request.kind, versionInFlight.isEmpty { return false }
         if requiresTypedConfirmation, typedAppName.trimmingCharacters(in: .whitespaces) != store.app {
             return false
@@ -364,19 +369,50 @@ struct ActionSheetView: View {
         }
     }
 
+    /// The Keychain account for the connected instance; nil in demo mode,
+    /// where nothing is ever remembered.
+    private var passwordAccount: String? { session.activeInstance?.keychainAccount }
+
     private var passwordSection: some View {
         Section {
-            SecureField("Production password", text: $password)
-                .textContentType(.password)
-                .autocorrectionDisabled()
+            if hasSavedPassword {
+                HStack {
+                    Label("Saved on this device", systemImage: "key.fill")
+                    Spacer()
+                    Button("Forget", role: .destructive) { forgetSavedPassword() }
+                        .accessibilityIdentifier("action-forget-password")
+                }
+            } else {
+                SecureField("Production password", text: $password)
+                    .textContentType(.password)
+                    .autocorrectionDisabled()
+                if passwordAccount != nil {
+                    Toggle("Remember on this device", isOn: $rememberPassword)
+                        .accessibilityIdentifier("action-remember-password")
+                }
+            }
         } header: {
             Text("Production password")
         } footer: {
-            Text(
-                "This server was started with a production password. It is sent only with this "
-                    + "request and is never stored on the device."
-            )
+            if hasSavedPassword {
+                Text(
+                    "The saved password is unlocked with Face ID or your passcode when you "
+                        + "confirm, then sent only with this request."
+                )
+            } else {
+                Text(
+                    "This server was started with a production password. It is sent only with "
+                        + "this request. If you choose to remember it, it is kept in this "
+                        + "device's Keychain (never backed up) and each later use asks for Face ID "
+                        + "or your passcode."
+                )
+            }
         }
+    }
+
+    private func forgetSavedPassword() {
+        if let account = passwordAccount { try? Keychain.deleteProductionPassword(for: account) }
+        hasSavedPassword = false
     }
 
     private var typedConfirmationSection: some View {
@@ -433,6 +469,9 @@ struct ActionSheetView: View {
         }
         if case .seed(let ring) = request.kind, !ring.currentVersion.isEmpty {
             seedVersion = ring.currentVersion
+        }
+        if requirements.productionPassword, let account = passwordAccount {
+            hasSavedPassword = ((try? Keychain.productionPassword(for: account)) ?? nil) != nil
         }
     }
 
@@ -526,8 +565,12 @@ struct ActionSheetView: View {
         // Biometrics are the last gate before a production deploy, and are
         // asked for fresh every time — a successful unlock earlier in the
         // session must not authorise this.
+        // A remembered password is only released after the same check, even
+        // when this instance doesn't otherwise ask for biometrics.
+        let usingSavedPassword = requirements.productionPassword && password.isEmpty
+            && hasSavedPassword
         if targetsProduction, request.action != .rollback,
-           session.requiresBiometricsForProduction {
+           session.requiresBiometricsForProduction || usingSavedPassword {
             let reason = "Confirm deploying \(store.app) to production"
             guard await session.biometrics.authenticate(reason: reason) else {
                 error = .productionPasswordRequired(
@@ -541,7 +584,10 @@ struct ActionSheetView: View {
         defer { isSubmitting = false }
 
         let code = crCode.trimmingCharacters(in: .whitespacesAndNewlines)
-        let secret = password.isEmpty ? nil : password
+        var secret = password.isEmpty ? nil : password
+        if usingSavedPassword, let account = passwordAccount {
+            secret = (try? Keychain.productionPassword(for: account)) ?? nil
+        }
 
         do {
             let jobID: String
@@ -563,18 +609,34 @@ struct ActionSheetView: View {
                 try await store.setAutoPromote(
                     ring: ring.ring.name, enabled: enabled, password: secret
                 )
+                rememberIfAsked()
                 Haptics.success()
                 dismiss()
                 return
             }
+            rememberIfAsked()
             Haptics.actionStarted()
             dismiss()
             onStarted(jobID)
         } catch {
+            // A remembered password the server now refuses (it was changed)
+            // is forgotten, so the field comes back instead of failing again.
+            if usingSavedPassword, case .productionPasswordRequired = error {
+                forgetSavedPassword()
+            }
             self.error = error
             session.note(error)
             Haptics.failure()
         }
+    }
+}
+
+extension ActionSheetView {
+    /// Save the typed password once the server has accepted it — never a
+    /// password that might be wrong.
+    fileprivate func rememberIfAsked() {
+        guard rememberPassword, !password.isEmpty, let account = passwordAccount else { return }
+        try? Keychain.saveProductionPassword(password, for: account)
     }
 }
 

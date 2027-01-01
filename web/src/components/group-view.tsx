@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight, Pencil, Search } from "lucide-react";
+import { ChevronRight, Pencil, Rocket, Search } from "lucide-react";
 import { ActivityFeed } from "@/components/dashboard/activity-feed";
 import { GroupDialog } from "@/components/group-dialog";
+import { GroupPromoteDialog } from "@/components/group-promote-dialog";
 import { GroupRing, type NodeStatus } from "@/components/group-ring";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -72,6 +73,7 @@ export function GroupView({ group }: { group: AppGroup }) {
   const selectApp = usePrefsStore((s) => s.selectApp);
   const setPendingAction = useUiStore((s) => s.setPendingAction);
   const [editOpen, setEditOpen] = useState(false);
+  const [promoteOpen, setPromoteOpen] = useState(false);
   const [filter, setFilter] = useState("");
   const q = filter.trim().toLowerCase();
 
@@ -99,9 +101,16 @@ export function GroupView({ group }: { group: AppGroup }) {
             this ring
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
-          <Pencil aria-hidden className="size-3.5" /> Edit group
-        </Button>
+        <div className="flex items-center gap-2">
+          {members.length > 0 && (
+            <Button size="sm" onClick={() => setPromoteOpen(true)}>
+              <Rocket aria-hidden className="size-3.5" /> Promote group
+            </Button>
+          )}
+          <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
+            <Pencil aria-hidden className="size-3.5" /> Edit group
+          </Button>
+        </div>
       </div>
 
       {members.length === 0 ? (
@@ -192,6 +201,16 @@ export function GroupView({ group }: { group: AppGroup }) {
             <ActivityFeed apps={members} />
           </div>
         </>
+      )}
+
+      {promoteOpen && (
+        <GroupPromoteDialog
+          open
+          groupName={group.name}
+          results={results}
+          deploying={deploying}
+          onOpenChange={setPromoteOpen}
+        />
       )}
 
       {editOpen && (

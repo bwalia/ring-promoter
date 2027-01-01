@@ -47,6 +47,7 @@ type Server struct {
 	cors      CORSPolicy
 	signIn    *opsauth.Auth // nil = "Login with OpsAPI" is off
 	pipes     *pipeline.Manager
+	rollouts  rollouts
 }
 
 // NewServer constructs an API server. ui serves the embedded web assets and
@@ -163,6 +164,9 @@ func (s *Server) Handler() http.Handler {
 	api.HandleFunc("GET /api/jobs", s.handleListJobs)
 	api.HandleFunc("POST /api/apps/{app}/seed", s.handleSeed)
 	api.HandleFunc("POST /api/apps/{app}/promote", s.handlePromote)
+	api.HandleFunc("POST /api/promote/batch", s.handleBatchPromote)
+	api.HandleFunc("POST /api/promote/plan", s.handlePromotionPlan)
+	api.HandleFunc("GET /api/promote/rollouts/{id}", s.handleGetRollout)
 	api.HandleFunc("POST /api/apps/{app}/rollback", s.handleRollback)
 	api.HandleFunc("POST /api/apps/{app}/rings/{ring}/restart", s.handleRestart)
 	api.HandleFunc("PUT /api/apps/{app}/rings/{ring}/auto-promote", s.handleAutoPromote)

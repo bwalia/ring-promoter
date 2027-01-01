@@ -10,6 +10,7 @@ struct GroupPageView: View {
     @Environment(AppSession.self) private var session
     @State private var store: OverviewStore?
     @State private var group: AppGroup?
+    @State private var showingPromote = false
 
     var body: some View {
         Group {
@@ -21,6 +22,22 @@ struct GroupPageView: View {
         }
         .navigationTitle(group?.name ?? "Group")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let group, store != nil, !group.apps.isEmpty {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Promote group", systemImage: "arrow.up.circle") { showingPromote = true }
+                        .accessibilityIdentifier("group-promote")
+                }
+            }
+        }
+        .sheet(isPresented: $showingPromote) {
+            if let group, let store {
+                GroupPromoteSheet(
+                    group: group,
+                    members: store.orderedSummaries.filter { group.contains($0.name) }
+                )
+            }
+        }
         .task {
             if store == nil { store = OverviewStore(session: session) }
             await store?.refresh()

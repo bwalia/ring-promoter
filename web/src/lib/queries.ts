@@ -568,6 +568,58 @@ export function usePromoteMutation(app: string | null) {
   });
 }
 
+/**
+ * Promote a set of apps (usually a group) from one ring with a single
+ * request — so the production password is typed once, not once per app.
+ */
+export function useBatchPromoteMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      apps,
+      stages,
+      fromRing,
+      ...opts
+    }: {
+      apps: string[];
+      /** Ordered promotion: each step waits for the one before it. */
+      stages?: string[][];
+      fromRing: string;
+      password?: string;
+      crCode?: string;
+      srCode?: string;
+    }) =>
+      api.batchPromote(stages && stages.length > 1 ? { stages } : { apps }, fromRing, opts),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["jobs"] });
+      const skipped = res.results.length - res.started;
+      if (res.rollout_id) {
+        toast.info(`Ordered promotion to ${res.to_ring} started`, {
+          description: `Step 1 of ${res.rollout?.stages.length ?? "?"} is deploying.`,
+        });
+        return;
+      }
+      toast.info(
+        `Promoting ${res.started} app${res.started === 1 ? "" : "s"} to ${res.to_ring}`,
+        skipped > 0
+          ? { description: `${skipped} could not start — see the dialog for why.` }
+          : undefined,
+      );
+    },
+  });
+}
+
+/** Follow an ordered group promotion until it finishes. */
+export function useRollout(id: string | undefined) {
+  const token = useAuthStore((s) => s.token);
+  return useQuery({
+    queryKey: ["rollout", id],
+    queryFn: () => api.rollout(id!),
+    enabled: !!token && !!id,
+    refetchInterval: (q) => (q.state.data && q.state.data.status !== "running" ? false : 2000),
+  });
+}
+
 /** Flip a ring's auto-promote switch, updating the cached rings optimistically. */
 export function useAutoPromoteMutation(app: string | null) {
   const queryClient = useQueryClient();

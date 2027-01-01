@@ -160,6 +160,57 @@ actor RingPromoterClient: RingPromoterAPI {
 
     // MARK: - Groups
 
+    private struct BatchBody: Encodable {
+        var apps: [String]?
+        var stages: [[String]]?
+        let fromRing: String
+        var crCode: String?
+        var password: String?
+
+        enum CodingKeys: String, CodingKey {
+            case apps, stages, password
+            case fromRing = "from_ring"
+            case crCode = "cr_code"
+        }
+    }
+
+    private struct PlanBody: Encodable {
+        let apps: [String]
+        let fromRing: String
+        let ai: Bool
+
+        enum CodingKeys: String, CodingKey {
+            case apps, ai
+            case fromRing = "from_ring"
+        }
+    }
+
+    func batchPromote(
+        apps: [String], stages: [[String]]?, fromRing: String, crCode: String?, password: String?
+    ) async throws(APIError) -> BatchPromoteResponse {
+        // Optionals that are nil are omitted by the synthesized encoder
+        // (encodeIfPresent), which the server's DisallowUnknownFields needs.
+        let ordered = (stages?.count ?? 0) > 1
+        let body = BatchBody(
+            apps: ordered ? nil : apps, stages: ordered ? stages : nil, fromRing: fromRing,
+            crCode: nonEmpty(crCode), password: nonEmpty(password)
+        )
+        return try await post(
+            BatchPromoteResponse.self, path: "/api/promote/batch", body: try encodeBody(body)
+        )
+    }
+
+    func promotionPlan(apps: [String], fromRing: String, ai: Bool) async throws(APIError) -> PromotionPlan {
+        try await post(
+            PromotionPlan.self, path: "/api/promote/plan",
+            body: try encodeBody(PlanBody(apps: apps, fromRing: fromRing, ai: ai))
+        )
+    }
+
+    func rollout(id: String) async throws(APIError) -> Rollout {
+        try await get(Rollout.self, path: "/api/promote/rollouts/\(esc(id))")
+    }
+
     func groups() async throws(APIError) -> [AppGroup] {
         try await get(GroupsResponse.self, path: "/api/groups").groups
     }
