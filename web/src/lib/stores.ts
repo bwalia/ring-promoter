@@ -190,7 +190,18 @@ export function activeBaseUrl(): string {
 // ---- UI preferences (all persisted) ----
 
 /** Fleet-wide places in the sidebar besides the Radar. */
-export type FleetPlace = "activity";
+export type FleetPlace = "activity" | "links";
+
+/** A named search on the Links page (personal, kept in this browser). */
+export interface SavedLinkSearch {
+  id: string;
+  name: string;
+  query: string;
+  /** Group id, "ungrouped", or "" for every app. */
+  group: string;
+  ring: string;
+  kind: string;
+}
 
 
 interface PrefsState {
@@ -211,6 +222,7 @@ interface PrefsState {
   groups: AppGroup[];
   collapsed: Record<string, boolean>;
   autoRefresh: boolean;
+  savedLinkSearches: SavedLinkSearch[];
 
   selectApp: (app: string) => void;
   selectGroup: (id: string | null) => void;
@@ -220,6 +232,8 @@ interface PrefsState {
   clearGroups: () => void;
   toggleCollapsed: (key: string) => void;
   setAutoRefresh: (on: boolean) => void;
+  saveLinkSearch: (search: Omit<SavedLinkSearch, "id">) => void;
+  deleteLinkSearch: (id: string) => void;
 }
 
 export const usePrefsStore = create<PrefsState>()(
@@ -234,6 +248,7 @@ export const usePrefsStore = create<PrefsState>()(
       groups: [],
       collapsed: {},
       autoRefresh: true,
+      savedLinkSearches: [],
 
       selectApp: (app) =>
         set((s) => ({
@@ -272,6 +287,20 @@ export const usePrefsStore = create<PrefsState>()(
         })),
 
       setAutoRefresh: (on) => set({ autoRefresh: on }),
+
+      saveLinkSearch: (search) =>
+        set((s) => ({
+          savedLinkSearches: [
+            // Saving under an existing name replaces it.
+            ...s.savedLinkSearches.filter((x) => x.name !== search.name),
+            { ...search, id: `ls-${Date.now().toString(36)}` },
+          ],
+        })),
+
+      deleteLinkSearch: (id) =>
+        set((s) => ({
+          savedLinkSearches: s.savedLinkSearches.filter((x) => x.id !== id),
+        })),
     }),
     {
       name: "rp-prefs",
@@ -287,6 +316,7 @@ export const usePrefsStore = create<PrefsState>()(
         groups: s.groups,
         collapsed: s.collapsed,
         autoRefresh: s.autoRefresh,
+        savedLinkSearches: s.savedLinkSearches,
       }),
       migrate: (persisted) => {
         const p = (persisted ?? {}) as Partial<PrefsState>;
@@ -296,6 +326,7 @@ export const usePrefsStore = create<PrefsState>()(
           groups: p.groups ?? [],
           collapsed: p.collapsed ?? {},
           autoRefresh: p.autoRefresh ?? true,
+          savedLinkSearches: p.savedLinkSearches ?? [],
           selectedApp: null,
           selectedGroup: null,
           selectedPipeline: null,

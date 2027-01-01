@@ -81,6 +81,7 @@ export function FleetView() {
     matchesAppQuery(parsed, [app, title(app), ...groupNames(app)]) ? [i] : [],
   );
   const shownApps = shownIdx.map((i) => known[i]);
+  const filtering = !parsed.empty && shownApps.length > 0;
   const shownResults = shownIdx.map((i) => appResults[i]);
   const shownStatuses = shownIdx.map((i) => appStatuses[i]);
 
@@ -133,8 +134,13 @@ export function FleetView() {
                 size="sm"
                 className="h-8 border-(--st-fg)/15 bg-(--st-bg)/70 text-xs text-(--st-ink) backdrop-blur-md hover:bg-(--st-fg)/10"
                 onClick={() => setCreateOpen(true)}
+                title={
+                  filtering
+                    ? `Make a group from the ${shownApps.length} apps the filter shows`
+                    : undefined
+                }
               >
-                New ring
+                {filtering ? `Group ${shownApps.length} shown` : "New ring"}
               </Button>
             </>
           }
@@ -142,7 +148,12 @@ export function FleetView() {
       )}
 
       {createOpen && (
-        <GroupDialog open apps={known} onOpenChange={setCreateOpen} />
+        <GroupDialog
+          open
+          apps={known}
+          initialApps={filtering ? shownApps : undefined}
+          onOpenChange={setCreateOpen}
+        />
       )}
     </div>
   );

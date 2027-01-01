@@ -108,6 +108,8 @@ export function Topbar() {
           <h1 className="rp-heading-toolbar truncate" aria-current="page">
             {selectedView === "activity"
               ? "Activity"
+              : selectedView === "links"
+              ? "Links"
               : activePipeline
                 ? (activePipeline.display_name ?? activePipeline.name)
                 : (activeGroup?.name ??

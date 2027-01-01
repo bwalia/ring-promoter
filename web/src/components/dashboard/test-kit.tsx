@@ -51,7 +51,7 @@ import { cn } from "@/lib/utils";
 // health host, and what the deploy itself produced (workflow run, artifacts,
 // release, URLs printed in its logs) — plus an optional AI test plan.
 
-const KIND_ICON: Record<string, LucideIcon> = {
+export const KIND_ICON: Record<string, LucideIcon> = {
   web: Globe,
   ios: Smartphone,
   android: TabletSmartphone,
@@ -66,12 +66,12 @@ const KIND_ICON: Record<string, LucideIcon> = {
 /** Kinds a tester opens directly, as opposed to build outputs. */
 const TRY_KINDS = new Set(["web", "ios", "android", "api", "docs", "dashboard"]);
 
-function LinkIcon({ kind, className }: { kind: string; className?: string }) {
+export function LinkIcon({ kind, className }: { kind: string; className?: string }) {
   const Icon = KIND_ICON[kind] ?? Link2;
   return <Icon aria-hidden className={cn("size-4 shrink-0", className)} />;
 }
 
-function hostOf(url: string): string {
+export function hostOf(url: string): string {
   try {
     const u = new URL(url);
     return u.host + (u.pathname === "/" ? "" : u.pathname);

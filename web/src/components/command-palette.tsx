@@ -9,6 +9,7 @@ import {
   CornerDownRight,
   GraduationCap,
   History,
+  Bookmark,
   Orbit,
   Download,
   Keyboard,
@@ -133,6 +134,9 @@ export function CommandPalette({
           </CommandItem>
           <CommandItem value="go to activity what changed history all apps" onSelect={run(() => selectView("activity"))}>
             <History aria-hidden className="size-4" /> Activity across every app
+          </CommandItem>
+          <CommandItem value="go to links bookmarks urls services test open" onSelect={run(() => selectView("links"))}>
+            <Bookmark aria-hidden className="size-4" /> Links to every service
           </CommandItem>
           <CommandItem value="learn glossary help what does it mean" onSelect={run(() => setLearnOpen(true))}>
             <GraduationCap aria-hidden className="size-4" /> Learn: what the words mean
