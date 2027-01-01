@@ -26,6 +26,13 @@ struct GroupPromoteSheet: View {
     @State private var excluded: Set<String> = []
     @State private var ordered = true
     @State private var plan: PromotionPlan?
+    /// The apps and hop `plan` was computed for. A plan is only used while it
+    /// matches what is ticked now: the member list refreshes every few
+    /// seconds, and an order planned for a different set of apps could put a
+    /// migration after the apps that need it.
+    @State private var planKey = ""
+    /// The key a plan request failed for (no planning on this server).
+    @State private var planFailed = ""
     @State private var manualStages: [[String]]?
     @State private var aiBusy = false
     @State private var aiNote: String?
@@ -81,13 +88,19 @@ struct GroupPromoteSheet: View {
         currentRows.filter { $0.blocked == nil && !excluded.contains($0.app) }.map(\.app)
     }
     private var useOrder: Bool { ordered && chosen.count > 1 }
+    private var currentPlanKey: String { fromRing + "|" + chosen.sorted().joined(separator: ",") }
+    /// The plan, only when it was made for exactly the apps ticked now.
+    private var currentPlan: PromotionPlan? { planKey == currentPlanKey ? plan : nil }
+    /// Waiting for the order of the ticked apps: submitting is held until it
+    /// arrives so nothing is promoted in a stale order.
+    private var planPending: Bool { useOrder && currentPlan == nil && planFailed != currentPlanKey }
 
     /// The order to send: the plan (or the operator's edits) fitted to the
     /// apps actually ticked.
     private var stages: [[String]] {
         let want = Set(chosen)
         var seen = Set<String>()
-        var out: [[String]] = (manualStages ?? plan?.order.stages ?? [chosen]).compactMap { st in
+        var out: [[String]] = (manualStages ?? currentPlan?.order.stages ?? [chosen]).compactMap { st in
             let keep = st.filter { want.contains($0) && seen.insert($0).inserted }
             return keep.isEmpty ? nil : keep
         }
@@ -103,7 +116,7 @@ struct GroupPromoteSheet: View {
     private var canContinue: Bool {
         guard !chosen.isEmpty, !isSubmitting else { return false }
         if needsPassword, password.isEmpty, !hasSavedPassword { return false }
-        return true
+        return !planPending
     }
 
     // MARK: - Body
@@ -128,7 +141,7 @@ struct GroupPromoteSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .onAppear(perform: prefill)
-            .task(id: "\(fromRing)|\(chosen.joined(separator: ","))") { await loadPlan() }
+            .task(id: currentPlanKey) { await loadPlan() }
             .task(id: rolloutID) { await followRollout() }
         }
         .presentationDetents([.large])
@@ -242,8 +255,8 @@ struct GroupPromoteSheet: View {
             Toggle("Promote in order", isOn: $ordered)
                 .accessibilityIdentifier("group-promote-ordered")
             if ordered {
-                if let summary = plan?.order.summary {
-                    Label(summary, systemImage: plan?.order.source == "ai" ? "sparkles" : "point.3.connected.trianglepath.dotted")
+                if let summary = currentPlan?.order.summary {
+                    Label(summary, systemImage: currentPlan?.order.source == "ai" ? "sparkles" : "point.3.connected.trianglepath.dotted")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -259,7 +272,7 @@ struct GroupPromoteSheet: View {
                             HStack {
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(title(app)).font(.subheadline.weight(.medium))
-                                    if let why = plan?.order.reasons?[app] {
+                                    if let why = currentPlan?.order.reasons?[app] {
                                         Text(why).font(.caption2).foregroundStyle(.secondary)
                                             .lineLimit(2)
                                     }
@@ -430,17 +443,31 @@ struct GroupPromoteSheet: View {
 
     private func loadPlan() async {
         guard chosen.count > 1, !fromRing.isEmpty else { return }
-        plan = try? await session.api.promotionPlan(apps: chosen, fromRing: fromRing, ai: false)
-        manualStages = nil
+        let key = currentPlanKey
+        do {
+            let res = try await session.api.promotionPlan(apps: chosen, fromRing: fromRing, ai: false)
+            guard key == currentPlanKey else { return }
+            plan = res
+            planKey = key
+            manualStages = nil
+        } catch {
+            // Cancelled because the ticked set changed: the next task plans it.
+            if Task.isCancelled { return }
+            // A server without planning: promote in one step, like demo mode.
+            planFailed = key
+        }
     }
 
     private func askAI() async {
         aiBusy = true
         aiNote = nil
         defer { aiBusy = false }
+        let key = currentPlanKey
         do {
             let res = try await session.api.promotionPlan(apps: chosen, fromRing: fromRing, ai: true)
+            guard key == currentPlanKey else { return } // ticked set changed meanwhile
             plan = res
+            planKey = key
             aiNote = res.aiError
             manualStages = nil
         } catch {

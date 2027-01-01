@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -174,16 +174,29 @@ export function GroupPromoteDialog({
   const [aiNote, setAiNote] = useState<string | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
   const [manual, setManual] = useState<string[][] | null>(null);
+  // An AI order or manual edit made for a different set of apps is dropped.
+  const [orderKey, setOrderKey] = useState("");
+  if (orderKey !== `${from}|${chosenKey}`) {
+    setOrderKey(`${from}|${chosenKey}`);
+    if (aiOrder) setAiOrder(null);
+    if (manual) setManual(null);
+  }
   const baseOrder = aiOrder ?? plan.data?.order;
   const stages = fitStages(manual ?? baseOrder?.stages ?? [chosen], chosen);
   const reasons = baseOrder?.reasons ?? {};
   const useOrder = ordered && chosen.length > 1;
 
+  const keyRef = useRef("");
+  useEffect(() => {
+    keyRef.current = `${from}|${chosenKey}`;
+  }, [from, chosenKey]);
   const askAi = async () => {
     setAiBusy(true);
     setAiNote(null);
+    const key = keyRef.current;
     try {
       const res = await api.promotionPlan(chosen, from, true);
+      if (key !== keyRef.current) return; // ticked set changed meanwhile
       if (res.ai_error) setAiNote(res.ai_error);
       setAiOrder(res.order.source === "ai" ? res.order : null);
       setManual(null);
@@ -253,6 +266,12 @@ export function GroupPromoteDialog({
     if (needsPassword && !pw) {
       setError("Enter the production password — it covers every app in this batch.");
       passwordRef.current?.focus();
+      return;
+    }
+    // Never promote in a stale or guessed order: wait for the plan of
+    // exactly the apps ticked now (a failed plan falls back to one step).
+    if (useOrder && plan.isFetching && !manual && !aiOrder) {
+      setError("Working out the order for these apps — try again in a moment.");
       return;
     }
     if (needsCr && !crCode.trim()) {
