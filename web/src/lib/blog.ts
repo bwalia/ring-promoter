@@ -15,7 +15,7 @@ import sanitizeHtml from "sanitize-html";
  */
 
 const DEFAULT_OPSAPI_URL = "https://opsapi.workstation.co.uk";
-const DEFAULT_NAMESPACE = "ringpromoter";
+const DEFAULT_NAMESPACE = "ring-promoter";
 const NAMESPACE_PATTERN = /^[a-z0-9][a-z0-9-]{0,62}$/;
 const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,199}$/;
 const TIMEOUT_MS = 15_000;
