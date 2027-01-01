@@ -41,6 +41,40 @@ export const topics: { id: TopicId; title: string; lead: string }[] = [
 
 export const videos: Video[] = [
   {
+    slug: "group-promotion-one-password",
+    youtubeId: "tO8T4ETlsI8",
+    title: "Promote a group of services with one password, in order, with AI-suggested steps",
+    tagline: "Six services go from acc to prod in three steps, migration first, with one password and one final confirmation, on the web and on iPhone.",
+    summary:
+      "The Shop platform group has six services: a database migration, a Redis cache, the API, the web storefront, an order worker and a docs site. Promote group moves them all from acc to prod in one dialog. Promote in order splits the rollout into steps that wait for each other, starting from the dependency map; the AI refines the order so the migration goes first, and its answer is checked against the map. The production password is typed once for the whole group, and the browser's password manager can save it. A final confirmation lists every app, version and step. On iPhone, the password can be remembered in the Keychain and released by Face ID, so the next group promotion needs only the final confirmation.",
+    points: [
+      "One dialog for the whole group: every ready app, with the version it will move",
+      "Promote in order: steps that wait for the one before to deploy and pass health checks",
+      "The AI suggests the order, migration first, checked against the dependency map",
+      "One password for the group, saveable by the browser's password manager",
+      "The final confirmation, then three steps running one after another",
+      "On iPhone: remember the password in the Keychain, then confirm with Face ID",
+    ],
+    duration: "2:33",
+    uploadDate: "2027-01-01",
+    topics: ["use-cases", "gates"],
+    captions: true,
+    chapters: [
+      { t: "0:00", title: "Promote a whole group to production" },
+      { t: "0:04", title: "The Shop platform group" },
+      { t: "0:19", title: "One dialog for the whole group" },
+      { t: "0:28", title: "Promote in order" },
+      { t: "0:39", title: "AI suggests the order" },
+      { t: "0:55", title: "One password, saved by your browser" },
+      { t: "1:07", title: "The final confirmation" },
+      { t: "1:18", title: "Steps run one after another" },
+      { t: "1:35", title: "On iPhone: remember the password" },
+      { t: "1:59", title: "Next time: saved password + Face ID" },
+      { t: "2:24", title: "Wrap-up" },
+    ],
+    keywords: ["use case", "group promotion", "batch promote", "promote many services", "rollout order", "database migration", "dependency map", "ai order", "one password", "password manager", "keychain", "face id", "iphone", "final confirmation", "progressive delivery"],
+  },
+  {
     slug: "leaked-secret-stops-the-release",
     youtubeId: "g37cQ3_njZM",
     title: "A leaked secret stops the release: secrets scanning as a promotion gate",
