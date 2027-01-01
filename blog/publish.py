@@ -12,7 +12,7 @@ Auth: an OpsAPI sign-in token (JWT) for an account that may create
 workspaces. It is read from $OPSAPI_TOKEN or asked for without echoing; it is
 never printed or written anywhere. Host and workspace come from $OPSAPI_URL
 (default https://opsapi.workstation.co.uk) and $OPSAPI_NAMESPACE (default
-ringpromoter), the same variables the site build reads (web/src/lib/blog.ts).
+ring-promoter), the same variables the site build reads (web/src/lib/blog.ts).
 
 The site is a static export, so a new or changed post appears after the next
 "Deploy landing page (GitHub Pages)" run (it also runs on a schedule).
@@ -27,7 +27,7 @@ import urllib.parse
 import urllib.request
 
 BASE = os.environ.get("OPSAPI_URL", "https://opsapi.workstation.co.uk").rstrip("/")
-NS = os.environ.get("OPSAPI_NAMESPACE", "ringpromoter").strip()
+NS = os.environ.get("OPSAPI_NAMESPACE", "ring-promoter").strip()
 NS_NAME = "Ring Promoter"
 NS_DESCRIPTION = "Ring Promoter website content (ringpromoter.com blog)."
 POSTS = pathlib.Path(__file__).resolve().parent / "posts"
@@ -62,8 +62,28 @@ def err_text(body):
     return (body or {}).get("error") or (body or {}).get("message") or "no details"
 
 
+def namespace_is_public():
+    """True if the workspace already exists. Needs no token, so it also works
+    with an API key that is only scoped for the CMS."""
+    req = urllib.request.Request(f"{BASE}/api/v2/public/cms/{urllib.parse.quote(NS)}/posts?perPage=1",
+                                 headers={"Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.status == 200
+    except urllib.error.HTTPError:
+        return False
+    except urllib.error.URLError as e:
+        fail(f"could not reach {BASE}: {e.reason}")
+
+
 def ensure_namespace(token):
+    if namespace_is_public():
+        print(f"workspace '{NS}': exists")
+        return
     status, body = call("GET", "/api/v2/user/namespaces", token)
+    if status == 403:
+        fail(f"workspace '{NS}' was not found, and this API key can't list or create workspaces. "
+             "Create it in OpsAPI, or set OPSAPI_NAMESPACE to its slug.")
     if status == 401:
         fail("OpsAPI refused the token (401). Sign in again and use a fresh token.")
     if status != 200:
